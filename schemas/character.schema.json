@@ -133,6 +133,10 @@
           "preset": null,
           "values": {}
         },
+        "chest": {
+          "preset": null,
+          "values": {}
+        },
         "ears": {
           "preset": null,
           "values": {}
@@ -683,6 +687,14 @@
           }
         },
         "cheeks": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "chest": {
+          "description": "Breast and nipple shape. Takes effect gradually from age 10 to 18.",
           "$ref": "#/$defs/PartSettings",
           "default": {
             "preset": null,

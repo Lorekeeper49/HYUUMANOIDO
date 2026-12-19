@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use crate::assets::{decode_target, AssetError, AssetPack, SparseTarget};
+use crate::catalog;
 use crate::constraints::ValidatedSpec;
 use crate::mesh;
 use crate::spec::CharacterSpec;
@@ -174,6 +175,30 @@ pub fn macro_and_shape_weights(spec: &CharacterSpec) -> Vec<(String, f32)> {
     pair(&mut out, "measure/measure-shoulder-dist", f.shoulder_width);
     pair(&mut out, "hip/hip-scale-horiz", f.hip_width);
     pair(&mut out, "buttocks/buttocks-volume", f.glutes);
+
+    // Body-part controls from the region catalog.
+    for (part, settings) in spec.regions.parts() {
+        let Some(region) = catalog::region_for_part(part) else { continue };
+        let side = if region.sidedness == catalog::Sidedness::LeftRight { part.rsplit('_').next() } else { None };
+        let scale = if region.matures { mature } else { 1.0 };
+        for (key, value) in &settings.values {
+            if let Some(control) = region.control(key) {
+                for (name, w) in catalog::control_targets(region, control, value * scale, side) {
+                    push(&mut out, name, w);
+                }
+            }
+        }
+    }
+    // Privates: only when enabled, and (again, on top of the constraint) only on adult bodies.
+    if spec.privates.enabled && crate::constraints::is_adult(g) {
+        for (key, value) in &spec.privates.values {
+            if let Some(control) = catalog::PRIVATES.control(key) {
+                for (name, w) in catalog::control_targets(&catalog::PRIVATES, control, *value, None) {
+                    push(&mut out, name, w);
+                }
+            }
+        }
+    }
 
     out
 }
@@ -371,6 +396,41 @@ mod tests {
         spec.global.bust_size = 1.0;
         let w = macro_and_shape_weights(&spec);
         assert!(!w.iter().any(|(n, _)| n.contains("cup") || n.contains("bust")), "{w:?}");
+    }
+
+    #[test]
+    fn region_values_become_target_weights() {
+        let mut spec = CharacterSpec::default();
+        spec.regions.mirror.hands = false;
+        spec.regions.nose.values.insert("bridge_hump".into(), 0.5);
+        spec.regions.hand_r.values.insert("size".into(), -0.4);
+        spec.regions.ears.values.insert("point".into(), 1.0);
+        let w = macro_and_shape_weights(&spec.validate().unwrap().0.into_inner());
+        let get = |n: &str| w.iter().find(|(name, _)| name == n).map(|(_, w)| *w);
+        assert_eq!(get("nose/nose-hump-incr"), Some(0.5));
+        assert_eq!(get("armslegs/r-hand-scale-decr"), Some(0.4));
+        assert_eq!(get("armslegs/l-hand-scale-decr"), None);
+        assert_eq!(get("ears/l-ear-shape-pointed"), Some(1.0));
+        assert_eq!(get("ears/r-ear-shape-pointed"), Some(1.0));
+    }
+
+    #[test]
+    fn chest_and_privates_respect_age() {
+        let mut child = CharacterSpec::default();
+        child.global.age_years = 9.0;
+        child.regions.chest.values.insert("point".into(), 1.0);
+        let w = macro_and_shape_weights(&child);
+        assert!(!w.iter().any(|(n, _)| n.starts_with("breast/")), "{w:?}");
+
+        // Even if a spec somehow skipped the constraints, privates targets stay off for minors.
+        let mut unchecked = CharacterSpec::default();
+        unchecked.global.age_years = 12.0;
+        unchecked.privates.enabled = true;
+        unchecked.privates.values.insert("length".into(), 1.0);
+        assert!(!macro_and_shape_weights(&unchecked).iter().any(|(n, _)| n.starts_with("genitals/")));
+
+        unchecked.global.age_years = 30.0;
+        assert!(macro_and_shape_weights(&unchecked).iter().any(|(n, _)| n.starts_with("genitals/")));
     }
 
     #[test]

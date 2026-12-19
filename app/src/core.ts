@@ -2,7 +2,7 @@
 // The UI never keeps a character that hasn't been through core validation.
 
 import init, * as wasm from "./wasm/pkg/hyuu_wasm";
-import type { CharacterSpec } from "./types";
+import type { Catalog, CharacterSpec, LibraryEntry } from "./types";
 
 export async function initCore(): Promise<void> {
   await init();
@@ -16,6 +16,15 @@ export interface Outcome {
   /** What validation changed, in words for the user. */
   notes: string[];
   error?: string;
+}
+
+let catalogCache: Catalog | null = null;
+export function catalog(): Catalog {
+  return (catalogCache ??= JSON.parse(wasm.catalog()));
+}
+
+export function builtinPresets(): LibraryEntry[] {
+  return JSON.parse(wasm.builtinPresets());
 }
 
 export function defaultSpec(): CharacterSpec {

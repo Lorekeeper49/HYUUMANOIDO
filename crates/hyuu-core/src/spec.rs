@@ -193,6 +193,8 @@ pub struct Regions {
     pub jaw: PartSettings,
     pub cheeks: PartSettings,
     pub torso: PartSettings,
+    /// Breast and nipple shape. Takes effect gradually from age 10 to 18.
+    pub chest: PartSettings,
     pub abdomen: PartSettings,
     pub arm_l: PartSettings,
     pub arm_r: PartSettings,
@@ -217,6 +219,7 @@ impl Default for Regions {
             jaw: PartSettings::default(),
             cheeks: PartSettings::default(),
             torso: PartSettings::default(),
+            chest: PartSettings::default(),
             abdomen: PartSettings::default(),
             arm_l: PartSettings::default(),
             arm_r: PartSettings::default(),
@@ -493,7 +496,7 @@ impl CharacterSpec {
         }
 
         for (name, part) in self.regions.parts() {
-            part_settings(p, &format!("regions.{name}"), part);
+            part_settings(p, name, part);
         }
 
         let s = &self.surface;
@@ -544,10 +547,7 @@ impl CharacterSpec {
         if let Some(id) = &self.privates.kind {
             preset_id(p, "privates.kind", id);
         }
-        for (k, v) in &self.privates.values {
-            ident(p, "privates.values", k);
-            signed(p, &format!("privates.values.{k}"), *v);
-        }
+        catalog_values(p, "privates", "privates", &self.privates.values);
 
         if self.output.lod_count > 4 {
             p.push(format!("output.lod_count must be 0..4 (got {})", self.output.lod_count));
@@ -560,7 +560,7 @@ impl CharacterSpec {
 
 impl Regions {
     /// Every part with its name, in a fixed order.
-    pub fn parts(&self) -> [(&'static str, &PartSettings); 17] {
+    pub fn parts(&self) -> [(&'static str, &PartSettings); 18] {
         [
             ("head", &self.head),
             ("eyes", &self.eyes),
@@ -570,6 +570,7 @@ impl Regions {
             ("jaw", &self.jaw),
             ("cheeks", &self.cheeks),
             ("torso", &self.torso),
+            ("chest", &self.chest),
             ("abdomen", &self.abdomen),
             ("arm_l", &self.arm_l),
             ("arm_r", &self.arm_r),
@@ -624,13 +625,25 @@ fn preset_id(p: &mut Vec<String>, path: &str, id: &str) {
     }
 }
 
-fn part_settings(p: &mut Vec<String>, path: &str, part: &PartSettings) {
+fn part_settings(p: &mut Vec<String>, name: &str, part: &PartSettings) {
+    let path = format!("regions.{name}");
     if let Some(id) = &part.preset {
         preset_id(p, &format!("{path}.preset"), id);
     }
-    for (k, v) in &part.values {
-        ident(p, &format!("{path}.values"), k);
-        signed(p, &format!("{path}.values.{k}"), *v);
+    catalog_values(p, &path, name, &part.values);
+}
+
+/// Values must be controls the part's catalog region knows, within that control's range.
+fn catalog_values(p: &mut Vec<String>, path: &str, part: &str, values: &BTreeMap<String, f32>) {
+    let Some(region) = crate::catalog::region_for_part(part) else {
+        p.push(format!("{path}: no such body part"));
+        return;
+    };
+    for (k, v) in values {
+        match region.control(k) {
+            Some(c) => range(p, &format!("{path}.values.{k}"), *v as f64, c.min as f64, 1.0),
+            None => p.push(format!("{path}.values.{k}: \"{k}\" is not a {} control", region.label.to_lowercase())),
+        }
     }
 }
 
@@ -663,14 +676,25 @@ mod tests {
     #[test]
     fn out_of_range_values_are_listed_by_path() {
         let err = CharacterSpec::from_json(
-            r#"{ "global": { "height_cm": 9000, "muscle": 2 }, "regions": { "nose": { "values": { "bridge_height": -3 } } } }"#,
+            r#"{ "global": { "height_cm": 9000, "muscle": 2 }, "regions": { "nose": { "values": { "bridge_hump": -3, "bridge_heigth": 0.2 } }, "head": { "values": { "shape_oval": -0.5 } } } }"#,
         )
         .unwrap_err();
         let SpecError::Invalid(problems) = err else { panic!("{err:?}") };
-        assert_eq!(problems.len(), 3, "{problems:?}");
+        assert_eq!(problems.len(), 5, "{problems:?}");
         assert!(problems.iter().any(|m| m.starts_with("global.height_cm")));
         assert!(problems.iter().any(|m| m.starts_with("global.muscle")));
-        assert!(problems.iter().any(|m| m.starts_with("regions.nose.values.bridge_height")));
+        assert!(problems.iter().any(|m| m.starts_with("regions.nose.values.bridge_hump")));
+        assert!(problems.iter().any(|m| m.starts_with("regions.nose.values.bridge_heigth") && m.contains("not a nose control")));
+        // Single-target controls run 0..1.
+        assert!(problems.iter().any(|m| m.starts_with("regions.head.values.shape_oval")));
+    }
+
+    #[test]
+    fn left_right_parts_use_their_region_controls() {
+        let ok = r#"{ "regions": { "mirror": { "hands": false }, "hand_r": { "values": { "finger_length": 0.4 } } } }"#;
+        assert!(CharacterSpec::from_json(ok).is_ok());
+        let bad = r#"{ "regions": { "hand_r": { "values": { "upper_length": 0.4 } } } }"#;
+        assert!(CharacterSpec::from_json(bad).is_err());
     }
 
     #[test]

@@ -36,6 +36,19 @@ fn outcome(result: Result<(hyuu_core::ValidatedSpec, Vec<Adjustment>), String>) 
     .expect("outcome serializes")
 }
 
+/// The region catalog (every body-part control), as JSON:
+/// `{ regions: Region[], privates: Region }`.
+#[wasm_bindgen]
+pub fn catalog() -> String {
+    serde_json::json!({ "regions": hyuu_core::catalog::REGIONS, "privates": &hyuu_core::catalog::PRIVATES }).to_string()
+}
+
+/// Built-in presets as library entries (JSON array).
+#[wasm_bindgen(js_name = builtinPresets)]
+pub fn builtin_presets() -> String {
+    serde_json::to_string(&hyuu_core::library::builtin_entries()).expect("entries serialize")
+}
+
 /// A default character, as JSON.
 #[wasm_bindgen(js_name = defaultSpec)]
 pub fn default_spec() -> String {

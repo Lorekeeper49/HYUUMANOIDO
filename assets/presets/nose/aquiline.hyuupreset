@@ -1,9 +1,9 @@
-﻿{
+{
   "$schema": "../../../schemas/preset.schema.json",
   "format_version": 1,
   "id": "builtin:nose_aquiline",
   "name": "Aquiline",
   "category": "nose",
   "author": "HYUUMANOIDO",
-  "values": { "values": { "bridge_height": 0.6, "bridge_curve": 0.7, "tip_droop": 0.3 } }
+  "values": { "values": { "bridge_hump": 0.6, "bridge_curve": 0.5, "tip_angle": -0.3 } }
 }

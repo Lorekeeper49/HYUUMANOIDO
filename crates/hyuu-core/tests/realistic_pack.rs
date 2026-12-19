@@ -70,6 +70,43 @@ fn every_weighted_target_exists() {
 }
 
 #[test]
+fn every_catalog_target_exists() {
+    let missing: Vec<_> = hyuu_core::catalog::all_target_names().into_iter().filter(|n| !model().has_target(n)).collect();
+    assert!(missing.is_empty(), "catalog targets not in the pack: {missing:?}");
+}
+
+#[test]
+fn region_controls_move_only_their_area() {
+    let m = model();
+    let base = m.evaluate(&spec(|_| {})).positions;
+    let nosed = m.evaluate(&spec(|s| {
+        s.regions.nose.values.insert("length".into(), 1.0);
+    }))
+    .positions;
+    let moved: Vec<usize> = (0..base.len())
+        .filter(|&i| m.body_mask()[i] && (0..3).any(|k| (base[i][k] - nosed[i][k]).abs() > 1e-4))
+        .collect();
+    assert!(!moved.is_empty());
+    // A nose change shifts the overall height fit slightly, so compare a far-away point
+    // relative to the soles: the feet must not move.
+    let max_y_moved = moved.iter().map(|&i| base[i][1]).fold(f32::MAX, f32::min);
+    assert!(max_y_moved > 1.2, "nose control moved vertices down at y = {max_y_moved}");
+
+    // Unmirrored right hand changes only the right side (character's right is -X).
+    let hand = m.evaluate(&spec(|s| {
+        s.regions.mirror.hands = false;
+        s.regions.hand_r.values.insert("size".into(), 1.0);
+    }))
+    .positions;
+    let moved_x: Vec<f32> = (0..base.len())
+        .filter(|&i| m.body_mask()[i] && (0..3).any(|k| (base[i][k] - hand[i][k]).abs() > 1e-4))
+        .map(|i| base[i][0])
+        .collect();
+    assert!(!moved_x.is_empty());
+    assert!(moved_x.iter().all(|&x| x < 0.0), "right hand control moved left-side vertices");
+}
+
+#[test]
 fn exact_height_within_a_millimetre() {
     let m = model();
     for height_cm in [50.0, 91.44, 152.4, 175.26, 182.88, 213.36, 300.0] {

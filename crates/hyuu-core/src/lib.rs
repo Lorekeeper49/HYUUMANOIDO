@@ -10,8 +10,10 @@
 //! [`constraints`]), such as the rule that privates only exist on adult bodies.
 
 pub mod assets;
+pub mod catalog;
 pub mod color;
 pub mod constraints;
+pub mod library;
 pub mod mesh;
 pub mod morph;
 pub mod preset;

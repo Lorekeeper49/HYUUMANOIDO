@@ -1,9 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { defaultSpec, validate, type HeightUnit } from "./core";
+import { applyPreset as coreApplyPreset, catalog, defaultSpec, validate, type HeightUnit } from "./core";
+import { EditorContext, type Editor, type Side } from "./editor";
+import {
+  deleteUserPreset,
+  exportPack,
+  importPack,
+  inTauri,
+  listLibrary,
+  openCharacter,
+  removePack,
+  saveCharacter,
+  saveUserPreset,
+  type Listing,
+} from "./library";
+import { Modal } from "./Modal";
 import { OptionsPanel } from "./panels/OptionsPanel";
+import { PresetsTab } from "./panels/PresetsTab";
+import { RegionSection } from "./panels/RegionSection";
 import { Viewport } from "./Viewport";
-import type { CharacterSpec } from "./types";
+import type { CharacterSpec, PresetCategory } from "./types";
 
 interface BlenderStatus {
   found: boolean;
@@ -11,7 +27,9 @@ interface BlenderStatus {
   version: string | null;
 }
 
-const inTauri = "__TAURI_INTERNALS__" in window;
+type Tab = "body" | "face" | "limbs" | "presets";
+const FACE = ["head", "eyes", "ears", "nose", "mouth", "jaw", "cheeks"];
+const LIMBS = ["torso", "chest", "abdomen", "arm", "hand", "leg", "foot"];
 
 export function App() {
   const [spec, setSpec] = useState<CharacterSpec>(defaultSpec);
@@ -19,69 +37,246 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [heightUnit, setHeightUnit] = useState<HeightUnit>(() => (localStorage.getItem("heightUnit") as HeightUnit) || "cm");
   const [blender, setBlender] = useState<BlenderStatus | null>(null);
+  const [tab, setTab] = useState<Tab>("body");
+  const [listing, setListing] = useState<Listing>({ entries: [], packs: [], errors: [] });
+  const [saving, setSaving] = useState<{ category: PresetCategory; side: Side; label: string } | null>(null);
 
   useEffect(() => localStorage.setItem("heightUnit", heightUnit), [heightUnit]);
-
   useEffect(() => {
     if (inTauri) invoke<BlenderStatus>("blender_status").then(setBlender).catch(() => setBlender(null));
   }, []);
 
+  const note = useCallback((...n: string[]) => n.length && setNotes((all) => [...n, ...all].slice(0, 5)), []);
+  const fail = useCallback((e: unknown) => setError(String(e)), []);
+
+  const refreshLibrary = useCallback(() => listLibrary().then(setListing).catch(fail), [fail]);
+  useEffect(() => void refreshLibrary(), [refreshLibrary]);
+
   // Every change goes through hyuu-core: the candidate is validated, the
   // constraints are applied, and only the validated result is kept.
   const specRef = useRef(spec);
-  const update = useCallback((change: (draft: CharacterSpec) => void) => {
-    const draft: CharacterSpec = structuredClone(specRef.current);
-    change(draft);
-    const out = validate(draft);
-    if (!out.ok || !out.spec) {
-      setError(out.error ?? "Invalid change");
-      return;
-    }
+  const accept = useCallback((next: CharacterSpec, newNotes: string[]) => {
     setError(null);
-    if (out.notes.length) setNotes((n) => [...out.notes, ...n].slice(0, 5));
-    specRef.current = out.spec;
-    setSpec(out.spec);
-  }, []);
+    note(...newNotes);
+    specRef.current = next;
+    setSpec(next);
+  }, [note]);
+
+  const update = useCallback(
+    (change: (draft: CharacterSpec) => void) => {
+      const draft: CharacterSpec = structuredClone(specRef.current);
+      change(draft);
+      const out = validate(draft);
+      if (!out.ok || !out.spec) return setError(out.error ?? "Invalid change");
+      accept(out.spec, out.notes);
+    },
+    [accept],
+  );
+
+  const editor: Editor = useMemo(
+    () => ({
+      spec,
+      update,
+      library: listing.entries,
+      canSave: inTauri,
+      applyPreset: (entry, side) => {
+        const out = coreApplyPreset(specRef.current, JSON.stringify(entry.preset), side);
+        if (!out.ok || !out.spec) return setError(out.error ?? "Could not apply preset");
+        accept(out.spec, [`Applied "${entry.preset.name}".`, ...out.notes]);
+      },
+      requestSavePreset: (category, side, label) => setSaving({ category, side, label }),
+    }),
+    [spec, update, listing.entries, accept],
+  );
+
+  const regions = catalog().regions;
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <span className="logo">HYUUMANOIDO</span>
-        <div className="segmented" role="group" aria-label="Art style">
-          {(["realistic", "anime"] as const).map((s) => (
-            <button key={s} className={spec.art_style === s ? "on" : ""} onClick={() => update((d) => void (d.art_style = s))}>
-              {s === "realistic" ? "Realistic" : "Anime"}
+    <EditorContext.Provider value={editor}>
+      <div className="app">
+        <header className="topbar">
+          <span className="logo">HYUUMANOIDO</span>
+          <div className="file-buttons">
+            <button
+              className="small ghost"
+              onClick={() => {
+                const out = validate(defaultSpec());
+                if (out.spec) accept(out.spec, ["New character."]);
+              }}
+            >
+              New
             </button>
-          ))}
-        </div>
-        <div className="segmented" role="group" aria-label="Generator">
-          {(["morph", "procedural"] as const).map((s) => (
-            <button key={s} className={spec.generator === s ? "on" : ""} onClick={() => update((d) => void (d.generator = s))}>
-              {s === "morph" ? "Morph base" : "Procedural"}
+            <button
+              className="small ghost"
+              disabled={!inTauri}
+              onClick={() =>
+                openCharacter()
+                  .then((r) => r && accept(r.spec, ["Character opened.", ...r.notes]))
+                  .catch(fail)
+              }
+            >
+              Open…
             </button>
-          ))}
-        </div>
-        <span className="spacer" />
-        <span className={`badge ${blender?.found ? "ok" : ""}`} title={blender?.path ?? undefined}>
-          {!inTauri ? "Browser preview" : blender === null ? "Checking Blender…" : blender.found ? `Blender ${blender.version}` : "Blender not found (FBX/.blend off)"}
-        </span>
-      </header>
+            <button
+              className="small ghost"
+              disabled={!inTauri}
+              onClick={() =>
+                saveCharacter(specRef.current)
+                  .then((p) => p && note(`Saved to ${p}`))
+                  .catch(fail)
+              }
+            >
+              Save…
+            </button>
+          </div>
+          <div className="segmented" role="group" aria-label="Art style">
+            {(["realistic", "anime"] as const).map((s) => (
+              <button key={s} className={spec.art_style === s ? "on" : ""} onClick={() => update((d) => void (d.art_style = s))}>
+                {s === "realistic" ? "Realistic" : "Anime"}
+              </button>
+            ))}
+          </div>
+          <div className="segmented" role="group" aria-label="Generator">
+            {(["morph", "procedural"] as const).map((s) => (
+              <button key={s} className={spec.generator === s ? "on" : ""} onClick={() => update((d) => void (d.generator = s))}>
+                {s === "morph" ? "Morph base" : "Procedural"}
+              </button>
+            ))}
+          </div>
+          <span className="spacer" />
+          <span className={`badge ${blender?.found ? "ok" : ""}`} title={blender?.path ?? undefined}>
+            {!inTauri ? "Browser preview" : blender === null ? "Checking Blender…" : blender.found ? `Blender ${blender.version}` : "Blender not found (FBX/.blend off)"}
+          </span>
+        </header>
 
-      <aside className="sidebar">
-        <OptionsPanel spec={spec} update={update} heightUnit={heightUnit} setHeightUnit={setHeightUnit} />
-      </aside>
+        <aside className="sidebar">
+          <nav className="tabs" role="tablist">
+            {(
+              [
+                ["body", "Body"],
+                ["face", "Face"],
+                ["limbs", "Torso & limbs"],
+                ["presets", "Presets"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="tab-body">
+            {tab === "body" && <OptionsPanel heightUnit={heightUnit} setHeightUnit={setHeightUnit} />}
+            {tab === "face" && (
+              <div className="options">
+                {regions.filter((r) => FACE.includes(r.key)).map((r) => <RegionSection key={r.key} region={r} />)}
+              </div>
+            )}
+            {tab === "limbs" && (
+              <div className="options">
+                {regions.filter((r) => LIMBS.includes(r.key)).map((r) => <RegionSection key={r.key} region={r} />)}
+              </div>
+            )}
+            {tab === "presets" && (
+              <PresetsTab
+                listing={listing}
+                onImportPack={() =>
+                  importPack()
+                    .then((p) => p && (note(`Installed pack "${p.name}" (${p.preset_count} presets).`), refreshLibrary()))
+                    .catch(fail)
+                }
+                onRemovePack={(p) =>
+                  removePack(p)
+                    .then((ok) => {
+                      if (ok) {
+                        note(`Removed pack "${p.name}".`);
+                        refreshLibrary();
+                      }
+                    })
+                    .catch(fail)
+                }
+                onDeletePreset={(e) =>
+                  deleteUserPreset(e.preset)
+                    .then((ok) => {
+                      if (ok) refreshLibrary();
+                    })
+                    .catch(fail)
+                }
+                onExportPack={async (details, ids) => {
+                  try {
+                    const path = await exportPack(details, ids);
+                    if (path) note(`Pack saved to ${path}`);
+                    return !!path;
+                  } catch (e) {
+                    fail(e);
+                    return false;
+                  }
+                }}
+              />
+            )}
+          </div>
+        </aside>
 
-      <main className="stage">
-        <Viewport spec={spec} heightUnit={heightUnit} />
-        <div className="messages" aria-live="polite">
-          {error && <div className="msg error">{error}</div>}
-          {notes.map((n, i) => (
-            <div className="msg note" key={i} onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>
-              {n}
-            </div>
-          ))}
-        </div>
-      </main>
-    </div>
+        <main className="stage">
+          <Viewport spec={spec} heightUnit={heightUnit} />
+          <div className="messages" aria-live="polite">
+            {error && (
+              <div className="msg error" onClick={() => setError(null)}>
+                {error}
+              </div>
+            )}
+            {notes.map((n, i) => (
+              <div className="msg note" key={i} onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>
+                {n}
+              </div>
+            ))}
+          </div>
+        </main>
+
+        {saving && (
+          <SavePresetModal
+            label={saving.label}
+            onClose={() => setSaving(null)}
+            onSave={async (name, description) => {
+              try {
+                const p = await saveUserPreset(specRef.current, saving.category, saving.side, name, description);
+                if (p) {
+                  note(`Saved preset "${p.name}".`);
+                  setSaving(null);
+                  refreshLibrary();
+                }
+              } catch (e) {
+                fail(e);
+              }
+            }}
+          />
+        )}
+      </div>
+    </EditorContext.Provider>
+  );
+}
+
+function SavePresetModal({ label, onClose, onSave }: { label: string; onClose: () => void; onSave: (name: string, description: string) => void }) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  return (
+    <Modal title={`Save ${label.toLowerCase()} as a preset`} onClose={onClose}>
+      <label className="field">
+        <span>Name</span>
+        <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && name.trim() && onSave(name, description)} />
+      </label>
+      <label className="field">
+        <span>Description (optional)</span>
+        <input value={description} onChange={(e) => setDescription(e.target.value)} />
+      </label>
+      <p className="hint">Saved to your presets folder as its own file, so you can share it or put it in a pack.</p>
+      <div className="modal-actions">
+        <button className="ghost" onClick={onClose}>
+          Cancel
+        </button>
+        <button disabled={!name.trim()} onClick={() => onSave(name, description)}>
+          Save
+        </button>
+      </div>
+    </Modal>
   );
 }

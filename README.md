@@ -20,6 +20,13 @@ See [docs/PLAN.md](docs/PLAN.md) for the full design and build phases.
 
 Rust (stable) with the `wasm32-unknown-unknown` target, `wasm-pack`, Node 20+. Blender 4+ is optional and enables FBX/.blend export.
 
+## Quick start (Windows)
+
+Double-click either file in the project folder. Each one checks the prerequisites (installing `wasm-pack` and the WASM target if missing) and builds the base mesh asset pack on first use.
+
+- **`run-desktop.bat`**: runs the desktop app in development mode, with live reload of the UI.
+- **`build-dist.bat`**: runs the tests, then builds release installers into `target\release\bundle\` (`msi\` and `nsis\`) and opens that folder.
+
 ## Commands
 
 First time only: download MakeHuman's CC0 base mesh and targets and build the asset pack (`app/public/assets/realistic.hyab`, about 20 MB, not committed):
@@ -57,6 +64,8 @@ cargo run -p hyuu-core --bin gen-schemas
 - **`.hyuu`**: a character. JSON; every option has a default, so a file only needs what it changes.
 - **`.hyuupreset`**: one category of options (a nose, a fantasy race, a whole body). Data only, never scripts.
 - **`.hyuupack`**: a zip of presets with a `manifest.json` (id, name, author, version, licence).
+
+Built-in presets live in `assets/presets/` and are compiled into the program. In the desktop app, presets you save go to `%APPDATA%\com.hyuumanoido.app\presets\` (ids start with `user:`). Packs you install are copied to `%APPDATA%\com.hyuumanoido.app\packs\`. To share presets, tick them on the Presets tab and choose "Export selected as a pack"; their ids are renamed into the pack's own namespace (`packid:name`). A pack can only contain presets in its own namespace, so it can never replace a built-in preset or another pack's.
 
 Add `"$schema": "<path>/schemas/preset.schema.json"` to a preset to get autocomplete and checking in editors such as VS Code.
 

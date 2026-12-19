@@ -22,6 +22,62 @@ export interface Decal {
   opacity: number;
 }
 
+export type PartKey = keyof Omit<CharacterSpec["regions"], "mirror">;
+
+/** Region catalog (crates/hyuu-core/src/catalog.rs). */
+export interface CatalogControl {
+  key: string;
+  label: string;
+  min: number;
+}
+export interface CatalogRegion {
+  key: string;
+  label: string;
+  sidedness: "center" | "paired" | "left_right";
+  matures: boolean;
+  groups: { label: string; controls: CatalogControl[] }[];
+}
+export interface Catalog {
+  regions: CatalogRegion[];
+  privates: CatalogRegion;
+}
+
+export type PresetCategory =
+  | "full_body" | "global" | "fantasy_race" | "frame"
+  | "head" | "eyes" | "ears" | "nose" | "mouth" | "jaw" | "cheeks" | "torso" | "chest" | "abdomen"
+  | "arm" | "hand" | "leg" | "foot"
+  | "skin" | "skin_details" | "scalp_hair" | "facial_hair" | "eyebrows" | "eyelashes" | "body_hair"
+  | "privates" | "output";
+
+export interface Preset {
+  id: string;
+  name: string;
+  category: PresetCategory;
+  author?: string | null;
+  description?: string | null;
+  tags?: string[];
+  format_version: number;
+  values: unknown;
+}
+
+export type PresetSource = { kind: "builtin" } | { kind: "user" } | { kind: "pack"; id: string; name: string };
+
+export interface LibraryEntry {
+  preset: Preset;
+  source: PresetSource;
+}
+
+export interface PackInfo {
+  id: string;
+  name: string;
+  author: string;
+  version: string;
+  license: string;
+  description: string | null;
+  preset_count: number;
+  warnings: string[];
+}
+
 export interface CharacterSpec {
   $schema?: string;
   format_version: number;
@@ -50,7 +106,7 @@ export interface CharacterSpec {
     posture: number;
   };
   regions: Record<
-    | "head" | "eyes" | "ears" | "nose" | "mouth" | "jaw" | "cheeks" | "torso" | "abdomen"
+    | "head" | "eyes" | "ears" | "nose" | "mouth" | "jaw" | "cheeks" | "torso" | "chest" | "abdomen"
     | "arm_l" | "arm_r" | "hand_l" | "hand_r" | "leg_l" | "leg_r" | "foot_l" | "foot_r",
     PartSettings
   > & { mirror: { arms: boolean; hands: boolean; legs: boolean; feet: boolean } };

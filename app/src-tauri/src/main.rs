@@ -1,6 +1,8 @@
 // Hide the console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod library;
+
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -35,7 +37,19 @@ fn validate_character(json: String) -> Result<serde_json::Value, String> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![blender_status, validate_character])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            blender_status,
+            validate_character,
+            library::list_presets,
+            library::save_user_preset,
+            library::delete_user_preset,
+            library::import_pack,
+            library::remove_pack,
+            library::export_pack,
+            library::save_character,
+            library::open_character,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running HYUUMANOIDO");
 }

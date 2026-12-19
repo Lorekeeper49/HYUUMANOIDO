@@ -127,7 +127,7 @@ mod tests {
         s.global.age_years = age;
         s.privates.enabled = true;
         s.privates.kind = Some("builtin:type_a".into());
-        s.privates.values.insert("size".into(), 0.5);
+        s.privates.values.insert("length".into(), 0.5);
         s
     }
 
