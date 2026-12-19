@@ -1,17 +1,20 @@
 //! The asset pack (`.hyab`): base mesh, render mesh, vertex groups and morph
 //! targets in one compact binary file, produced by `tools/import-makehuman`.
 //!
-//! Layout: `b"HYUA"`, `u32` LE format version, then a deflate stream holding
-//! the postcard-encoded [`AssetPack`]. Each morph target is kept as its own
-//! small encoded blob and decoded only when first used (see
-//! [`crate::morph::MorphModel`]), so loading stays fast and memory low.
+//! Layout: `b"HYUA"`, `u32` LE format version, `u32` LE length of the next
+//! part, a deflate stream holding the postcard-encoded [`AssetPack`] (without
+//! textures), then the postcard-encoded textures. Textures are PNG files
+//! already, so they are stored as they are rather than compressed again.
+//! Each morph target is kept as its own small encoded blob and decoded only
+//! when first used (see [`crate::morph::MorphModel`]), so loading stays fast
+//! and memory low.
 //!
 //! Coordinates are metres, Y up, +Z forward.
 
 use serde::{Deserialize, Serialize};
 
 pub const PACK_MAGIC: &[u8; 4] = b"HYUA";
-pub const PACK_VERSION: u32 = 1;
+pub const PACK_VERSION: u32 = 2;
 
 /// Size of one stored delta unit, in metres (0.1 mm). MakeHuman targets are
 /// written with three decimals in decimetres, so this is lossless for them.
@@ -27,6 +30,138 @@ pub struct AssetPack {
     /// Named sets of base-mesh vertices (`body`, `helper-tongue`, `joint-l-elbow`...).
     pub vertex_groups: Vec<VertexGroup>,
     pub targets: Vec<TargetBlob>,
+    /// Meshes fitted onto the body: eyes, teeth, tongue, eyebrows, eyelashes, hair.
+    pub parts: Vec<PartAsset>,
+    /// Data for the skin compositor.
+    pub skin: SkinAssets,
+    /// Data for the eye texture.
+    pub eye: EyeAssets,
+    /// PNG images, referred to by name from parts, skin and eye data.
+    #[serde(skip)]
+    pub textures: Vec<Texture>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PartKind {
+    Eyes,
+    Eyebrows,
+    Eyelashes,
+    Teeth,
+    Tongue,
+    Hair,
+}
+
+/// A mesh that follows the body: every vertex is pinned to the body by
+/// [`Fit`], so it moves with every morph (MakeHuman's `.mhclo` scheme).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PartAsset {
+    /// Unique within its kind, for example `short02`.
+    pub id: String,
+    pub kind: PartKind,
+    pub name: String,
+    pub tags: Vec<String>,
+    /// One entry per part vertex.
+    pub fit: Vec<Fit>,
+    /// How offsets scale with the body, per axis x, y, z.
+    pub scale: [ScaleRef; 3],
+    pub render: PartRender,
+    pub material: PartMaterial,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Fit {
+    /// Sits exactly on one base vertex.
+    Vertex(u32),
+    /// Weighted point of a base triangle plus an offset (metres, scaled per axis).
+    Triangle { v: [u32; 3], w: [f32; 3], offset: [f32; 3] },
+}
+
+/// Offsets along one axis scale by `|p[a] - p[b]| / reference` on that axis.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ScaleRef {
+    pub a: u32,
+    pub b: u32,
+    /// Metres.
+    pub reference: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PartRender {
+    /// For each render vertex, the part vertex it shows.
+    pub source_vertex: Vec<u32>,
+    pub uvs: Vec<[f32; 2]>,
+    pub indices: Vec<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PartMaterial {
+    pub texture: Option<String>,
+    pub normal_texture: Option<String>,
+    pub tint: Tint,
+    /// For tinted textures: the average brightness of the opaque pixels, so
+    /// the tinted part comes out at the chosen colour on average.
+    pub tint_mean: f32,
+    pub alpha: AlphaMode,
+    pub double_sided: bool,
+    pub roughness: f32,
+    /// Drawing order for overlapping see-through parts (lower first).
+    pub z_depth: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Tint {
+    None,
+    /// Greyscale texture multiplied by the hair colour.
+    Hair,
+    /// The eye texture is built by the compositor.
+    Eye,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AlphaMode {
+    Opaque,
+    /// Cut out where alpha is below one half (hair strands).
+    Clip,
+    Blend,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct SkinAssets {
+    /// Detail maps in body UV space: RGB, 128 = unchanged, each channel a
+    /// multiplier of 0..2 on the skin tone. Blended by sex and age.
+    pub detail: Vec<SkinDetail>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SkinDetail {
+    /// 0 female .. 1 male.
+    pub sex: f32,
+    pub age_years: f32,
+    pub texture: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct EyeAssets {
+    /// RGB(A) eye texture with the irises in grey.
+    pub texture: String,
+    /// Greyscale: how much of each pixel is iris.
+    pub iris_mask: String,
+    /// Iris discs in UV space (v up): centre, radius, and which eye (`true` = character's left).
+    pub irises: Vec<IrisDisc>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct IrisDisc {
+    pub center: [f32; 2],
+    pub radius: f32,
+    pub left: bool,
+}
+
+/// A PNG image.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Texture {
+    pub name: String,
+    pub png: Vec<u8>,
 }
 
 /// The mesh as the GPU draws it: base vertices split where UVs differ.
@@ -83,10 +218,14 @@ pub enum AssetError {
 impl AssetPack {
     pub fn to_bytes(&self) -> Vec<u8> {
         let raw = postcard::to_allocvec(self).expect("asset pack serializes");
-        let mut out = Vec::with_capacity(raw.len() / 2);
+        let core = miniz_oxide::deflate::compress_to_vec(&raw, 7);
+        let textures = postcard::to_allocvec(&self.textures).expect("textures serialize");
+        let mut out = Vec::with_capacity(12 + core.len() + textures.len());
         out.extend_from_slice(PACK_MAGIC);
         out.extend_from_slice(&PACK_VERSION.to_le_bytes());
-        out.extend_from_slice(&miniz_oxide::deflate::compress_to_vec(&raw, 7));
+        out.extend_from_slice(&(core.len() as u32).to_le_bytes());
+        out.extend_from_slice(&core);
+        out.extend_from_slice(&textures);
         out
     }
 
@@ -98,8 +237,12 @@ impl AssetPack {
         if version != PACK_VERSION {
             return Err(AssetError::Version { found: version, supported: PACK_VERSION });
         }
-        let raw = miniz_oxide::inflate::decompress_to_vec(&bytes[8..]).map_err(|e| AssetError::Corrupt(format!("{e:?}")))?;
-        let pack: AssetPack = postcard::from_bytes(&raw).map_err(|e| AssetError::Corrupt(e.to_string()))?;
+        let corrupt = |m: String| AssetError::Corrupt(m);
+        let core_len = bytes.get(8..12).map(|b| u32::from_le_bytes(b.try_into().unwrap()) as usize).ok_or(corrupt("truncated".into()))?;
+        let core = bytes.get(12..12 + core_len).ok_or(corrupt("truncated".into()))?;
+        let raw = miniz_oxide::inflate::decompress_to_vec(core).map_err(|e| corrupt(format!("{e:?}")))?;
+        let mut pack: AssetPack = postcard::from_bytes(&raw).map_err(|e| corrupt(e.to_string()))?;
+        pack.textures = postcard::from_bytes(&bytes[12 + core_len..]).map_err(|e| corrupt(format!("textures: {e}")))?;
         pack.check()?;
         Ok(pack)
     }
@@ -124,7 +267,41 @@ impl AssetPack {
         if self.vertex_groups.iter().any(|g| g.vertices.iter().any(|&v| v >= n)) {
             return bad("vertex group points past the base mesh");
         }
+        let has_texture = |t: &Option<String>| t.as_ref().is_none_or(|name| self.texture(name).is_some());
+        for p in &self.parts {
+            let pv = p.fit.len() as u32;
+            let fits_ok = p.fit.iter().all(|f| match f {
+                Fit::Vertex(v) => *v < n,
+                Fit::Triangle { v, .. } => v.iter().all(|&i| i < n),
+            });
+            let scale_ok = p.scale.iter().all(|s| s.a < n && s.b < n && s.reference > 0.0);
+            let r = &p.render;
+            let rn = r.source_vertex.len() as u32;
+            if !fits_ok || !scale_ok {
+                return bad(&format!("part {} is pinned to vertices past the base mesh", p.id));
+            }
+            if r.uvs.len() != r.source_vertex.len() || r.source_vertex.iter().any(|&v| v >= pv) || r.indices.len() % 3 != 0 || r.indices.iter().any(|&i| i >= rn) {
+                return bad(&format!("part {} has bad render data", p.id));
+            }
+            if !has_texture(&p.material.texture) || !has_texture(&p.material.normal_texture) {
+                return bad(&format!("part {} uses a missing texture", p.id));
+            }
+        }
+        if self.skin.detail.iter().any(|d| self.texture(&d.texture).is_none()) {
+            return bad("skin detail map missing");
+        }
+        if !self.eye.texture.is_empty() && (self.texture(&self.eye.texture).is_none() || self.texture(&self.eye.iris_mask).is_none()) {
+            return bad("eye texture missing");
+        }
         Ok(())
+    }
+
+    pub fn texture(&self, name: &str) -> Option<&Texture> {
+        self.textures.iter().find(|t| t.name == name)
+    }
+
+    pub fn part(&self, kind: PartKind, id: &str) -> Option<&PartAsset> {
+        self.parts.iter().find(|p| p.kind == kind && p.id == id)
     }
 
     pub fn vertex_group(&self, name: &str) -> Option<&VertexGroup> {
@@ -237,6 +414,28 @@ mod tests {
             },
             vertex_groups: vec![VertexGroup { name: "body".into(), vertices: vec![0, 1, 2] }],
             targets: vec![TargetBlob { name: "t".into(), data: encode_target(&[(1, [10, 0, 0])]) }],
+            parts: vec![PartAsset {
+                id: "p".into(),
+                kind: PartKind::Hair,
+                name: "P".into(),
+                tags: vec![],
+                fit: vec![Fit::Vertex(0), Fit::Triangle { v: [0, 1, 2], w: [0.2, 0.3, 0.5], offset: [0.0, 0.01, 0.0] }],
+                scale: [ScaleRef { a: 0, b: 1, reference: 1.0 }; 3],
+                render: PartRender { source_vertex: vec![0, 1, 1], uvs: vec![[0.0; 2]; 3], indices: vec![0, 1, 2] },
+                material: PartMaterial {
+                    texture: Some("hair".into()),
+                    normal_texture: None,
+                    tint: Tint::Hair,
+                    tint_mean: 0.5,
+                    alpha: AlphaMode::Clip,
+                    double_sided: true,
+                    roughness: 0.6,
+                    z_depth: 50,
+                },
+            }],
+            skin: SkinAssets::default(),
+            eye: EyeAssets::default(),
+            textures: vec![Texture { name: "hair".into(), png: vec![1, 2, 3] }],
         };
         let bytes = pack.to_bytes();
         assert_eq!(AssetPack::from_bytes(&bytes).unwrap(), pack);
@@ -244,5 +443,13 @@ mod tests {
         let mut broken = pack.clone();
         broken.render.indices = vec![0, 1, 9];
         assert!(matches!(AssetPack::from_bytes(&broken.to_bytes()), Err(AssetError::Corrupt(_))));
+        let mut broken = pack.clone();
+        broken.parts[0].fit[0] = Fit::Vertex(3);
+        assert!(matches!(AssetPack::from_bytes(&broken.to_bytes()), Err(AssetError::Corrupt(_))));
+        let mut broken = pack.clone();
+        broken.textures.clear();
+        assert!(matches!(AssetPack::from_bytes(&broken.to_bytes()), Err(AssetError::Corrupt(_))));
+        let bytes = pack.to_bytes();
+        assert!(AssetPack::from_bytes(&bytes[..bytes.len() - 2]).is_err(), "truncated textures");
     }
 }

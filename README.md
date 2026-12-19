@@ -29,7 +29,7 @@ Double-click either file in the project folder. Each one checks the prerequisite
 
 ## Commands
 
-First time only: download MakeHuman's CC0 base mesh and targets and build the asset pack (`app/public/assets/realistic.hyab`, about 20 MB, not committed):
+First time only: download MakeHuman's CC0 base mesh, targets and system assets (eyes, teeth, hair, eyebrows, eyelashes, skin detail textures; about 410 MB of downloads in all) and build the asset pack (`app/public/assets/realistic.hyab`, about 34 MB, not committed). Add `--if-stale` to skip the build when the pack is already in the current format; the batch files do this.
 
 ```powershell
 cargo run --release -p import-makehuman -- --fetch

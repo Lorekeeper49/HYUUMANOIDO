@@ -339,11 +339,11 @@ pub struct HairOptions {
 impl Default for HairOptions {
     fn default() -> Self {
         Self {
-            scalp: HairPart { style: Some("builtin:short".into()), density: 1.0, length: 0.3 },
-            facial: HairPart { style: None, density: 0.0, length: 0.0 },
-            eyebrows: HairPart { style: Some("builtin:natural".into()), density: 0.8, length: 0.3 },
-            eyelashes: HairPart { style: Some("builtin:natural".into()), density: 0.8, length: 0.3 },
-            body: HairPart { style: None, density: 0.1, length: 0.1 },
+            scalp: HairPart { style: Some("builtin:short02".into()), density: 1.0, length: 0.3 },
+            facial: HairPart { style: None, density: 0.6, length: 0.2 },
+            eyebrows: HairPart { style: Some("builtin:eyebrow001".into()), density: 1.0, length: 0.3 },
+            eyelashes: HairPart { style: Some("builtin:eyelashes01".into()), density: 1.0, length: 0.3 },
+            body: HairPart { style: None, density: 0.4, length: 0.3 },
         }
     }
 }
@@ -351,11 +351,13 @@ impl Default for HairOptions {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, default)]
 pub struct HairPart {
-    /// Style preset id; `None` means no hair of this kind.
+    /// Style id: a hair mesh (`builtin:short02`) or a painted style
+    /// (`builtin:stubble`, `builtin:full_beard`, `builtin:buzz`, `builtin:natural`).
+    /// `None` means no hair of this kind.
     pub style: Option<String>,
-    /// 0..1
+    /// 0..1. Applies to painted styles.
     pub density: f32,
-    /// 0..1
+    /// 0..1. Applies to painted styles.
     pub length: f32,
 }
 

@@ -64,29 +64,29 @@
       "$ref": "#/$defs/HairOptions",
       "default": {
         "body": {
-          "density": 0.10000000149011612,
-          "length": 0.10000000149011612,
+          "density": 0.4000000059604645,
+          "length": 0.30000001192092896,
           "style": null
         },
         "eyebrows": {
-          "density": 0.800000011920929,
+          "density": 1.0,
           "length": 0.30000001192092896,
-          "style": "builtin:natural"
+          "style": "builtin:eyebrow001"
         },
         "eyelashes": {
-          "density": 0.800000011920929,
+          "density": 1.0,
           "length": 0.30000001192092896,
-          "style": "builtin:natural"
+          "style": "builtin:eyelashes01"
         },
         "facial": {
-          "density": 0.0,
-          "length": 0.0,
+          "density": 0.6000000238418579,
+          "length": 0.20000000298023224,
           "style": null
         },
         "scalp": {
           "density": 1.0,
           "length": 0.30000001192092896,
-          "style": "builtin:short"
+          "style": "builtin:short02"
         }
       }
     },
@@ -461,32 +461,32 @@
         "body": {
           "$ref": "#/$defs/HairPart",
           "default": {
-            "density": 0.10000000149011612,
-            "length": 0.10000000149011612,
+            "density": 0.4000000059604645,
+            "length": 0.30000001192092896,
             "style": null
           }
         },
         "eyebrows": {
           "$ref": "#/$defs/HairPart",
           "default": {
-            "density": 0.800000011920929,
+            "density": 1.0,
             "length": 0.30000001192092896,
-            "style": "builtin:natural"
+            "style": "builtin:eyebrow001"
           }
         },
         "eyelashes": {
           "$ref": "#/$defs/HairPart",
           "default": {
-            "density": 0.800000011920929,
+            "density": 1.0,
             "length": 0.30000001192092896,
-            "style": "builtin:natural"
+            "style": "builtin:eyelashes01"
           }
         },
         "facial": {
           "$ref": "#/$defs/HairPart",
           "default": {
-            "density": 0.0,
-            "length": 0.0,
+            "density": 0.6000000238418579,
+            "length": 0.20000000298023224,
             "style": null
           }
         },
@@ -495,7 +495,7 @@
           "default": {
             "density": 1.0,
             "length": 0.30000001192092896,
-            "style": "builtin:short"
+            "style": "builtin:short02"
           }
         }
       },
@@ -505,19 +505,19 @@
       "type": "object",
       "properties": {
         "density": {
-          "description": "0..1",
+          "description": "0..1. Applies to painted styles.",
           "type": "number",
           "format": "float",
           "default": 0.0
         },
         "length": {
-          "description": "0..1",
+          "description": "0..1. Applies to painted styles.",
           "type": "number",
           "format": "float",
           "default": 0.0
         },
         "style": {
-          "description": "Style preset id; `None` means no hair of this kind.",
+          "description": "Style id: a hair mesh (`builtin:short02`) or a painted style\n(`builtin:stubble`, `builtin:full_beard`, `builtin:buzz`, `builtin:natural`).\n`None` means no hair of this kind.",
           "type": [
             "string",
             "null"

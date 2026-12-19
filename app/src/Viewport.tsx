@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildPlaceholderBody } from "./placeholderBody";
-import { formatHeight, loadBodyModel, type BodyModel, type HeightUnit } from "./core";
+import { formatHeight, loadBodyModel, type BodyModel, type HeightUnit, type PartInfo } from "./core";
 import type { CharacterSpec } from "./types";
 
 interface Props {
@@ -10,32 +10,109 @@ interface Props {
   heightUnit: HeightUnit;
 }
 
-/** Skin colour for the preview from melanin / hemoglobin (rough until the phase 4 compositor). */
+/** Flat skin colour for the placeholder body (when the asset pack is missing). */
 function skinColor(spec: CharacterSpec): THREE.Color {
   const s = spec.surface.skin;
   if (s.custom_color) return new THREE.Color(s.custom_color);
   const light = new THREE.Color("#F3D2BE");
   const dark = new THREE.Color("#3B2219");
-  const c = light.clone().lerp(dark, s.melanin);
-  return c.lerp(new THREE.Color("#C8705A"), 0.15 * s.hemoglobin);
+  return light.clone().lerp(dark, s.melanin);
+}
+
+/** What the skin texture depends on: rebake only when one of these changes. */
+function skinKey(s: CharacterSpec): string {
+  return JSON.stringify([s.surface.skin, s.surface.details, s.surface.hair_color, s.hair.facial, s.hair.body, s.hair.scalp, s.global.age_years, s.global.sex, s.seed]);
+}
+
+function eyeKey(s: CharacterSpec): string {
+  return JSON.stringify([s.surface.eye_color, s.surface.eye_color_right]);
 }
 
 type ModelState = { kind: "loading" } | { kind: "ready"; model: BodyModel } | { kind: "missing"; reason: string };
 
+interface PartMesh {
+  mesh: THREE.Mesh;
+  /** Blended pass for soft hair edges (child of `mesh`). */
+  edge?: THREE.Mesh;
+  info: PartInfo;
+}
+
+interface World {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  controls: OrbitControls;
+  renderer: THREE.WebGLRenderer;
+  material: THREE.MeshPhysicalMaterial;
+  placeholder?: THREE.Group;
+  body?: THREE.Mesh;
+  bodyGroupsKey?: string;
+  parts: Map<number, PartMesh>;
+  textures: Map<string, Promise<THREE.Texture>>;
+  skin?: THREE.DataTexture;
+  eyes?: THREE.DataTexture;
+  ruler: THREE.Group;
+}
+
+async function pngTexture(bytes: Uint8Array): Promise<THREE.Texture> {
+  const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: "image/png" }), { imageOrientation: "flipY" });
+  const t = new THREE.Texture(bitmap);
+  t.flipY = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
+function partMaterial(info: PartInfo, w: World, model: BodyModel): THREE.MeshPhysicalMaterial {
+  const m = info.material;
+  const mat = new THREE.MeshPhysicalMaterial({
+    roughness: m.roughness,
+    metalness: 0,
+    side: m.double_sided ? THREE.DoubleSide : THREE.FrontSide,
+  });
+  if (m.alpha === "Clip") {
+    mat.alphaTest = 0.5;
+    mat.alphaToCoverage = true;
+  } else if (m.alpha === "Blend") {
+    mat.transparent = true;
+    mat.depthWrite = false;
+  }
+  if (info.kind === "Eyebrows" || info.kind === "Eyelashes") {
+    // These sit almost on the skin; keep them in front of it.
+    mat.polygonOffset = true;
+    mat.polygonOffsetFactor = -2;
+    mat.polygonOffsetUnits = -2;
+  }
+  if (info.kind === "Eyes") {
+    mat.clearcoat = 1;
+    mat.clearcoatRoughness = 0.05;
+    if (w.eyes) mat.map = w.eyes;
+  } else if (m.texture) {
+    const name = m.texture;
+    let tex = w.textures.get(name);
+    if (!tex) {
+      tex = pngTexture(model.texturePng(name));
+      w.textures.set(name, tex);
+    }
+    tex.then((t) => {
+      mat.map = t;
+      mat.needsUpdate = true;
+    });
+  }
+  return mat;
+}
+
 export function Viewport({ spec, heightUnit }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const world = useRef<{
-    scene: THREE.Scene;
-    camera: THREE.PerspectiveCamera;
-    controls: OrbitControls;
-    material: THREE.MeshStandardMaterial;
-    placeholder?: THREE.Group;
-    body?: THREE.Mesh;
-    ruler: THREE.Group;
-  } | null>(null);
+  const world = useRef<World | null>(null);
   const lastHeight = useRef<number | null>(null);
   const [model, setModel] = useState<ModelState>({ kind: "loading" });
   const [buildMs, setBuildMs] = useState<number | null>(null);
+  const [skinMs, setSkinMs] = useState<number | null>(null);
+  const [missing, setMissing] = useState<string[]>([]);
+  const pendingSkin = useRef<{ spec: CharacterSpec; key: string } | null>(null);
+  const bakedSkinKey = useRef<string | null>(null);
+  const bakedEyeKey = useRef<string | null>(null);
 
   // Load the asset pack once.
   useEffect(() => {
@@ -78,10 +155,17 @@ export function Viewport({ spec, heightUnit }: Props) {
     controls.target.set(0, 0.9, 0);
     controls.enableDamping = true;
 
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0 });
+    // Skin: a soft sheen stands in for subsurface scattering in the preview.
+    const material = new THREE.MeshPhysicalMaterial({
+      roughness: 0.55,
+      metalness: 0,
+      sheen: 0.35,
+      sheenRoughness: 0.8,
+      sheenColor: new THREE.Color("#ff9a80"),
+    });
     const ruler = new THREE.Group();
     scene.add(ruler);
-    world.current = { scene, camera, controls, material, ruler };
+    world.current = { scene, camera, controls, renderer, material, ruler, parts: new Map(), textures: new Map() };
 
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -111,7 +195,7 @@ export function Viewport({ spec, heightUnit }: Props) {
     };
   }, []);
 
-  // Create the body mesh once the model is loaded.
+  // Create the body mesh and textures once the model is loaded.
   useEffect(() => {
     const w = world.current;
     if (!w || model.kind !== "ready") return;
@@ -120,22 +204,48 @@ export function Viewport({ spec, heightUnit }: Props) {
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(m.vertexCount * 3), 3));
     geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(m.vertexCount * 3), 3));
     geo.setAttribute("uv", new THREE.BufferAttribute(m.uvs, 2));
-    geo.setIndex(new THREE.BufferAttribute(m.bodyIndices, 1));
     const mesh = new THREE.Mesh(geo, w.material);
     w.body = mesh;
     w.scene.add(mesh);
+
+    const skin = new THREE.DataTexture(new Uint8Array(m.skinSize * m.skinSize * 4), m.skinSize, m.skinSize, THREE.RGBAFormat);
+    skin.colorSpace = THREE.SRGBColorSpace;
+    skin.generateMipmaps = true;
+    skin.minFilter = THREE.LinearMipmapLinearFilter;
+    skin.magFilter = THREE.LinearFilter;
+    skin.anisotropy = w.renderer.capabilities.getMaxAnisotropy();
+    w.skin = skin;
+    w.material.map = skin;
+    w.material.color.set("#ffffff");
+    w.material.needsUpdate = true;
+
+    const [ew, eh] = m.eyeSize;
+    const eyes = new THREE.DataTexture(new Uint8Array(ew * eh * 4), ew, eh, THREE.RGBAFormat);
+    eyes.colorSpace = THREE.SRGBColorSpace;
+    eyes.generateMipmaps = true;
+    eyes.minFilter = THREE.LinearMipmapLinearFilter;
+    w.eyes = eyes;
+
     return () => {
       w.scene.remove(mesh);
       geo.dispose();
       w.body = undefined;
+      for (const p of w.parts.values()) {
+        w.scene.remove(p.mesh);
+        p.mesh.geometry.dispose();
+        (p.mesh.material as THREE.Material).dispose();
+      }
+      w.parts.clear();
+      skin.dispose();
+      eyes.dispose();
+      w.material.map = null;
     };
   }, [model]);
 
-  // Rebuild the body whenever the spec changes.
+  // Rebuild the body and parts whenever the spec changes.
   useEffect(() => {
     const w = world.current;
     if (!w) return;
-    w.material.color = skinColor(spec);
 
     if (w.placeholder) {
       w.scene.remove(w.placeholder);
@@ -143,17 +253,117 @@ export function Viewport({ spec, heightUnit }: Props) {
       w.placeholder = undefined;
     }
     if (model.kind === "ready" && w.body) {
+      const m = model.model;
       const geo = w.body.geometry;
+
+      const groups = m.bodyGroups(spec);
+      const groupsKey = groups.join(",");
+      if (groupsKey !== w.bodyGroupsKey) {
+        geo.setIndex(new THREE.BufferAttribute(m.groupIndices(groups), 1));
+        w.bodyGroupsKey = groupsKey;
+      }
+
       const pos = geo.getAttribute("position") as THREE.BufferAttribute;
       const nrm = geo.getAttribute("normal") as THREE.BufferAttribute;
       const t0 = performance.now();
-      model.model.evaluate(spec, pos.array as Float32Array, nrm.array as Float32Array);
+      m.evaluate(spec, pos.array as Float32Array, nrm.array as Float32Array);
+
+      // Parts: add the newly chosen ones, drop the others, refit all of them.
+      const selected = m.selectedParts(spec);
+      for (const [i, p] of w.parts) {
+        if (!selected.includes(i)) {
+          w.scene.remove(p.mesh);
+          p.mesh.geometry.dispose();
+          (p.mesh.material as THREE.Material).dispose();
+          w.parts.delete(i);
+        }
+      }
+      selected.forEach((i, order) => {
+        let p = w.parts.get(i);
+        if (!p) {
+          const info = m.parts[i];
+          const g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(info.vertexCount * 3), 3));
+          g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(info.vertexCount * 3), 3));
+          g.setAttribute("uv", new THREE.BufferAttribute(m.partUvs(i), 2));
+          g.setIndex(new THREE.BufferAttribute(m.partIndices(i), 1));
+          const mat = partMaterial(info, w, m);
+          const mesh = new THREE.Mesh(g, mat);
+          p = { mesh, info };
+          if (info.material.alpha === "Clip" && info.kind !== "Eyes") {
+            // Soft strand tips: a second, blended pass over the cut-out edges.
+            const soft = mat.clone();
+            soft.alphaTest = 0.02;
+            soft.alphaToCoverage = false;
+            soft.transparent = true;
+            soft.depthWrite = false;
+            mat.addEventListener("dispose", () => soft.dispose());
+            // `map` arrives asynchronously; keep the clone in step.
+            const sync = () => {
+              if (mat.map && soft.map !== mat.map) {
+                soft.map = mat.map;
+                soft.needsUpdate = true;
+              }
+              soft.color.copy(mat.color);
+            };
+            soft.onBeforeRender = sync;
+            p.edge = new THREE.Mesh(g, soft);
+            mesh.add(p.edge);
+          }
+          w.parts.set(i, p);
+          w.scene.add(mesh);
+        }
+        p.mesh.renderOrder = 1 + order;
+        if (p.edge) p.edge.renderOrder = 100 + order;
+        const g = p.mesh.geometry;
+        const pp = g.getAttribute("position") as THREE.BufferAttribute;
+        const pn = g.getAttribute("normal") as THREE.BufferAttribute;
+        m.fitPart(i, pp.array as Float32Array, pn.array as Float32Array);
+        pp.needsUpdate = true;
+        pn.needsUpdate = true;
+        g.computeBoundingSphere();
+        if (p.info.material.tint === "Hair") {
+          const [r, gg, b] = m.hairTint(spec, p.info.material.tint_mean, p.info.kind === "Eyelashes");
+          (p.mesh.material as THREE.MeshPhysicalMaterial).color.setRGB(r, gg, b, THREE.LinearSRGBColorSpace);
+        }
+      });
       setBuildMs(performance.now() - t0);
+      setMissing(m.missingStyles(spec));
       pos.needsUpdate = true;
       nrm.needsUpdate = true;
       geo.computeBoundingSphere();
       geo.computeBoundingBox();
+
+      // Eye texture: cheap, rebuild directly when the eye colours change.
+      const ek = eyeKey(spec);
+      if (w.eyes && ek !== bakedEyeKey.current) {
+        m.bakeEyes(spec, w.eyes.image.data as Uint8Array);
+        w.eyes.needsUpdate = true;
+        bakedEyeKey.current = ek;
+      }
+
+      // Skin texture: rebuild at most once per frame while sliders move.
+      const sk = skinKey(spec);
+      if (sk !== bakedSkinKey.current) {
+        const first = pendingSkin.current === null;
+        pendingSkin.current = { spec, key: sk };
+        if (first) {
+          requestAnimationFrame(() => {
+            const job = pendingSkin.current;
+            pendingSkin.current = null;
+            const ww = world.current;
+            if (!job || !ww?.skin) return;
+            const t = performance.now();
+            m.bakeSkin(job.spec, ww.skin.image.data as Uint8Array);
+            ww.skin.needsUpdate = true;
+            bakedSkinKey.current = job.key;
+            setSkinMs(performance.now() - t);
+          });
+        }
+      }
     } else if (model.kind === "missing") {
+      w.material.map = null;
+      w.material.color = skinColor(spec);
       w.placeholder = buildPlaceholderBody(spec, w.material);
       w.scene.add(w.placeholder);
     }
@@ -176,18 +386,42 @@ export function Viewport({ spec, heightUnit }: Props) {
     }
   }, [spec, model]);
 
+  const focus = (part: "body" | "face") => {
+    const w = world.current;
+    if (!w) return;
+    const h = spec.global.height_cm / 100;
+    if (part === "face") {
+      const y = h * 0.93;
+      w.controls.target.set(0, y, 0);
+      w.camera.position.set(0, y + h * 0.01, h * 0.42);
+    } else {
+      w.controls.target.set(0, h * 0.53, 0);
+      w.camera.position.set(0, h * 0.62, Math.max(h * 2.6, 0.8));
+    }
+  };
+
   return (
     <div className="viewport" ref={host}>
       <div className="viewport-badge">
         <strong>{formatHeight(spec.global.height_cm, heightUnit)}</strong>
         <span>{formatHeight(spec.global.height_cm, heightUnit === "cm" ? "ft_in" : "cm")}</span>
       </div>
+      <div className="viewport-tools">
+        <button className="small" onClick={() => focus("body")}>
+          Full body
+        </button>
+        <button className="small" onClick={() => focus("face")}>
+          Face
+        </button>
+      </div>
       <div className="viewport-note">
         {model.kind === "loading" && "Loading base mesh…"}
         {model.kind === "missing" && `Placeholder body: ${model.reason}`}
         {model.kind === "ready" && (
           <>
-            Base mesh: MakeHuman hm08 (CC0) · built in {buildMs === null ? "…" : `${buildMs.toFixed(1)} ms`}
+            Base mesh: MakeHuman hm08 (CC0) · shape {buildMs === null ? "…" : `${buildMs.toFixed(1)} ms`} · skin{" "}
+            {skinMs === null ? "…" : `${skinMs.toFixed(0)} ms`}
+            {missing.length > 0 && ` · not in this asset pack: ${missing.join(", ")}`}
             {(spec.generator === "procedural" || spec.art_style === "anime") && " · procedural and anime arrive in later phases"}
           </>
         )}

@@ -47,27 +47,110 @@ export function formatHeight(cm: number, unit: HeightUnit): string {
   return wasm.formatHeight(cm, unit);
 }
 
+export type PartKind = "Eyes" | "Eyebrows" | "Eyelashes" | "Teeth" | "Tongue" | "Hair";
+
+export interface PartInfo {
+  kind: PartKind;
+  id: string;
+  name: string;
+  tags: string[];
+  vertexCount: number;
+  material: {
+    texture: string | null;
+    normal_texture: string | null;
+    tint: "None" | "Hair" | "Eye";
+    tint_mean: number;
+    alpha: "Opaque" | "Clip" | "Blend";
+    double_sided: boolean;
+    roughness: number;
+    z_depth: number;
+  };
+}
+
+export interface StyleOption {
+  id: string;
+  name: string;
+  /** Drawn into the skin texture; density and length apply. */
+  painted: boolean;
+  tags: string[];
+}
+
+export type HairSlot = "scalp" | "facial" | "eyebrows" | "eyelashes" | "body";
+
 /** The live preview model, built from the asset pack in public/assets. */
 export interface BodyModel {
   vertexCount: number;
   uvs: Float32Array;
-  bodyIndices: Uint32Array;
   provenance: string;
+  parts: PartInfo[];
+  styleOptions: Record<HairSlot, StyleOption[]>;
+  skinSize: number;
+  eyeSize: [number, number];
+  /** Triangle indices for the base-mesh face groups this character shows. */
+  bodyGroups(spec: CharacterSpec): string[];
+  groupIndices(groups: string[]): Uint32Array;
   /** Builds the body for `spec` into the arrays (3 floats per vertex). Returns the height scale. */
   evaluate(spec: CharacterSpec, positions: Float32Array, normals: Float32Array): number;
+  selectedParts(spec: CharacterSpec): number[];
+  missingStyles(spec: CharacterSpec): string[];
+  partUvs(index: number): Float32Array;
+  partIndices(index: number): Uint32Array;
+  /** Fits a part onto the last evaluated body. */
+  fitPart(index: number, positions: Float32Array, normals: Float32Array): void;
+  texturePng(name: string): Uint8Array;
+  /** RGBA rows bottom-up, skinSize² × 4 bytes. */
+  bakeSkin(spec: CharacterSpec, out: Uint8Array): void;
+  bakeEyes(spec: CharacterSpec, out: Uint8Array): void;
+  /** Linear RGB multiplier for hair-tinted parts. */
+  hairTint(spec: CharacterSpec, tintMean: number, eyelashes: boolean): [number, number, number];
 }
 
-export async function loadBodyModel(url = "/assets/realistic.hyab"): Promise<BodyModel> {
+async function createBodyModel(url: string): Promise<BodyModel> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`asset pack not found at ${url} (build it with: cargo run --release -p import-makehuman -- --fetch)`);
   const preview = new wasm.Preview(new Uint8Array(await res.arrayBuffer()));
+  const json = (s: CharacterSpec) => JSON.stringify(s);
+  const eye = preview.eyeSize();
   return {
     vertexCount: preview.vertexCount(),
     uvs: preview.uvs(),
-    bodyIndices: preview.groupIndices("body"),
     provenance: preview.provenance(),
-    evaluate: (spec, positions, normals) => preview.evaluate(JSON.stringify(spec), positions, normals),
+    parts: JSON.parse(preview.parts()),
+    styleOptions: JSON.parse(preview.styleOptions()),
+    skinSize: preview.skinSize(),
+    eyeSize: [eye[0], eye[1]],
+    bodyGroups: (spec) => JSON.parse(preview.bodyGroups(json(spec))),
+    groupIndices: (groups) => {
+      const lists = groups.map((g) => preview.groupIndices(g));
+      const out = new Uint32Array(lists.reduce((n, l) => n + l.length, 0));
+      let o = 0;
+      for (const l of lists) {
+        out.set(l, o);
+        o += l.length;
+      }
+      return out;
+    },
+    evaluate: (spec, positions, normals) => preview.evaluate(json(spec), positions, normals),
+    selectedParts: (spec) => Array.from(preview.selectedParts(json(spec))),
+    missingStyles: (spec) => JSON.parse(preview.missingStyles(json(spec))),
+    partUvs: (i) => preview.partUvs(i),
+    partIndices: (i) => preview.partIndices(i),
+    fitPart: (i, positions, normals) => preview.fitPart(i, positions, normals),
+    texturePng: (name) => preview.texturePng(name),
+    bakeSkin: (spec, out) => preview.bakeSkin(json(spec), out),
+    bakeEyes: (spec, out) => preview.bakeEyes(json(spec), out),
+    hairTint: (spec, mean, lashes) => {
+      const t = preview.hairTint(json(spec), mean, lashes);
+      return [t[0], t[1], t[2]];
+    },
   };
+}
+
+let modelPromise: Promise<BodyModel> | null = null;
+
+/** The shared preview model (loaded once). */
+export function loadBodyModel(url = "/assets/realistic.hyab"): Promise<BodyModel> {
+  return (modelPromise ??= createBodyModel(url));
 }
 
 export const MIN_HEIGHT_CM = () => wasm.minHeightCm();

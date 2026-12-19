@@ -3,7 +3,11 @@
 //! Everything crosses the boundary as JSON strings, so the UI never holds a
 //! character that hasn't been through `hyuu-core` validation.
 
+use std::cell::{OnceCell, RefCell};
+
+use hyuu_core::parts;
 use hyuu_core::preset::{apply_preset, Preset, Side};
+use hyuu_core::surface::{EyeBaker, SkinBaker};
 use hyuu_core::units::{self, HeightUnit};
 use hyuu_core::{Adjustment, CharacterSpec};
 use serde::Serialize;
@@ -115,6 +119,17 @@ pub fn max_height_cm() -> f64 {
 #[wasm_bindgen]
 pub struct Preview {
     model: hyuu_core::morph::MorphModel,
+    /// Base-mesh positions from the last `evaluate`, for fitting parts.
+    last: RefCell<Vec<[f32; 3]>>,
+    skin: OnceCell<Result<SkinBaker, String>>,
+    eyes: OnceCell<Result<EyeBaker, String>>,
+}
+
+/// Skin texture size used by the live preview.
+const PREVIEW_SKIN_SIZE: u32 = 1024;
+
+fn parse(spec_json: &str) -> Result<hyuu_core::ValidatedSpec, JsError> {
+    CharacterSpec::from_json(spec_json).map(|(s, _)| s).map_err(|e| JsError::new(&e.to_string()))
 }
 
 #[wasm_bindgen]
@@ -123,7 +138,7 @@ impl Preview {
     #[wasm_bindgen(constructor)]
     pub fn new(pack: &[u8]) -> Result<Preview, JsError> {
         let model = hyuu_core::morph::MorphModel::from_bytes(pack).map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(Preview { model })
+        Ok(Preview { model, last: RefCell::new(Vec::new()), skin: OnceCell::new(), eyes: OnceCell::new() })
     }
 
     /// Number of render vertices (positions/normals arrays hold 3 floats each).
@@ -160,7 +175,130 @@ impl Preview {
         let e = self.model.evaluate(&spec);
         self.model.render_positions(&e.positions, positions);
         self.model.render_normals(&e.positions, normals);
+        *self.last.borrow_mut() = e.positions;
         Ok(e.height_scale)
+    }
+
+    /// Base-mesh face groups to draw (JSON array of names).
+    #[wasm_bindgen(js_name = bodyGroups)]
+    pub fn body_groups(&self, spec_json: &str) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&parts::body_groups(&parse(spec_json)?)).unwrap())
+    }
+
+    /// Every part in the pack (JSON array): kind, id, name, tags, material.
+    pub fn parts(&self) -> String {
+        let list: Vec<serde_json::Value> = self
+            .model
+            .pack()
+            .parts
+            .iter()
+            .map(|p| serde_json::json!({ "kind": p.kind, "id": p.id, "name": p.name, "tags": p.tags, "vertexCount": p.render.source_vertex.len(), "material": p.material }))
+            .collect();
+        serde_json::to_string(&list).unwrap()
+    }
+
+    #[wasm_bindgen(js_name = partUvs)]
+    pub fn part_uvs(&self, index: usize) -> Vec<f32> {
+        self.model.pack().parts.get(index).map(|p| p.render.uvs.iter().flatten().copied().collect()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = partIndices)]
+    pub fn part_indices(&self, index: usize) -> Vec<u32> {
+        self.model.pack().parts.get(index).map(|p| p.render.indices.clone()).unwrap_or_default()
+    }
+
+    /// Indices (into `parts()`) of the parts this character shows, in drawing order.
+    #[wasm_bindgen(js_name = selectedParts)]
+    pub fn selected_parts(&self, spec_json: &str) -> Result<Vec<u32>, JsError> {
+        let spec = parse(spec_json)?;
+        let pack = self.model.pack();
+        Ok(parts::selected_parts(pack, spec.spec())
+            .into_iter()
+            .filter_map(|p| pack.parts.iter().position(|q| std::ptr::eq(q, p)).map(|i| i as u32))
+            .collect())
+    }
+
+    /// Style ids the character uses that the pack doesn't have (JSON array).
+    #[wasm_bindgen(js_name = missingStyles)]
+    pub fn missing_styles(&self, spec_json: &str) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&parts::missing_styles(self.model.pack(), parse(spec_json)?.spec())).unwrap())
+    }
+
+    /// Hair style choices per slot (JSON object: slot -> options).
+    #[wasm_bindgen(js_name = styleOptions)]
+    pub fn style_options(&self) -> String {
+        let map: serde_json::Map<String, serde_json::Value> =
+            parts::style_options(self.model.pack()).into_iter().map(|(slot, opts)| (slot.to_string(), serde_json::to_value(opts).unwrap())).collect();
+        serde_json::Value::Object(map).to_string()
+    }
+
+    /// Fits a part onto the body from the last `evaluate` and writes its render positions and normals.
+    #[wasm_bindgen(js_name = fitPart)]
+    pub fn fit_part(&self, index: usize, positions: &mut [f32], normals: &mut [f32]) -> Result<(), JsError> {
+        let part = self.model.pack().parts.get(index).ok_or_else(|| JsError::new("no such part"))?;
+        let n = part.render.source_vertex.len() * 3;
+        if positions.len() != n || normals.len() != n {
+            return Err(JsError::new("arrays must hold 3 floats per part render vertex"));
+        }
+        let last = self.last.borrow();
+        if last.is_empty() {
+            return Err(JsError::new("call evaluate first"));
+        }
+        let fitted = parts::fit_part(part, &last);
+        parts::render_positions(part, &fitted, positions);
+        parts::render_normals(part, &fitted, normals);
+        Ok(())
+    }
+
+    /// A texture's PNG bytes.
+    #[wasm_bindgen(js_name = texturePng)]
+    pub fn texture_png(&self, name: &str) -> Vec<u8> {
+        self.model.pack().texture(name).map(|t| t.png.clone()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = skinSize)]
+    pub fn skin_size(&self) -> u32 {
+        PREVIEW_SKIN_SIZE
+    }
+
+    /// Builds the skin texture (RGBA, rows bottom-up) into `out` (skinSize² × 4 bytes).
+    #[wasm_bindgen(js_name = bakeSkin)]
+    pub fn bake_skin(&self, spec_json: &str, out: &mut [u8]) -> Result<(), JsError> {
+        let spec = parse(spec_json)?;
+        let baker = self.skin.get_or_init(|| SkinBaker::new(self.model.pack(), PREVIEW_SKIN_SIZE)).as_ref().map_err(|e| JsError::new(e))?;
+        let img = baker.bake(spec.spec());
+        if out.len() != img.rgba.len() {
+            return Err(JsError::new("output buffer has the wrong size"));
+        }
+        img.write_bottom_up(out);
+        Ok(())
+    }
+
+    /// Eye texture size `[width, height]`.
+    #[wasm_bindgen(js_name = eyeSize)]
+    pub fn eye_size(&self) -> Result<Vec<u32>, JsError> {
+        let baker = self.eyes.get_or_init(|| EyeBaker::new(self.model.pack())).as_ref().map_err(|e| JsError::new(e))?;
+        let img = baker.bake(&CharacterSpec::default());
+        Ok(vec![img.width, img.height])
+    }
+
+    /// Builds the eye texture (RGBA, rows bottom-up) into `out`.
+    #[wasm_bindgen(js_name = bakeEyes)]
+    pub fn bake_eyes(&self, spec_json: &str, out: &mut [u8]) -> Result<(), JsError> {
+        let spec = parse(spec_json)?;
+        let baker = self.eyes.get_or_init(|| EyeBaker::new(self.model.pack())).as_ref().map_err(|e| JsError::new(e))?;
+        let img = baker.bake(spec.spec());
+        if out.len() != img.rgba.len() {
+            return Err(JsError::new("output buffer has the wrong size"));
+        }
+        img.write_bottom_up(out);
+        Ok(())
+    }
+
+    /// Linear RGB multiplier for a hair-tinted material.
+    #[wasm_bindgen(js_name = hairTint)]
+    pub fn hair_tint(&self, spec_json: &str, tint_mean: f32, eyelashes: bool) -> Result<Vec<f32>, JsError> {
+        Ok(hyuu_core::surface::hair_tint(parse(spec_json)?.spec(), tint_mean, eyelashes).to_vec())
     }
 }
 

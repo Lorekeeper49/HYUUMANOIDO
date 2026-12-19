@@ -18,6 +18,7 @@ import { Modal } from "./Modal";
 import { OptionsPanel } from "./panels/OptionsPanel";
 import { PresetsTab } from "./panels/PresetsTab";
 import { RegionSection } from "./panels/RegionSection";
+import { SurfacePanel } from "./panels/SurfacePanel";
 import { Viewport } from "./Viewport";
 import type { CharacterSpec, PresetCategory } from "./types";
 
@@ -27,7 +28,7 @@ interface BlenderStatus {
   version: string | null;
 }
 
-type Tab = "body" | "face" | "limbs" | "presets";
+type Tab = "body" | "face" | "limbs" | "surface" | "presets";
 const FACE = ["head", "eyes", "ears", "nose", "mouth", "jaw", "cheeks"];
 const LIMBS = ["torso", "chest", "abdomen", "arm", "hand", "leg", "foot"];
 
@@ -156,6 +157,7 @@ export function App() {
                 ["body", "Body"],
                 ["face", "Face"],
                 ["limbs", "Torso & limbs"],
+                ["surface", "Skin & hair"],
                 ["presets", "Presets"],
               ] as const
             ).map(([id, label]) => (
@@ -176,6 +178,7 @@ export function App() {
                 {regions.filter((r) => LIMBS.includes(r.key)).map((r) => <RegionSection key={r.key} region={r} />)}
               </div>
             )}
+            {tab === "surface" && <SurfacePanel />}
             {tab === "presets" && (
               <PresetsTab
                 listing={listing}

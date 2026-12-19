@@ -77,23 +77,6 @@ export function OptionsPanel({ heightUnit, setHeightUnit }: Props) {
         <p className="hint">Posture takes effect once the skeleton is added (phase 5).</p>
       </Section>
 
-      <Section title="Skin" defaultOpen={false}>
-        <PresetPicker category="skin" saveLabel="Skin" />
-        <Slider label="Melanin" value={spec.surface.skin.melanin} min={0} max={1} ends={["Light", "Dark"]} format={pct} onChange={(v) => update((d) => void (d.surface.skin.melanin = v))} />
-        <Slider label="Redness" value={spec.surface.skin.hemoglobin} min={0} max={1} format={pct} onChange={(v) => update((d) => void (d.surface.skin.hemoglobin = v))} />
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={spec.surface.skin.custom_color !== null}
-            onChange={(e) => update((d) => void (d.surface.skin.custom_color = e.target.checked ? "#5B7F4A" : null))}
-          />
-          Custom skin colour
-          {spec.surface.skin.custom_color !== null && (
-            <input type="color" value={spec.surface.skin.custom_color} onChange={(e) => update((d) => void (d.surface.skin.custom_color = e.target.value))} />
-          )}
-        </label>
-      </Section>
-
       <Section title="Privates" defaultOpen={false}>
         <label className={`check ${adult ? "" : "disabled"}`}>
           <input type="checkbox" disabled={!adult} checked={spec.privates.enabled} onChange={(e) => update((d) => void (d.privates.enabled = e.target.checked))} />

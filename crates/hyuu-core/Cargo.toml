@@ -12,6 +12,7 @@ thiserror.workspace = true
 schemars.workspace = true
 postcard = { version = "1", default-features = false, features = ["alloc"] }
 miniz_oxide = "0.8"
+png = "0.18.1"
 
 [[bin]]
 name = "gen-schemas"

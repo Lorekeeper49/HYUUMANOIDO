@@ -8,3 +8,7 @@ publish = false
 
 [dependencies]
 hyuu-core.workspace = true
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+sha2 = "0.11.3"
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+serde_json.workspace = true

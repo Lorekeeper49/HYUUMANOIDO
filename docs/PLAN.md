@@ -74,14 +74,32 @@ HYUUMANOIDO/
 - **VRM 1.0:** for the anime style (VTuber/VRChat-style use).
 - **FBX and .blend:** through an optional **Blender bridge**. If Blender is installed, the app runs it headless with a bundled script that imports the GLB and saves FBX (UE-compatible settings) or .blend with node-based materials. If Blender isn't found, the option shows a "Blender not found" note.
 
+## Image to character
+Drop in or paste a picture of a humanoid (concept art, a full-body drawing, a turnaround sheet, a render or a photo) and the program sets the options to recreate it as closely as it can. The result is an ordinary character: every value stays on its slider, and anything can be adjusted afterwards.
+
+**Built-in reader (default, ships with the app, works offline).** Our own model, trained only on images the program renders itself:
+- **Training data comes from the generator.** Random characters (random specs, poses from the rig, cameras, lighting, hair, skin) are rendered in many looks: realistic, anime/toon, flat colour, line art, pencil sketch, painterly filters, random backgrounds. Each render's exact option values are known, so there is no hand labelling and no third-party data. Everything the model learns from is ours, so it can ship under the project's licence.
+- **Network:** a small vision backbone with several outputs: 2D keypoints (the rig's joints), a silhouette and part mask (skin, hair, clothing, background), and the option values with a confidence for each one. Trained in PyTorch (`tools/train-image-reader/`), exported to ONNX and run inside the desktop app with ONNX Runtime (CPU, or GPU when there is one). It is a few tens of MB.
+- **Refinement (analysis by synthesis):** the rough guess is then refined in `hyuu-core`. The model is posed to the found keypoints, its silhouette and part masks are rendered, and the option values are adjusted until they line up with the picture (derivative-free optimiser, priors keep values plausible). This step needs no AI at all. It also works with keypoints and an outline the user drags into place by hand, for pictures the reader gets wrong.
+- **Colours** are sampled from the masked regions: skin tone is converted back to melanin/hemoglobin (or the custom colour for fantasy skin), plus hair colour and, when visible, eye colour. Hair, eyebrow and facial hair styles are picked as the closest installed style.
+
+**What comes back.** The values go into the editor like a preset, through the same validation and constraints. A side-by-side view (picture | model, with an overlay slider) shows how well they match. Each option gets a confidence; low-confidence ones are flagged (for example the body under loose clothing, or the hidden back of the head). Values the user locks (for example a typed height) are kept fixed while it fits. A height can't be read from a single picture, so it is taken from the typed value or a reference the user marks (for example "this figure is 180 cm"). Several views (front/side/back sheets) can be used together for a better fit. Stylised art is matched with the anime style and, past what the morphs can reach, with the procedural generator and fantasy parts.
+
+**Safety rules hold.** Import never turns privates on; it keeps the user's current setting, and the adult-only constraint applies as everywhere else (a figure read as under 18 has privates locked off).
+
+**Downloaded readers (optional).** A settings page can add a third-party model the user downloads on request (for example a pose-keypoint or body-shape estimator in ONNX form). Its licence is shown before the download, and none is bundled. Many body-shape estimators are built on SMPL/SMPL-X, whose licences forbid commercial use, so those stay user-supplied only. Whatever model is used, it only feeds the same refinement step, so results stay consistent.
+
+**Accuracy is measured, not assumed:** a held-out set of synthetic renders, plus a small hand-checked set of real concept art (used only for testing), with per-option error reported in the test suite.
+
 ## Build phases
 1. **Scaffold:** git init, Cargo workspace, Tauri + React app, schemas, `hyuu-core` spec and constraints module, with unit tests (including the privates age lock).
 2. **MakeHuman import + morph engine:** import tool, binary asset format, morph evaluation in WASM, viewport with global sliders.
 3. **Regions + presets:** all region options, L/R + mirror, preset save/load, packs, preset browser UI.
 4. **Surface:** skin compositor, eyes/teeth/nails, hair, facial and body hair.
-5. **Rig + export:** skeleton/weights, GLB, OBJ, USD, Blender bridge (FBX/.blend), LODs, facial blendshapes.
+5. **Rig + export:** skeleton/weights, GLB, OBJ, USD, Blender bridge (FBX/.blend), LODs, facial blendshapes, skin normal/roughness maps, decals (scars, birthmarks, tattoos, placed by clicking on the model).
 6. **Anime style:** style morph set, anime eyes and hair, toon/MToon materials, VRM export.
 7. **Procedural:** implicit-body generator, shrink-wrap to template, fantasy parts, seeded randomizer.
+8. **Image to character:** synthetic training-data renderer, built-in image reader (train, export to ONNX, run in the app), analysis-by-synthesis refinement and manual keypoint mode, colour sampling, multi-view sheets, side-by-side compare UI, optional downloaded readers, accuracy test set.
 
 ## Verification
 - `cargo test`: constraint tests (privates can never be enabled for a non-adult body through the UI, a preset, a pack, randomize or a hand-edited `.hyuu` file); schema round-trips; height tests (the measured height of the evaluated mesh matches the entered value within 1 mm for both generators and both art styles; ft/in ↔ cm conversion round-trips; the height read back from an exported GLB in Blender and UE is correct); golden tests (a fixed spec gives a fixed vertex hash and texture hash).
@@ -91,3 +109,5 @@ HYUUMANOIDO/
 
 ## Prerequisites to check before starting
 Rust (stable) + `wasm-pack`, Node 20+, the Tauri 2 CLI, and optionally Blender 4.x for the bridge and test scripts. Also: download the MakeHuman 1.1 asset sources and confirm the CC0 licence on each asset folder before importing (recorded in `assets/LICENSES.md`).
+
+For Phase 8 only (development, not needed by users): Python 3 + PyTorch with CUDA to train the image reader. This PC has an RTX 3060 Laptop GPU (6 GB) and 16 GB RAM, enough to train a compact model at moderate resolution in roughly a day of GPU time; the finished model ships inside the app and runs on any user's machine, GPU or not.

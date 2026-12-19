@@ -2,9 +2,13 @@
 //!
 //!   cargo run --release -p import-makehuman -- --fetch
 //!
-//! `--fetch` downloads the pinned MakeHuman commit (only the data folders this
-//! tool reads) into `assets/_source/mh` if it isn't there yet. Only MakeHuman's
-//! data files are read; none of its (AGPL) program code is used.
+//! `--fetch` downloads what is missing into `assets/_source/`: the pinned
+//! MakeHuman commit (only the data folders this tool reads) and MakeHuman's CC0
+//! system assets pack (eyes, teeth, tongue, eyebrows, eyelashes, hair, skins),
+//! checked against a pinned SHA-256. Only MakeHuman's data files are read; none
+//! of its (AGPL) program code is used.
+
+mod system;
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -12,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use hyuu_core::assets::{encode_target, AssetPack, FaceGroup, RenderMesh, TargetBlob, VertexGroup};
+use system::Imported;
 
 const REPO: &str = "https://github.com/makehumancommunity/makehuman.git";
 /// Pinned so imports are reproducible.
@@ -36,6 +41,14 @@ fn main() {
     }
 }
 
+/// True when `path` holds a pack in the format this build writes.
+fn pack_is_current(path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = [0u8; 8];
+    let ok = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok();
+    ok && &head[..4] == hyuu_core::assets::PACK_MAGIC && u32::from_le_bytes([head[4], head[5], head[6], head[7]]) == hyuu_core::assets::PACK_VERSION
+}
+
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().and_then(Path::parent).expect("workspace root").to_path_buf()
 }
@@ -44,23 +57,39 @@ fn run() -> Result<()> {
     let root = workspace_root();
     let mut args = std::env::args().skip(1);
     let mut fetch = false;
+    let mut if_stale = false;
     let mut checkout = root.join("assets/_source/mh");
     let mut out = root.join("app/public/assets/realistic.hyab");
+    let mut dump: Option<PathBuf> = None;
+    let mut system_zip = root.join("assets/_source/mhsys").join(system::FILE_NAME);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--fetch" => fetch = true,
+            "--if-stale" => if_stale = true,
             "--source" => checkout = PathBuf::from(args.next().ok_or("--source needs a folder")?),
             "--out" => out = PathBuf::from(args.next().ok_or("--out needs a file")?),
+            "--system" => system_zip = PathBuf::from(args.next().ok_or("--system needs a file")?),
+            "--dump" => dump = Some(PathBuf::from(args.next().ok_or("--dump needs a folder")?)),
             "-h" | "--help" => {
-                println!("usage: import-makehuman [--fetch] [--source <makehuman checkout>] [--out <file.hyab>]");
+                println!("usage: import-makehuman [--fetch] [--if-stale] [--source <makehuman checkout>] [--system <system assets zip>] [--out <file.hyab>] [--dump <folder for texture PNGs>]");
                 return Ok(());
             }
             other => return Err(format!("unknown argument {other}")),
         }
     }
 
+    if if_stale && pack_is_current(&out) {
+        println!("asset pack {} is up to date", out.display());
+        return Ok(());
+    }
     if fetch && !checkout.join("makehuman/data/3dobjs/base.obj").is_file() {
         fetch_makehuman(&checkout)?;
+    }
+    if fetch {
+        system::fetch(&system_zip)?;
+    }
+    if !system_zip.is_file() {
+        return Err(format!("no system assets at {}; run with --fetch", system_zip.display()));
     }
     let data = checkout.join("makehuman/data");
     if !data.join("3dobjs/base.obj").is_file() {
@@ -77,7 +106,29 @@ fn run() -> Result<()> {
     let entries: usize = targets.iter().map(|t| t.1).sum();
     println!("  {} targets, {} offsets", targets.len(), entries);
 
-    let pack = build_pack(obj, targets, licence);
+    println!("reading system assets (eyes, teeth, hair, skins)");
+    let body = obj.group_names.iter().position(|g| g == "body").ok_or("base.obj has no body group")?;
+    let body_uv_tris: system::UvTriangles = obj
+        .faces
+        .iter()
+        .filter(|f| f.0 == body)
+        .flat_map(|(_, c)| (1..c.len() - 1).map(move |k| [c[0], c[k], c[k + 1]]))
+        .map(|t| t.map(|(_, uv)| obj.uvs[uv as usize]))
+        .collect();
+    let imported = system::import(&system_zip, obj.positions.len() as u32, &body_uv_tris)?;
+    let tex_bytes: usize = imported.textures.iter().map(|t| t.png.len()).sum();
+    println!("  {} parts, {} textures ({:.1} MB)", imported.parts.len(), imported.textures.len(), tex_bytes as f64 / 1e6);
+
+    if let Some(dir) = &dump {
+        for t in &imported.textures {
+            let path = dir.join(format!("{}.png", t.name.replace('/', "_")));
+            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            fs::write(&path, &t.png).map_err(|e| e.to_string())?;
+        }
+        println!("  textures written to {}", dir.display());
+    }
+
+    let pack = build_pack(obj, targets, licence, imported);
     let bytes = pack.to_bytes();
     if let Some(dir) = out.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -238,7 +289,7 @@ fn read_targets(dir: &Path, vertex_count: u32) -> Result<Vec<(String, usize, Vec
     Ok(out)
 }
 
-fn build_pack(obj: Obj, targets: Vec<(String, usize, Vec<u8>)>, provenance: String) -> AssetPack {
+fn build_pack(obj: Obj, targets: Vec<(String, usize, Vec<u8>)>, provenance: String, imported: Imported) -> AssetPack {
     // Split base vertices where UVs differ, and order triangles by group.
     let mut render_of: HashMap<(u32, u32), u32> = HashMap::new();
     let mut source_vertex = Vec::new();
@@ -280,10 +331,14 @@ fn build_pack(obj: Obj, targets: Vec<(String, usize, Vec<u8>)>, provenance: Stri
         .collect();
 
     AssetPack {
-        provenance,
+        provenance: format!("{provenance} {}", imported.provenance),
         positions: obj.positions,
         render: RenderMesh { source_vertex, uvs, indices, face_groups },
         vertex_groups,
         targets: targets.into_iter().map(|(name, _, data)| TargetBlob { name, data }).collect(),
+        parts: imported.parts,
+        skin: imported.skin,
+        eye: imported.eye,
+        textures: imported.textures,
     }
 }

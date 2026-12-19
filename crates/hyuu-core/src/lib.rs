@@ -16,8 +16,10 @@ pub mod constraints;
 pub mod library;
 pub mod mesh;
 pub mod morph;
+pub mod parts;
 pub mod preset;
 pub mod spec;
+pub mod surface;
 pub mod units;
 
 pub use constraints::{Adjustment, ValidatedSpec};

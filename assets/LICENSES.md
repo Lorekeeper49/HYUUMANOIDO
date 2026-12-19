@@ -10,6 +10,13 @@ Every asset HYUUMANOIDO ships or generates from must be listed here.
 - **Not used:** MakeHuman's program code (AGPL). The importer and morph engine are our own, written from the data file layout.
 - **Generated file:** `app/public/assets/realistic.hyab` (not committed; build with `cargo run --release -p import-makehuman -- --fetch`).
 
+## MakeHuman system assets (eyes, teeth, tongue, eyebrows, eyelashes, hair, skin)
+
+- **What:** from `makehuman_system_assets_cc0.zip`: the high-poly eyes and their iris textures, `teeth_base`, `tongue01`, eyelashes 01-04, eyebrows 001-012, hair `short01`-`short04`, `bob01`, `bob02`, `long01`, `ponytail01`, `braid01`, `afro01` (meshes, `.mhclo` fitting data and textures), and the four young/old female/male caucasian skin textures at 1024 px.
+- **Where from:** https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip (267 MB), SHA-256 `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107` (pinned in `tools/import-makehuman/src/system.rs`). Listed at https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html.
+- **Licence:** CC0 1.0 Universal. The importer checks the SHA-256, the pack manifest's licence field ("CC0") and the CC0 line in every `.mhclo` and `.mhmat` it uses, and refuses to run if any is missing.
+- **How they are changed:** part meshes are refitted to the body with our own fitting code. Hair, eyebrow and eyelash textures are turned into grey + alpha so any hair colour can be applied. The iris textures are turned grey so any eye colour can be applied. The skin textures are reduced to detail maps (each texel divided by a blurred copy), which keeps lips, nipples, nails and pores but removes the original skin tone; the tone comes from the skin options.
+
 ## Built-in presets
 
 `assets/presets/**`: written for HYUUMANOIDO, same licence as the project.

@@ -5,10 +5,9 @@ setlocal
 cd /d "%~dp0"
 call :prereqs || goto :fail
 
-if not exist "app\public\assets\realistic.hyab" (
-    echo [HYUUMANOIDO] Building the base mesh asset pack - first run only, downloads about 140 MB...
-    cargo run --release -p import-makehuman -- --fetch || goto :fail
-)
+rem Builds the asset pack on first run, and again whenever its format changes.
+echo [HYUUMANOIDO] Checking the base mesh asset pack - the first build downloads about 410 MB...
+cargo run --release -p import-makehuman -- --fetch --if-stale || goto :fail
 
 if not exist "app\node_modules" (
     echo [HYUUMANOIDO] Installing npm packages...
