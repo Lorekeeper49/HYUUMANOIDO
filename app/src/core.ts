@@ -38,6 +38,29 @@ export function formatHeight(cm: number, unit: HeightUnit): string {
   return wasm.formatHeight(cm, unit);
 }
 
+/** The live preview model, built from the asset pack in public/assets. */
+export interface BodyModel {
+  vertexCount: number;
+  uvs: Float32Array;
+  bodyIndices: Uint32Array;
+  provenance: string;
+  /** Builds the body for `spec` into the arrays (3 floats per vertex). Returns the height scale. */
+  evaluate(spec: CharacterSpec, positions: Float32Array, normals: Float32Array): number;
+}
+
+export async function loadBodyModel(url = "/assets/realistic.hyab"): Promise<BodyModel> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`asset pack not found at ${url} (build it with: cargo run --release -p import-makehuman -- --fetch)`);
+  const preview = new wasm.Preview(new Uint8Array(await res.arrayBuffer()));
+  return {
+    vertexCount: preview.vertexCount(),
+    uvs: preview.uvs(),
+    bodyIndices: preview.groupIndices("body"),
+    provenance: preview.provenance(),
+    evaluate: (spec, positions, normals) => preview.evaluate(JSON.stringify(spec), positions, normals),
+  };
+}
+
 export const MIN_HEIGHT_CM = () => wasm.minHeightCm();
 export const MAX_HEIGHT_CM = () => wasm.maxHeightCm();
 export const ADULT_AGE_YEARS = 18;

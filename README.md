@@ -12,6 +12,7 @@ See [docs/PLAN.md](docs/PLAN.md) for the full design and build phases.
 | `crates/hyuu-wasm` | `hyuu-core` compiled to WebAssembly for the live preview. |
 | `crates/hyuu-export` | Exporters (GLB/glTF, OBJ, USD, VRM; FBX/.blend through Blender). |
 | `app/` | Tauri 2 desktop app: React + Three.js UI in `src/`, Rust shell in `src-tauri/`. |
+| `tools/import-makehuman` | Converts MakeHuman's CC0 base mesh and targets into the `.hyab` asset pack. |
 | `schemas/` | JSON Schemas for `.hyuu`, `.hyuupreset` and pack manifests (generated). |
 | `assets/presets/` | Built-in presets, in the same format users share. |
 
@@ -20,6 +21,12 @@ See [docs/PLAN.md](docs/PLAN.md) for the full design and build phases.
 Rust (stable) with the `wasm32-unknown-unknown` target, `wasm-pack`, Node 20+. Blender 4+ is optional and enables FBX/.blend export.
 
 ## Commands
+
+First time only: download MakeHuman's CC0 base mesh and targets and build the asset pack (`app/public/assets/realistic.hyab`, about 20 MB, not committed):
+
+```powershell
+cargo run --release -p import-makehuman -- --fetch
+```
 
 Run the desktop app (builds the WASM core first):
 

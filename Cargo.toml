@@ -5,6 +5,7 @@ members = [
     "crates/hyuu-export",
     "crates/hyuu-wasm",
     "app/src-tauri",
+    "tools/import-makehuman",
 ]
 
 [workspace.package]

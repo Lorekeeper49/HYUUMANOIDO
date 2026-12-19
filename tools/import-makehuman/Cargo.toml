@@ -1,0 +1,10 @@
+[package]
+name = "import-makehuman"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Converts MakeHuman's CC0 base mesh and morph targets into a HYUUMANOIDO asset pack."
+publish = false
+
+[dependencies]
+hyuu-core.workspace = true

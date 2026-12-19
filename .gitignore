@@ -6,5 +6,7 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+# Generated asset packs (rebuild with: cargo run --release -p import-makehuman -- --fetch)
+/app/public/assets/*.hyab
 # Raw MakeHuman downloads are converted by tools/import-makehuman; only converted assets are committed.
 /assets/_source/

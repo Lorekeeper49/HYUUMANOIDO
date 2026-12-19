@@ -10,6 +10,8 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 schemars.workspace = true
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+miniz_oxide = "0.8"
 
 [[bin]]
 name = "gen-schemas"

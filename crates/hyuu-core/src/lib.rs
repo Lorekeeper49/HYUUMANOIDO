@@ -9,9 +9,11 @@
 //! Validation rejects bad input and then applies the hard constraints (see
 //! [`constraints`]), such as the rule that privates only exist on adult bodies.
 
+pub mod assets;
 pub mod color;
 pub mod constraints;
 pub mod mesh;
+pub mod morph;
 pub mod preset;
 pub mod spec;
 pub mod units;
