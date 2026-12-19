@@ -78,7 +78,7 @@ HYUUMANOIDO/
 Drop in or paste a picture of a humanoid (concept art, a full-body drawing, a turnaround sheet, a render or a photo) and the program sets the options to recreate it as closely as it can. The result is an ordinary character: every value stays on its slider, and anything can be adjusted afterwards.
 
 **Built-in reader (default, ships with the app, works offline).** Our own model, trained only on images the program renders itself:
-- **Training data comes from the generator.** Random characters (random specs, poses from the rig, cameras, lighting, hair, skin) are rendered in many looks: realistic, anime/toon, flat colour, line art, pencil sketch, painterly filters, random backgrounds. Each render's exact option values are known, so there is no hand labelling and no third-party data. Everything the model learns from is ours, so it can ship under the project's licence.
+- **Training data comes from the generator.** Random characters (random specs and the built-in presets, poses from the rig, cameras, lighting, hair, skin) are rendered in many looks: realistic, anime/toon, flat colour, line art, pencil sketch, painterly filters, random backgrounds. Each render's exact option values are known, so there is no hand labelling and no third-party data. Everything the model learns from is ours, so it can ship under the project's licence.
 - **Network:** a small vision backbone with several outputs: 2D keypoints (the rig's joints), a silhouette and part mask (skin, hair, clothing, background), and the option values with a confidence for each one. Trained in PyTorch (`tools/train-image-reader/`), exported to ONNX and run inside the desktop app with ONNX Runtime (CPU, or GPU when there is one). It is a few tens of MB.
 - **Refinement (analysis by synthesis):** the rough guess is then refined in `hyuu-core`. The model is posed to the found keypoints, its silhouette and part masks are rendered, and the option values are adjusted until they line up with the picture (derivative-free optimiser, priors keep values plausible). This step needs no AI at all. It also works with keypoints and an outline the user drags into place by hand, for pictures the reader gets wrong.
 - **Colours** are sampled from the masked regions: skin tone is converted back to melanin/hemoglobin (or the custom colour for fantasy skin), plus hair colour and, when visible, eye colour. Hair, eyebrow and facial hair styles are picked as the closest installed style.
@@ -91,6 +91,29 @@ Drop in or paste a picture of a humanoid (concept art, a full-body drawing, a tu
 
 **Accuracy is measured, not assumed:** a held-out set of synthetic renders, plus a small hand-checked set of real concept art (used only for testing), with per-option error reported in the test suite.
 
+## Built-in preset library
+The app ships with a full set of premade presets, so every category's picker is useful on first launch. They use the same `.hyuupreset` format users get, live in `assets/presets/<category>/`, are compiled into the program and show up as the "Built-in" pack. Each phase adds a few presets for the options it brings; one phase is set aside to fill out the whole library.
+
+**What ships (target sizes):**
+- **Full body (about 30 starting characters):** a spread of body sex, age, build (slim, average, athletic, bodybuilder, heavy, petite, tall, stocky) and height, plus elderly and child/teen bodies, fantasy characters and anime characters. Each one is a complete, good-looking character to start from.
+- **Global and proportions:** realistic (7.5 heads tall), heroic (8 heads), stylised/chibi, child proportions.
+- **Fantasy races (about 15):** elf, dark elf, orc, goblin, dwarf, halfling, giant, ogre, troll, horned demonkin, cat/wolf/fox beastfolk, lizardfolk, merfolk, fairy, ghoul. Generic names and our own designs only; nothing taken from a specific game or franchise.
+- **Frame:** slender, average, broad, stocky, lanky, hunched/old.
+- **Face regions (6–10 each):** head, eyes, ears, nose, mouth, jaw, cheeks (for example hooded eyes, almond eyes, button nose, Roman nose, full lips, square jaw, high cheekbones).
+- **Body regions (4–8 each):** torso, chest, abdomen, arm, hand, leg, foot (for example toned abs, soft belly, muscular arms, long fingers).
+- **Skin:** tones across the whole real-world range (light to deep, with warm/neutral/cool undertones) plus fantasy tones (green, grey, blue, red, pale undead); skin details such as clear, freckled, weathered, aged, battle-scarred and tattooed.
+- **Hair:** hairstyle + colour combinations, facial hair (stubble, short beard, full beard, goatee, moustache), eyebrows, eyelashes, body hair levels.
+- **Privates:** a few adult-only presets. The core refuses them on bodies under 18, as everywhere else.
+- **Output:** Unreal Engine, Blender, Unity/Godot, web/three.js (small textures, LODs), static mesh (OBJ).
+
+**Rules for every built-in preset:**
+- Named and tagged by what it looks like ("Broad nose", "Hooded eyes"), never by ethnicity or nationality. Ancestry stays on the blend sliders, so presets can't turn into stereotypes.
+- Has a name, a description, tags and a thumbnail. Thumbnails are rendered by a build tool from the preset applied to a neutral character, so they always match the current build.
+- Released as CC0, so users can copy, change and republish them in their own packs (recorded in `assets/LICENSES.md`).
+- Checked by tests: every preset passes schema validation and the constraints, applies cleanly to several different characters, actually changes something, has a unique id and thumbnail, and every category meets its minimum count.
+
+**Preset browser upgrade:** pickers show the thumbnails, with search and tag filters (build, age, style, fantasy), and the randomizer can draw from presets as well as from sliders.
+
 ## Build phases
 1. **Scaffold:** git init, Cargo workspace, Tauri + React app, schemas, `hyuu-core` spec and constraints module, with unit tests (including the privates age lock).
 2. **MakeHuman import + morph engine:** import tool, binary asset format, morph evaluation in WASM, viewport with global sliders.
@@ -99,7 +122,8 @@ Drop in or paste a picture of a humanoid (concept art, a full-body drawing, a tu
 5. **Rig + export:** skeleton/weights, GLB, OBJ, USD, Blender bridge (FBX/.blend), LODs, facial blendshapes, skin normal/roughness maps, decals (scars, birthmarks, tattoos, placed by clicking on the model).
 6. **Anime style:** style morph set, anime eyes and hair, toon/MToon materials, VRM export.
 7. **Procedural:** implicit-body generator, shrink-wrap to template, fantasy parts, seeded randomizer.
-8. **Image to character:** synthetic training-data renderer, built-in image reader (train, export to ONNX, run in the app), analysis-by-synthesis refinement and manual keypoint mode, colour sampling, multi-view sheets, side-by-side compare UI, optional downloaded readers, accuracy test set.
+8. **Built-in preset library:** fill every category to its target size (see "Built-in preset library"), thumbnail renderer, preset browser with thumbnails, search and tags, preset tests, randomizer drawing from presets. Comes after anime and procedural so anime and fantasy presets can use those features.
+9. **Image to character:** synthetic training-data renderer, built-in image reader (train, export to ONNX, run in the app), analysis-by-synthesis refinement and manual keypoint mode, colour sampling, multi-view sheets, side-by-side compare UI, optional downloaded readers, accuracy test set.
 
 ## Verification
 - `cargo test`: constraint tests (privates can never be enabled for a non-adult body through the UI, a preset, a pack, randomize or a hand-edited `.hyuu` file); schema round-trips; height tests (the measured height of the evaluated mesh matches the entered value within 1 mm for both generators and both art styles; ft/in ↔ cm conversion round-trips; the height read back from an exported GLB in Blender and UE is correct); golden tests (a fixed spec gives a fixed vertex hash and texture hash).
@@ -110,4 +134,4 @@ Drop in or paste a picture of a humanoid (concept art, a full-body drawing, a tu
 ## Prerequisites to check before starting
 Rust (stable) + `wasm-pack`, Node 20+, the Tauri 2 CLI, and optionally Blender 4.x for the bridge and test scripts. Also: download the MakeHuman 1.1 asset sources and confirm the CC0 licence on each asset folder before importing (recorded in `assets/LICENSES.md`).
 
-For Phase 8 only (development, not needed by users): Python 3 + PyTorch with CUDA to train the image reader. This PC has an RTX 3060 Laptop GPU (6 GB) and 16 GB RAM, enough to train a compact model at moderate resolution in roughly a day of GPU time; the finished model ships inside the app and runs on any user's machine, GPU or not.
+For Phase 9 only (development, not needed by users): Python 3 + PyTorch with CUDA to train the image reader. This PC has an RTX 3060 Laptop GPU (6 GB) and 16 GB RAM, enough to train a compact model at moderate resolution in roughly a day of GPU time; the finished model ships inside the app and runs on any user's machine, GPU or not.
