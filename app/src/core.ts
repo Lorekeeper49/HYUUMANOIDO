@@ -153,6 +153,30 @@ export function loadBodyModel(url = "/assets/realistic.hyab"): Promise<BodyModel
   return (modelPromise ??= createBodyModel(url));
 }
 
+export interface BuiltinDecal {
+  id: string;
+  name: string;
+  kind: "scar" | "birthmark" | "tattoo";
+  /** Height divided by width. */
+  aspect: number;
+}
+
+let decalCache: BuiltinDecal[] | null = null;
+export function builtinDecals(): BuiltinDecal[] {
+  return (decalCache ??= JSON.parse(wasm.builtinDecals()));
+}
+
+const thumbCache = new Map<string, string>();
+/** Object URL of a small picture of a built-in decal. */
+export function decalThumbnail(id: string): string {
+  let url = thumbCache.get(id);
+  if (!url) {
+    url = URL.createObjectURL(new Blob([wasm.decalThumbnail(id, 64) as BlobPart], { type: "image/png" }));
+    thumbCache.set(id, url);
+  }
+  return url;
+}
+
 export const MIN_HEIGHT_CM = () => wasm.minHeightCm();
 export const MAX_HEIGHT_CM = () => wasm.maxHeightCm();
 export const ADULT_AGE_YEARS = 18;

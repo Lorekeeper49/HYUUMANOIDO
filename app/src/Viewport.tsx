@@ -3,12 +3,19 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildPlaceholderBody } from "./placeholderBody";
 import { formatHeight, loadBodyModel, type BodyModel, type HeightUnit, type PartInfo } from "./core";
+import type { Placing } from "./editor";
 import type { CharacterSpec } from "./types";
 
 interface Props {
   spec: CharacterSpec;
   heightUnit: HeightUnit;
+  /** A decal waiting for a click on the body. */
+  placing?: Placing | null;
+  onPlace?: (uv: [number, number]) => void;
+  onCancelPlacing?: () => void;
 }
+
+const DECAL_NOUN = { scars: "scar", birthmarks: "birthmark", tattoos: "tattoo" } as const;
 
 /** Flat skin colour for the placeholder body (when the asset pack is missing). */
 function skinColor(spec: CharacterSpec): THREE.Color {
@@ -102,8 +109,10 @@ function partMaterial(info: PartInfo, w: World, model: BodyModel): THREE.MeshPhy
   return mat;
 }
 
-export function Viewport({ spec, heightUnit }: Props) {
+export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPlacing }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const placeRef = useRef<((uv: [number, number]) => void) | null>(null);
+  placeRef.current = placing && onPlace ? onPlace : null;
   const world = useRef<World | null>(null);
   const lastHeight = useRef<number | null>(null);
   const [model, setModel] = useState<ModelState>({ kind: "loading" });
@@ -177,6 +186,23 @@ export function Viewport({ spec, heightUnit }: Props) {
     ro.observe(el);
     resize();
 
+    // Clicking (not dragging) the body while placing a decal picks its centre.
+    const raycaster = new THREE.Raycaster();
+    let down: [number, number] | null = null;
+    const onDown = (e: PointerEvent) => void (down = e.button === 0 ? [e.clientX, e.clientY] : null);
+    const onUp = (e: PointerEvent) => {
+      const place = placeRef.current;
+      const body = world.current?.body;
+      if (!down || !place || !body || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hit = raycaster.intersectObject(body, false)[0];
+      if (hit?.uv) place([hit.uv.x, hit.uv.y]);
+    };
+    renderer.domElement.addEventListener("pointerdown", onDown);
+    renderer.domElement.addEventListener("pointerup", onUp);
+
     let frame = 0;
     const loop = () => {
       controls.update();
@@ -187,6 +213,8 @@ export function Viewport({ spec, heightUnit }: Props) {
 
     return () => {
       cancelAnimationFrame(frame);
+      renderer.domElement.removeEventListener("pointerdown", onDown);
+      renderer.domElement.removeEventListener("pointerup", onUp);
       ro.disconnect();
       controls.dispose();
       renderer.dispose();
@@ -401,7 +429,15 @@ export function Viewport({ spec, heightUnit }: Props) {
   };
 
   return (
-    <div className="viewport" ref={host}>
+    <div className={`viewport ${placing ? "placing" : ""}`} ref={host}>
+      {placing && (
+        <div className="viewport-banner">
+          Click on the body to place the {DECAL_NOUN[placing.list]} · drag to turn the view
+          <button className="small ghost" onClick={onCancelPlacing}>
+            Cancel
+          </button>
+        </div>
+      )}
       <div className="viewport-badge">
         <strong>{formatHeight(spec.global.height_cm, heightUnit)}</strong>
         <span>{formatHeight(spec.global.height_cm, heightUnit === "cm" ? "ft_in" : "cm")}</span>

@@ -305,15 +305,21 @@ pub struct SkinDetails {
     pub tattoos: Vec<Decal>,
 }
 
-/// An image placed on the skin in UV space.
+/// Longest embedded decal picture, in characters of its data URI.
+pub const MAX_EMBEDDED_IMAGE_CHARS: usize = 8 * 1024 * 1024;
+
+/// A picture on the skin: a scar, birthmark or tattoo. It is projected onto
+/// the body around its centre, so it wraps over seams.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Decal {
-    /// A built-in id (`builtin:scar_slash`) or a path relative to the character or preset file.
+    /// A built-in id (`builtin:scar_line`), an embedded PNG
+    /// (`data:image/png;base64,...`), or a path relative to the character or
+    /// preset file.
     pub image: String,
-    /// Centre in UV space, each 0..1.
+    /// Centre, as a point of the body's UV layout (each 0..1, v up).
     pub uv_center: [f32; 2],
-    /// Size relative to the UV square, 0..1.
+    /// Width on the body, in metres (height follows the picture's shape).
     #[serde(default = "default_decal_scale")]
     pub scale: f32,
     #[serde(default)]
@@ -520,8 +526,17 @@ impl CharacterSpec {
                 if dec.image.trim().is_empty() {
                     p.push(format!("{path}.image is empty"));
                 }
-                if dec.image.contains("..") || dec.image.starts_with('/') || dec.image.starts_with('\\') || dec.image.contains(':') && !dec.image.starts_with("builtin:") {
-                    p.push(format!("{path}.image must be a built-in id or a path inside the character's folder"));
+                let embedded = dec.image.starts_with(crate::decals::DATA_URI_PREFIX);
+                if embedded {
+                    if dec.image.len() > MAX_EMBEDDED_IMAGE_CHARS {
+                        p.push(format!("{path}.image is too large (pictures are limited to about 6 MB)"));
+                    }
+                } else if dec.image.starts_with("builtin:") {
+                    if crate::decals::builtin(&dec.image).is_none() {
+                        p.push(format!("{path}.image: unknown built-in decal {}", dec.image));
+                    }
+                } else if dec.image.contains("..") || dec.image.starts_with('/') || dec.image.starts_with('\\') || dec.image.contains(':') {
+                    p.push(format!("{path}.image must be a built-in id, an embedded PNG (data URI) or a path inside the character's folder"));
                 }
                 unit(p, &format!("{path}.uv_center[0]"), dec.uv_center[0]);
                 unit(p, &format!("{path}.uv_center[1]"), dec.uv_center[1]);
@@ -715,6 +730,14 @@ mod tests {
         }
         let ok = r#"{ "surface": { "details": { "tattoos": [ { "image": "tattoos/rose.png", "uv_center": [0.5, 0.5] } ] } } }"#;
         assert!(CharacterSpec::from_json(ok).is_ok());
+        let embedded = r#"{ "surface": { "details": { "tattoos": [ { "image": "data:image/png;base64,iVBORw0KGgo=", "uv_center": [0.5, 0.5] } ] } } }"#;
+        assert!(CharacterSpec::from_json(embedded).is_ok());
+        let other_type = r#"{ "surface": { "details": { "tattoos": [ { "image": "data:text/html;base64,PGI+", "uv_center": [0.5, 0.5] } ] } } }"#;
+        assert!(CharacterSpec::from_json(other_type).is_err());
+        let builtin = r#"{ "surface": { "details": { "scars": [ { "image": "builtin:scar_line", "uv_center": [0.5, 0.5] } ] } } }"#;
+        assert!(CharacterSpec::from_json(builtin).is_ok());
+        let unknown = r#"{ "surface": { "details": { "scars": [ { "image": "builtin:nope", "uv_center": [0.5, 0.5] } ] } } }"#;
+        assert!(CharacterSpec::from_json(unknown).is_err());
     }
 
     #[test]

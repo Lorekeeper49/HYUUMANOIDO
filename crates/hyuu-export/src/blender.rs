@@ -62,6 +62,44 @@ pub fn parse_version(output: &str) -> Option<String> {
     })
 }
 
+/// One conversion for the bridge: a GLB in, an FBX or .blend out.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct BridgeJob {
+    pub glb: PathBuf,
+    pub out: PathBuf,
+    /// `fbx` or `blend`.
+    pub format: &'static str,
+    /// DirectX-convention normal map for the skin (FBX for Unreal).
+    pub normal_dx: Option<PathBuf>,
+}
+
+const BRIDGE_SCRIPT: &str = include_str!("blender_bridge.py");
+
+/// Runs Blender headless on the jobs (and re-imports `check` files, for
+/// tests). Returns the script's per-file report.
+pub fn run_bridge(blender: &BlenderInstall, jobs: &[BridgeJob], check: &[PathBuf], work: &Path) -> Result<Vec<serde_json::Value>, String> {
+    std::fs::create_dir_all(work).map_err(|e| e.to_string())?;
+    let script = work.join("hyuu_blender_bridge.py");
+    std::fs::write(&script, BRIDGE_SCRIPT).map_err(|e| e.to_string())?;
+    let job_file = work.join("hyuu_blender_job.json");
+    let job = serde_json::json!({ "jobs": jobs, "check": check });
+    std::fs::write(&job_file, serde_json::to_vec(&job).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let out = Command::new(&blender.exe)
+        .args(["--background", "--factory-startup", "--python"])
+        .arg(&script)
+        .arg("--")
+        .arg(&job_file)
+        .output()
+        .map_err(|e| format!("could not start Blender: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let line = stdout.lines().find_map(|l| l.strip_prefix("HYUU_RESULT ")).ok_or_else(|| {
+        let err = String::from_utf8_lossy(&out.stderr);
+        let tail: Vec<&str> = err.lines().chain(stdout.lines()).rev().take(12).collect();
+        format!("Blender didn't finish the conversion:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n"))
+    })?;
+    serde_json::from_str(line).map_err(|e| format!("bad report from Blender: {e}"))
+}
+
 fn cmp_versions(a: &str, b: &str) -> std::cmp::Ordering {
     let nums = |s: &str| s.split('.').map(|p| p.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
     nums(a).cmp(&nums(b))

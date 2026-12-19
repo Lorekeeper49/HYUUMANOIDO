@@ -53,6 +53,19 @@ pub fn builtin_presets() -> String {
     serde_json::to_string(&hyuu_core::library::builtin_entries()).expect("entries serialize")
 }
 
+/// Built-in scars, birthmarks and tattoos (JSON array of
+/// `{ id, name, kind, aspect }`).
+#[wasm_bindgen(js_name = builtinDecals)]
+pub fn builtin_decals() -> String {
+    serde_json::to_string(hyuu_core::decals::BUILTIN).expect("decals serialize")
+}
+
+/// PNG picture of a built-in decal, for the picker.
+#[wasm_bindgen(js_name = decalThumbnail)]
+pub fn decal_thumbnail(id: &str, size: u32) -> Vec<u8> {
+    hyuu_core::decals::thumbnail(id, size.clamp(8, 256)).unwrap_or_default()
+}
+
 /// A default character, as JSON.
 #[wasm_bindgen(js_name = defaultSpec)]
 pub fn default_spec() -> String {

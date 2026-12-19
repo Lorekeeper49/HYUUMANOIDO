@@ -238,11 +238,11 @@
       ]
     },
     "Decal": {
-      "description": "An image placed on the skin in UV space.",
+      "description": "A picture on the skin: a scar, birthmark or tattoo. It is projected onto\nthe body around its centre, so it wraps over seams.",
       "type": "object",
       "properties": {
         "image": {
-          "description": "A built-in id (`builtin:scar_slash`) or a path relative to the character or preset file.",
+          "description": "A built-in id (`builtin:scar_line`), an embedded PNG\n(`data:image/png;base64,...`), or a path relative to the character or\npreset file.",
           "type": "string"
         },
         "opacity": {
@@ -256,13 +256,13 @@
           "default": 0.0
         },
         "scale": {
-          "description": "Size relative to the UV square, 0..1.",
+          "description": "Width on the body, in metres (height follows the picture's shape).",
           "type": "number",
           "format": "float",
           "default": 0.10000000149011612
         },
         "uv_center": {
-          "description": "Centre in UV space, each 0..1.",
+          "description": "Centre, as a point of the body's UV layout (each 0..1, v up).",
           "type": "array",
           "items": {
             "type": "number",

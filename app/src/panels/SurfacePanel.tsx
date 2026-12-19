@@ -3,6 +3,7 @@ import { loadBodyModel, type HairSlot, type StyleOption } from "../core";
 import { useEditor } from "../editor";
 import type { CharacterSpec, PresetCategory } from "../types";
 import { Section, Slider } from "./controls";
+import { DecalsSection } from "./DecalsSection";
 import { PresetPicker } from "./PresetPicker";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -153,6 +154,8 @@ export function SurfacePanel() {
         <p className="hint">Wrinkles and age spots also come with age. Freckles gather on the face, shoulders and forearms. The pattern changes with the seed.</p>
         <Slider label="Seed" value={spec.seed} min={0} max={9999} step={1} format={(v) => String(Math.round(v))} onChange={(v) => update((x) => void (x.seed = Math.round(v)))} />
       </Section>
+
+      <DecalsSection />
 
       <Section title="Eyes" defaultOpen={false}>
         <Swatches value={s.eye_color} list={EYE_SWATCHES} label="Eye colour" onPick={(c) => update((x) => void (x.surface.eye_color = c))} />

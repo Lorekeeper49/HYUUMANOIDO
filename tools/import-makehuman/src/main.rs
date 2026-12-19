@@ -8,6 +8,7 @@
 //! checked against a pinned SHA-256. Only MakeHuman's data files are read; none
 //! of its (AGPL) program code is used.
 
+mod rig;
 mod system;
 
 use std::collections::{BTreeMap, HashMap};
@@ -128,7 +129,11 @@ fn run() -> Result<()> {
         println!("  textures written to {}", dir.display());
     }
 
-    let pack = build_pack(obj, targets, licence, imported);
+    println!("reading skeleton, weights and face poses");
+    let rig = rig::import(&data, obj.positions.len())?;
+    println!("  {} bones, {} joints, {} face pose units", rig.bones.len(), rig.joints.len(), rig.face_units.len());
+
+    let pack = build_pack(obj, targets, licence, imported, rig);
     let bytes = pack.to_bytes();
     if let Some(dir) = out.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -289,7 +294,7 @@ fn read_targets(dir: &Path, vertex_count: u32) -> Result<Vec<(String, usize, Vec
     Ok(out)
 }
 
-fn build_pack(obj: Obj, targets: Vec<(String, usize, Vec<u8>)>, provenance: String, imported: Imported) -> AssetPack {
+fn build_pack(obj: Obj, targets: Vec<(String, usize, Vec<u8>)>, provenance: String, imported: Imported, rig: hyuu_core::assets::RigAssets) -> AssetPack {
     // Split base vertices where UVs differ, and order triangles by group.
     let mut render_of: HashMap<(u32, u32), u32> = HashMap::new();
     let mut source_vertex = Vec::new();
@@ -339,6 +344,7 @@ fn build_pack(obj: Obj, targets: Vec<(String, usize, Vec<u8>)>, provenance: Stri
         parts: imported.parts,
         skin: imported.skin,
         eye: imported.eye,
+        rig,
         textures: imported.textures,
     }
 }

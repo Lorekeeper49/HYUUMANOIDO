@@ -1,6 +1,7 @@
 // Hide the console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod export;
 mod library;
 
 use serde::Serialize;
@@ -24,8 +25,7 @@ async fn blender_status() -> BlenderStatus {
     }
 }
 
-/// Native validation of a character (the same core the preview runs as WASM);
-/// the export path will use this.
+/// Native validation of a character (the same core the preview runs as WASM).
 #[tauri::command]
 fn validate_character(json: String) -> Result<serde_json::Value, String> {
     let (spec, adjustments) = hyuu_core::CharacterSpec::from_json(&json).map_err(|e| e.to_string())?;
@@ -41,6 +41,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             blender_status,
             validate_character,
+            export::export_character,
             library::list_presets,
             library::save_user_preset,
             library::delete_user_preset,

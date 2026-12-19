@@ -327,3 +327,87 @@ fn skin_and_eye_textures_follow_the_options() {
     assert!(r[1] > r[2] && r[1] > r[0], "right iris should be green: {r:?}");
     assert_eq!(iris_mean(&hetero, true), b, "left eye unchanged");
 }
+
+#[test]
+fn skeleton_follows_the_body_and_matches_the_mannequin_layout() {
+    use hyuu_core::rig::{ue_skeleton, ue_weights};
+    let m = model();
+    for height in [120.0, 175.0, 210.0] {
+        let e = m.evaluate(&spec(|s| s.global.height_cm = height));
+        let sk = ue_skeleton(m.pack(), &e.positions);
+        let names: Vec<&str> = sk.bones.iter().map(|b| b.name.as_str()).collect();
+        for n in ["root", "pelvis", "spine_01", "spine_05", "neck_01", "neck_02", "head", "clavicle_l", "upperarm_r", "lowerarm_l", "hand_r", "thumb_03_l", "index_metacarpal_r", "pinky_03_l", "thigh_l", "calf_r", "foot_l", "ball_r", "ik_hand_gun", "jaw", "eye_l"] {
+            assert!(names.contains(&n), "missing bone {n}");
+        }
+        let mut uniq = names.clone();
+        uniq.sort();
+        uniq.dedup();
+        assert_eq!(uniq.len(), names.len(), "bone names are unique");
+        let bone = |n: &str| &sk.bones[sk.index(n).unwrap()];
+        let h = height as f32 / 100.0;
+        assert_eq!(bone("root").head, [0.0; 3]);
+        assert!(bone("head").head[1] > 0.8 * h && bone("head").head[1] < 0.95 * h, "head joint height");
+        assert!(bone("pelvis").head[1] > 0.45 * h && bone("pelvis").head[1] < 0.62 * h, "pelvis height");
+        assert!(bone("hand_l").head[0] > 0.1 * h && bone("hand_r").head[0] < -0.1 * h, "character's left is +X");
+        assert!(bone("foot_l").head[1] < 0.1 * h);
+        for (i, b) in sk.bones.iter().enumerate() {
+            assert!(b.parent.is_none_or(|p| p < i), "{} comes after its parent", b.name);
+        }
+        let w = ue_weights(m.pack(), &sk);
+        let body = m.pack().vertex_group("body").unwrap();
+        for &v in &body.vertices {
+            let s: f32 = w[v as usize].iter().map(|x| x.1).sum();
+            assert!((s - 1.0).abs() < 1e-4, "weights of vertex {v} sum to {s}");
+        }
+        // The left hand's vertices are driven by left-arm bones.
+        let hand_tip = body.vertices.iter().copied().max_by(|&a, &b| e.positions[a as usize][0].total_cmp(&e.positions[b as usize][0])).unwrap();
+        let bones_of_tip: Vec<&str> = w[hand_tip as usize].iter().filter(|x| x.1 > 0.0).map(|x| sk.bones[x.0 as usize].name.as_str()).collect();
+        assert!(bones_of_tip.iter().all(|n| n.ends_with("_l")), "{bones_of_tip:?}");
+    }
+}
+
+#[test]
+fn face_shapes_move_the_right_way() {
+    use hyuu_core::rig::face_shapes;
+    let m = model();
+    let e = m.evaluate(&spec(|_| {}));
+    let shapes = face_shapes(m.pack(), &e.positions);
+    assert_eq!(shapes.len(), 52);
+    let shape = |n: &str| shapes.iter().find(|s| s.name == n).unwrap_or_else(|| panic!("{n}"));
+    // Mean offset of the moved vertices on one side (x sign), or all.
+    let mean = |n: &str, side: f32| -> [f32; 3] {
+        let s = shape(n);
+        let sel: Vec<_> = s.deltas.iter().filter(|(v, _)| side == 0.0 || e.positions[*v as usize][0] * side > 0.002).collect();
+        assert!(!sel.is_empty(), "{n} moves nothing on side {side}");
+        let k = 1.0 / sel.len() as f32;
+        sel.iter().fold([0.0; 3], |a, (_, d)| [a[0] + d[0] * k, a[1] + d[1] * k, a[2] + d[2] * k])
+    };
+    for s in &shapes {
+        assert!(!s.deltas.is_empty(), "{} moves nothing", s.name);
+    }
+    let amount = |n: &str, side: f32| -> f32 {
+        shape(n).deltas.iter().filter(|(v, _)| e.positions[*v as usize][0] * side > 0.002).map(|(_, d)| (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()).sum()
+    };
+    for n in ["mouthSmile", "mouthFrown", "mouthDimple", "mouthStretch", "cheekSquint", "browDown", "eyeSquint", "mouthPress", "noseSneer", "eyeBlink", "mouthUpperUp"] {
+        let (l, r) = (format!("{n}Left"), format!("{n}Right"));
+        assert!(amount(&l, 1.0) > 3.0 * amount(&l, -1.0), "{l} is on the character's left");
+        assert!(amount(&r, -1.0) > 3.0 * amount(&r, 1.0), "{r} is on the character's right");
+    }
+    assert!(mean("jawOpen", 0.0)[1] < -0.001, "jawOpen lowers the jaw");
+    assert!(mean("eyeBlinkLeft", 1.0)[1] < -0.0005, "eyeBlinkLeft lowers the left upper lid");
+    assert!(mean("mouthSmileLeft", 1.0)[1] > 0.0005, "mouthSmileLeft raises the left corner");
+    assert!(mean("mouthLeft", 0.0)[0] > 0.0005, "mouthLeft moves toward the character's left");
+    assert!(mean("jawLeft", 0.0)[0] > 0.0005, "jawLeft moves toward the character's left");
+    assert!(mean("browInnerUp", 0.0)[1] > 0.0005);
+    assert!(mean("tongueOut", 0.0)[2] > 0.002, "tongue comes forward");
+    // Looking in turns the left eye's front toward the nose (-X).
+    let eye_front = |n: &str| {
+        let s = shape(n);
+        let g = m.pack().vertex_group("helper-l-eye").expect("left eye helper");
+        let front = g.vertices.iter().copied().max_by(|&a, &b| e.positions[a as usize][2].total_cmp(&e.positions[b as usize][2])).unwrap();
+        s.deltas.iter().find(|(v, _)| *v == front).map(|x| x.1).unwrap_or([0.0; 3])
+    };
+    assert!(eye_front("eyeLookInLeft")[0] < -0.0005, "{:?}", eye_front("eyeLookInLeft"));
+    assert!(eye_front("eyeLookOutLeft")[0] > 0.0005, "{:?}", eye_front("eyeLookOutLeft"));
+    assert!(eye_front("eyeLookUpLeft")[1] > 0.0005);
+}

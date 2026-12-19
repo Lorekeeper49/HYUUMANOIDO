@@ -1,9 +1,22 @@
-//! Exporters. Phase 1 holds only the format list and Blender detection; the
-//! writers arrive in phase 5 (see docs/PLAN.md).
+//! Exporters: GLB/glTF, OBJ, USD, and FBX/.blend through a headless Blender
+//! bridge. VRM arrives with the anime style (see docs/PLAN.md).
+//!
+//! [`export`] builds the character once ([`scene::build_scene`]), makes the
+//! lower-detail versions, then writes every requested format into a folder.
 
 pub mod blender;
+pub mod gltf;
+pub mod obj;
+pub mod scene;
+pub mod usd;
 
+use std::path::{Path, PathBuf};
+
+use hyuu_core::morph::MorphModel;
 use hyuu_core::spec::ExportFormat;
+use hyuu_core::ValidatedSpec;
+
+pub use scene::{build_scene, simplified, ExportOptions, Scene};
 
 /// File extension for each format.
 pub fn extension(format: ExportFormat) -> &'static str {
@@ -21,4 +34,121 @@ pub fn extension(format: ExportFormat) -> &'static str {
 /// Formats written through the headless Blender bridge.
 pub fn needs_blender(format: ExportFormat) -> bool {
     matches!(format, ExportFormat::Fbx | ExportFormat::Blend)
+}
+
+/// Triangle share of each LOD level (LOD1 = half of LOD0, and so on).
+pub const LOD_RATIOS: [f32; 4] = [0.5, 0.25, 0.125, 0.0625];
+
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct ExportReport {
+    pub files: Vec<PathBuf>,
+    /// Things the user should know (a format skipped, Blender missing...).
+    pub notes: Vec<String>,
+}
+
+/// Turns a character name into a safe file stem.
+pub fn file_stem(name: &str) -> String {
+    let s: String = name.trim().chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+    let s = s.trim_matches('_').to_string();
+    if s.is_empty() { "character".into() } else { s }
+}
+
+/// Writes the character in every format of `formats` into `dir` as
+/// `<stem>.<ext>` (LODs as `<stem>_LOD1.<ext>`...). Textures are PNG files
+/// next to them, except in GLB, FBX and .blend, which hold their own.
+/// `blender` is needed for FBX and .blend.
+pub fn export(
+    model: &MorphModel,
+    spec: &ValidatedSpec,
+    dir: &Path,
+    stem: &str,
+    formats: &[ExportFormat],
+    blender: Option<&blender::BlenderInstall>,
+) -> Result<ExportReport, String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("can't create {}: {e}", dir.display()))?;
+    let opts = ExportOptions::from_spec(spec);
+    let scene = build_scene(model, spec, &opts)?;
+    let lods: Vec<(String, Scene)> = LOD_RATIOS.iter().take(opts.lods as usize).enumerate().map(|(i, &r)| (format!("{stem}_LOD{}", i + 1), simplified(&scene, r))).collect();
+    let mut report = ExportReport::default();
+    let io = |e: std::io::Error| e.to_string();
+    let write = |path: PathBuf, bytes: &[u8], report: &mut ExportReport| -> Result<(), String> {
+        std::fs::write(&path, bytes).map_err(|e| format!("can't write {}: {e}", path.display()))?;
+        report.files.push(path);
+        Ok(())
+    };
+
+    let mut bridge_jobs = Vec::new();
+    let work = std::env::temp_dir().join(format!("hyuumanoido-export-{}", std::process::id()));
+    for &format in formats {
+        match format {
+            ExportFormat::Glb => {
+                write(dir.join(format!("{stem}.glb")), &gltf::to_glb(&scene), &mut report)?;
+                for (s, lod) in &lods {
+                    write(dir.join(format!("{s}.glb")), &gltf::to_glb(lod), &mut report)?;
+                }
+            }
+            ExportFormat::Gltf => {
+                report.files.extend(gltf::write_gltf(&scene, dir, stem, stem, true).map_err(io)?);
+                for (s, lod) in &lods {
+                    report.files.extend(gltf::write_gltf(lod, dir, s, stem, false).map_err(io)?);
+                }
+            }
+            ExportFormat::Obj => {
+                report.files.extend(obj::write_obj(&scene, dir, stem, stem, true).map_err(io)?);
+                for (s, lod) in &lods {
+                    report.files.extend(obj::write_obj(lod, dir, s, stem, false).map_err(io)?);
+                }
+                report.notes.push("OBJ holds the mesh and textures only (no skeleton or face blendshapes).".into());
+            }
+            ExportFormat::Usd => {
+                report.files.extend(usd::write_usd(&scene, dir, stem, stem, true).map_err(io)?);
+                for (s, lod) in &lods {
+                    report.files.extend(usd::write_usd(lod, dir, s, stem, false).map_err(io)?);
+                }
+            }
+            ExportFormat::Vrm => report.notes.push("VRM export comes with the anime style; it was skipped.".into()),
+            ExportFormat::Fbx | ExportFormat::Blend => {
+                if blender.is_none() {
+                    report.notes.push(format!("{} needs Blender, which wasn't found; it was skipped. Install Blender 4.2 or newer, or set HYUU_BLENDER to blender.exe.", extension(format).to_uppercase()));
+                    continue;
+                }
+                std::fs::create_dir_all(&work).map_err(io)?;
+                let ext = extension(format);
+                let normal_dx = scene.extra_images.iter().find(|i| i.name == "body_normal_dx").map(|img| {
+                    let p = work.join(format!("{stem}_body_normal_dx.png"));
+                    let _ = std::fs::write(&p, &img.png);
+                    p
+                });
+                let mut add_job = |s: &str, sc: &Scene| -> Result<(), String> {
+                    let glb = work.join(format!("{s}.{ext}.glb"));
+                    std::fs::write(&glb, gltf::to_glb(sc)).map_err(|e| e.to_string())?;
+                    bridge_jobs.push(blender::BridgeJob { glb, out: dir.join(format!("{s}.{ext}")), format: if ext == "fbx" { "fbx" } else { "blend" }, normal_dx: normal_dx.clone() });
+                    Ok(())
+                };
+                add_job(stem, &scene)?;
+                // A .blend holds the full-detail model; LODs go to FBX only.
+                if format == ExportFormat::Fbx {
+                    for (s, lod) in &lods {
+                        add_job(s, lod)?;
+                    }
+                }
+            }
+        }
+    }
+    if let (false, Some(b)) = (bridge_jobs.is_empty(), blender) {
+        let results = blender::run_bridge(b, &bridge_jobs, &[], &work);
+        let _ = std::fs::remove_dir_all(&work);
+        for r in results? {
+            let out = PathBuf::from(r["out"].as_str().unwrap_or_default());
+            if r["ok"].as_bool() == Some(true) && out.is_file() {
+                report.files.push(out);
+            } else {
+                report.notes.push(format!("{}: {}", out.display(), r["error"].as_str().unwrap_or("Blender reported a problem")));
+            }
+        }
+    }
+    if !lods.is_empty() {
+        report.notes.push(format!("{} lower-detail versions were saved as separate files (_LOD1...).", lods.len()));
+    }
+    Ok(report)
 }

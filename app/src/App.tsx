@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { applyPreset as coreApplyPreset, catalog, defaultSpec, validate, type HeightUnit } from "./core";
-import { EditorContext, type Editor, type Side } from "./editor";
+import { EditorContext, type Editor, type Placing, type Side } from "./editor";
+import { ExportModal } from "./ExportModal";
 import {
   deleteUserPreset,
   exportPack,
@@ -41,6 +42,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>("body");
   const [listing, setListing] = useState<Listing>({ entries: [], packs: [], errors: [] });
   const [saving, setSaving] = useState<{ category: PresetCategory; side: Side; label: string } | null>(null);
+  const [placing, setPlacing] = useState<Placing | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => localStorage.setItem("heightUnit", heightUnit), [heightUnit]);
   useEffect(() => {
@@ -86,11 +89,34 @@ export function App() {
         accept(out.spec, [`Applied "${entry.preset.name}".`, ...out.notes]);
       },
       requestSavePreset: (category, side, label) => setSaving({ category, side, label }),
+      placing,
+      startPlacing: setPlacing,
     }),
-    [spec, update, listing.entries, accept],
+    [spec, update, listing.entries, accept, placing],
   );
 
   const regions = catalog().regions;
+
+  // Decal placement: Escape cancels; a click on the body sets the centre.
+  useEffect(() => {
+    if (!placing) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPlacing(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [placing]);
+  const place = useCallback(
+    (uv: [number, number]) => {
+      const p = placing;
+      if (!p) return;
+      setPlacing(null);
+      update((d) => {
+        const list = d.surface.details[p.list];
+        if (p.index === null) list.push({ ...p.decal, uv_center: uv });
+        else if (list[p.index]) list[p.index].uv_center = uv;
+      });
+    },
+    [placing, update],
+  );
 
   return (
     <EditorContext.Provider value={editor}>
@@ -128,6 +154,9 @@ export function App() {
               }
             >
               Save…
+            </button>
+            <button className="small" onClick={() => setExporting(true)} title={inTauri ? "Export the model" : "Exporting needs the desktop app"}>
+              Export…
             </button>
           </div>
           <div className="segmented" role="group" aria-label="Art style">
@@ -220,7 +249,7 @@ export function App() {
         </aside>
 
         <main className="stage">
-          <Viewport spec={spec} heightUnit={heightUnit} />
+          <Viewport spec={spec} heightUnit={heightUnit} placing={placing} onPlace={place} onCancelPlacing={() => setPlacing(null)} />
           <div className="messages" aria-live="polite">
             {error && (
               <div className="msg error" onClick={() => setError(null)}>
@@ -234,6 +263,8 @@ export function App() {
             ))}
           </div>
         </main>
+
+        {exporting && <ExportModal spec={spec} update={update} blender={blender} onClose={() => setExporting(false)} onDone={(n) => note(...n)} />}
 
         {saving && (
           <SavePresetModal

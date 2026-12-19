@@ -52,6 +52,50 @@ fn decode_png(bytes: &[u8]) -> Result<Decoded, String> {
     Ok(Decoded { width: info.width, height: info.height, channels: info.color_type.samples(), data })
 }
 
+/// Decodes a PNG into RGBA8.
+pub fn decode_png_rgba(bytes: &[u8]) -> Result<Image, String> {
+    let d = decode_png(bytes)?;
+    let px = (d.width * d.height) as usize;
+    if d.data.len() < px * d.channels {
+        return Err("PNG data is short".into());
+    }
+    let mut rgba = Vec::with_capacity(px * 4);
+    for p in d.data.chunks_exact(d.channels).take(px) {
+        match d.channels {
+            1 => rgba.extend_from_slice(&[p[0], p[0], p[0], 255]),
+            2 => rgba.extend_from_slice(&[p[0], p[0], p[0], p[1]]),
+            3 => rgba.extend_from_slice(&[p[0], p[1], p[2], 255]),
+            _ => rgba.extend_from_slice(&p[..4]),
+        }
+    }
+    Ok(Image { width: d.width, height: d.height, rgba })
+}
+
+/// Encodes an image as PNG; `alpha` false drops the alpha channel.
+pub fn encode_png(img: &Image, alpha: bool) -> Vec<u8> {
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, img.width, img.height);
+        enc.set_color(if alpha { png::ColorType::Rgba } else { png::ColorType::Rgb });
+        enc.set_depth(png::BitDepth::Eight);
+        enc.set_compression(png::Compression::Fast);
+        let mut w = enc.write_header().expect("PNG header");
+        if alpha {
+            w.write_image_data(&img.rgba).expect("PNG data");
+        } else {
+            let rgb: Vec<u8> = img.rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
+            w.write_image_data(&rgb).expect("PNG data");
+        }
+    }
+    out
+}
+
+/// Decodes one of the pack's textures into RGBA8.
+pub fn pack_texture_rgba(pack: &AssetPack, name: &str) -> Result<Image, String> {
+    let t = pack.texture(name).ok_or_else(|| format!("texture {name} missing"))?;
+    decode_png_rgba(&t.png).map_err(|e| format!("{name}: {e}"))
+}
+
 fn texture(pack: &AssetPack, name: &str) -> Result<Decoded, String> {
     let t = pack.texture(name).ok_or_else(|| format!("texture {name} missing"))?;
     decode_png(&t.png).map_err(|e| format!("{name}: {e}"))
@@ -59,11 +103,11 @@ fn texture(pack: &AssetPack, name: &str) -> Result<Decoded, String> {
 
 // ---------------------------------------------------------------- colour
 
-fn srgb_to_linear(c: f32) -> f32 {
+pub fn srgb_to_linear(c: f32) -> f32 {
     if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
 }
 
-fn linear_to_srgb(c: f32) -> f32 {
+pub fn linear_to_srgb(c: f32) -> f32 {
     let c = c.clamp(0.0, 1.0);
     if c <= 0.0031308 { c * 12.92 } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 }
 }
@@ -106,13 +150,13 @@ fn unit(h: u32) -> f32 {
     (h >> 8) as f32 / (1u32 << 24) as f32
 }
 
-fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
+pub(crate) fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 
 /// Value noise in 0..1.
-fn vnoise(p: [f32; 3], seed: u32) -> f32 {
+pub(crate) fn vnoise(p: [f32; 3], seed: u32) -> f32 {
     let i = p.map(|c| c.floor());
     let f = [p[0] - i[0], p[1] - i[1], p[2] - i[2]].map(|t| t * t * (3.0 - 2.0 * t));
     let (x, y, z) = (i[0] as i32, i[1] as i32, i[2] as i32);
@@ -122,7 +166,7 @@ fn vnoise(p: [f32; 3], seed: u32) -> f32 {
     ly(0) + (ly(1) - ly(0)) * f[2]
 }
 
-fn fbm(p: [f32; 3], seed: u32) -> f32 {
+pub(crate) fn fbm(p: [f32; 3], seed: u32) -> f32 {
     let mut sum = 0.0;
     let mut amp = 0.5;
     let mut q = p;
@@ -311,31 +355,90 @@ struct DetailMap {
     rgb: Vec<u8>,
 }
 
+struct Texel {
+    /// Index into the image.
+    index: u32,
+    /// Body triangle it lies on.
+    tri: u32,
+    /// Rest-shape position.
+    pos: [f32; 3],
+}
+
+struct BodyTri {
+    /// UV corners (v up, as stored in the mesh).
+    uv: [[f32; 2]; 3],
+    pos: [[f32; 3]; 3],
+    normal: [f32; 3],
+}
+
+/// The skin textures of one character.
+pub struct SkinMaps {
+    /// sRGB colour.
+    pub color: Image,
+    /// Tangent-space normal map (OpenGL convention: green points up in UV space).
+    pub normal: Option<Image>,
+    /// Occlusion in red, roughness in green, metalness (zero) in blue.
+    pub orm: Option<Image>,
+}
+
 /// Prepared skin data for one texture size; reuse it for every bake.
 pub struct SkinBaker {
     size: u32,
-    /// Covered texels: index into the image, and the rest-shape position there.
-    texels: Vec<(u32, [f32; 3])>,
+    texels: Vec<Texel>,
+    tris: Vec<BodyTri>,
+    covered: Vec<bool>,
     details: Vec<DetailMap>,
     marks: Landmarks,
+    images: crate::decals::ImageCache,
+}
+
+fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+fn dot3(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+fn norm3(a: [f32; 3]) -> [f32; 3] {
+    let l = dot3(a, a).sqrt().max(1e-12);
+    a.map(|v| v / l)
+}
+
+/// A decal ready to project: centre, axes and size on the rest shape.
+struct PlacedDecal {
+    source: crate::decals::Source,
+    center: [f32; 3],
+    normal: [f32; 3],
+    right: [f32; 3],
+    up: [f32; 3],
+    width: f32,
+    height: f32,
+    opacity: f32,
+    seed: u32,
 }
 
 impl SkinBaker {
     pub fn new(pack: &AssetPack, size: u32) -> Result<SkinBaker, String> {
         let body = pack.face_group("body").ok_or("no body face group")?;
         let r = &pack.render;
-        let tris = &r.indices[body.start as usize..(body.start + body.count) as usize];
+        let tris_idx = &r.indices[body.start as usize..(body.start + body.count) as usize];
         let s = size as f32;
-        let mut seen = vec![false; (size * size) as usize];
+        let mut covered = vec![false; (size * size) as usize];
         let mut texels = Vec::new();
-        for t in tris.chunks_exact(3) {
+        let mut tris = Vec::new();
+        for t in tris_idx.chunks_exact(3) {
             let t = [t[0], t[1], t[2]];
-            let uv = t.map(|i| r.uvs[i as usize]).map(|u| [u[0] * s, (1.0 - u[1]) * s]);
+            let tuv = t.map(|i| r.uvs[i as usize]);
+            let uv = tuv.map(|u| [u[0] * s, (1.0 - u[1]) * s]);
             let pos = t.map(|i| pack.positions[r.source_vertex[i as usize] as usize]);
             let area = (uv[1][0] - uv[0][0]) * (uv[2][1] - uv[0][1]) - (uv[2][0] - uv[0][0]) * (uv[1][1] - uv[0][1]);
             if area.abs() < 1e-9 {
                 continue;
             }
+            let tri = tris.len() as u32;
+            tris.push(BodyTri { uv: tuv, pos, normal: norm3(cross3(sub3(pos[1], pos[0]), sub3(pos[2], pos[0]))) });
             let x0 = uv.iter().map(|q| q[0]).fold(f32::MAX, f32::min).floor().max(0.0) as u32;
             let x1 = uv.iter().map(|q| q[0]).fold(f32::MIN, f32::max).ceil().min(s - 1.0) as u32;
             let y0 = uv.iter().map(|q| q[1]).fold(f32::MAX, f32::min).floor().max(0.0) as u32;
@@ -343,16 +446,16 @@ impl SkinBaker {
             for y in y0..=y1 {
                 for x in x0..=x1 {
                     let i = (y * size + x) as usize;
-                    if seen[i] {
+                    if covered[i] {
                         continue;
                     }
                     let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
                     let e = |a: [f32; 2], b: [f32; 2]| ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / area;
                     let w = [e(uv[1], uv[2]), e(uv[2], uv[0]), e(uv[0], uv[1])];
                     if w.iter().all(|&v| v >= -0.03) {
-                        seen[i] = true;
+                        covered[i] = true;
                         let p = std::array::from_fn(|k| w[0] * pos[0][k] + w[1] * pos[1][k] + w[2] * pos[2][k]);
-                        texels.push((i as u32, p));
+                        texels.push(Texel { index: i as u32, tri, pos: p });
                     }
                 }
             }
@@ -365,14 +468,70 @@ impl SkinBaker {
             }
             details.push(DetailMap { sex: d.sex, age: d.age_years, size: img.width, rgb: img.data });
         }
-        Ok(SkinBaker { size, texels, details, marks: Landmarks::new(pack)? })
+        Ok(SkinBaker { size, texels, tris, covered, details, marks: Landmarks::new(pack)?, images: Default::default() })
     }
 
     pub fn size(&self) -> u32 {
         self.size
     }
 
+    /// The rest-shape point and outward normal under a UV position (v up).
+    pub fn surface_point(&self, uv: [f32; 2]) -> Option<([f32; 3], [f32; 3])> {
+        self.tris.iter().find_map(|t| {
+            let [a, b, c] = t.uv;
+            let area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+            if area.abs() < 1e-12 {
+                return None;
+            }
+            let e = |p: [f32; 2], q: [f32; 2]| ((q[0] - p[0]) * (uv[1] - p[1]) - (q[1] - p[1]) * (uv[0] - p[0])) / area;
+            let w = [e(b, c), e(c, a), e(a, b)];
+            w.iter().all(|&v| v >= -1e-4).then(|| (std::array::from_fn(|k| w[0] * t.pos[0][k] + w[1] * t.pos[1][k] + w[2] * t.pos[2][k]), t.normal))
+        })
+    }
+
+    fn placed_decals(&self, spec: &CharacterSpec) -> Vec<PlacedDecal> {
+        let d = &spec.surface.details;
+        let mut out = Vec::new();
+        for (list, decals) in [(1u32, &d.birthmarks), (2, &d.scars), (3, &d.tattoos)] {
+            for (i, dec) in decals.iter().enumerate() {
+                let Some(source) = self.images.source(&dec.image) else { continue };
+                let Some((center, normal)) = self.surface_point(dec.uv_center) else { continue };
+                // "Up" is the body's up direction laid onto the skin (or forward on top surfaces).
+                let lay = |v: [f32; 3]| {
+                    let p = sub3(v, normal.map(|k| k * dot3(v, normal)));
+                    (dot3(p, p) > 1e-4).then(|| norm3(p))
+                };
+                let up0 = lay([0.0, 1.0, 0.0]).or_else(|| lay([0.0, 0.0, 1.0])).unwrap_or([1.0, 0.0, 0.0]);
+                let right0 = cross3(up0, normal);
+                let (sa, ca) = dec.rotation_deg.to_radians().sin_cos();
+                let right = std::array::from_fn(|k| right0[k] * ca + up0[k] * sa);
+                let up = std::array::from_fn(|k| up0[k] * ca - right0[k] * sa);
+                let width = dec.scale.max(0.001);
+                out.push(PlacedDecal {
+                    height: width * source.aspect(),
+                    source,
+                    center,
+                    normal,
+                    right,
+                    up,
+                    width,
+                    opacity: dec.opacity,
+                    seed: spec.seed ^ (list << 16) ^ i as u32,
+                });
+            }
+        }
+        out
+    }
+
+    /// The colour texture (for the live preview).
     pub fn bake(&self, spec: &CharacterSpec) -> Image {
+        self.bake_maps(spec, false).color
+    }
+
+    /// Colour, and with `extra` also the normal and occlusion/roughness maps
+    /// (for export). Exported maps are padded past UV island edges so
+    /// filtering doesn't pick up the background.
+    pub fn bake_maps(&self, spec: &CharacterSpec, extra: bool) -> SkinMaps {
         let s = &spec.surface;
         let d = &s.details;
         let g = &spec.global;
@@ -405,8 +564,12 @@ impl SkinBaker {
         for _ in 0..n {
             rgba.extend_from_slice(&[fill[0], fill[1], fill[2], 255]);
         }
+        let mut heights = if extra { vec![0f32; n] } else { Vec::new() };
+        let mut rough = if extra { vec![0.52f32; n] } else { Vec::new() };
+        let pore_bump = 0.12 + 0.6 * d.pores;
 
-        for &(i, p) in &self.texels {
+        for tx in &self.texels {
+            let (i, p) = (tx.index, tx.pos);
             let (x, y) = (i % self.size, i / self.size);
             let mut ratio = [0f32; 3];
             for (m, &w) in self.details.iter().zip(&weights) {
@@ -422,6 +585,8 @@ impl SkinBaker {
             }
             let ratio = ratio.map(|r| r / total);
             let lips = smoothstep(1.10, 1.22, ratio[0] / ratio[1].max(0.05));
+            let mut h = (0.3 * ratio[0] + 0.59 * ratio[1] + 0.11 * ratio[2] - 1.0) * 0.5;
+            let mut r = 0.52 + (0.36 - 0.52) * lips;
 
             let mut c = tone;
             if d.vitiligo > 0.0 {
@@ -431,9 +596,11 @@ impl SkinBaker {
             }
             c = [c[0] * ratio[0], c[1] * ratio[1], c[2] * ratio[2]];
 
-            if d.pores > 0.0 {
+            if d.pores > 0.0 || extra {
                 let v = vnoise(scale(p, 0.0007), seed ^ 0x77) - 0.5;
                 c = c.map(|ch| ch * (1.0 + v * 0.16 * d.pores));
+                h += v * 0.5 * pore_bump * (1.0 - lips);
+                r += v * 0.06;
             }
             if d.freckles > 0.0 {
                 let region = self.marks.freckle_region(p);
@@ -448,39 +615,156 @@ impl SkinBaker {
                 if let Some((cover, _)) = dots(p, 0.03, d.moles * 0.22, (0.05, 0.1), seed ^ 0x40) {
                     let k = cover * (1.0 - lips);
                     c = [c[0] * (1.0 - 0.55 * k), c[1] * (1.0 - 0.63 * k), c[2] * (1.0 - 0.68 * k)];
+                    h += 0.25 * k;
                 }
             }
 
-            let paint = |c: &mut [f32; 3], mask: f32, density: f32, length: f32, cell: f32, salt: u32| {
+            let paint = |c: &mut [f32; 3], mask: f32, density: f32, length: f32, cell: f32, salt: u32| -> f32 {
                 if mask <= 0.0 {
-                    return;
+                    return 0.0;
                 }
                 let n = vnoise(scale(p, cell), seed ^ salt);
                 let strands = smoothstep(0.78 - 0.45 * density, 0.93 - 0.45 * density, n) * (0.45 + 0.5 * length);
                 let solid = length * density * 0.75 * (0.8 + 0.2 * vnoise(scale(p, 0.01), seed ^ salt ^ 1));
                 let shade = 0.75 + 0.35 * n;
-                *c = lerp3(*c, hair.map(|h| h * shade), (mask * strands.max(solid)).clamp(0.0, 1.0));
+                let k = (mask * strands.max(solid)).clamp(0.0, 1.0);
+                *c = lerp3(*c, hair.map(|h| h * shade), k);
+                k
             };
+            let mut hair_cover = 0.0f32;
             if let Some(style) = facial {
                 let m = self.marks.beard(style, p) * (1.0 - lips) * hair_age;
                 let (density, length) = if style == "builtin:stubble" { (spec.hair.facial.density, spec.hair.facial.length.min(0.15)) } else { (spec.hair.facial.density, spec.hair.facial.length) };
-                paint(&mut c, m, density, length, 0.0011, 0xB1);
+                hair_cover = hair_cover.max(paint(&mut c, m, density, length, 0.0011, 0xB1));
             }
             if buzz {
                 let m = self.marks.scalp(p);
-                paint(&mut c, m, spec.hair.scalp.density, spec.hair.scalp.length.min(0.4), 0.0010, 0x5C);
+                hair_cover = hair_cover.max(paint(&mut c, m, spec.hair.scalp.density, spec.hair.scalp.length.min(0.4), 0.0010, 0x5C));
             }
             if body_hair {
                 let m = self.marks.body_hair(p, g.sex) * hair_age;
-                paint(&mut c, m * 0.8, spec.hair.body.density, spec.hair.body.length * 0.5, 0.0016, 0xB0);
+                hair_cover = hair_cover.max(paint(&mut c, m * 0.8, spec.hair.body.density, spec.hair.body.length * 0.5, 0.0016, 0xB0));
             }
 
             let o = i as usize * 4;
             for k in 0..3 {
                 rgba[o + k] = (c[k].clamp(0.0, 1.0) * 255.0).round() as u8;
             }
+            if extra {
+                heights[i as usize] = h;
+                rough[i as usize] = r + (0.72 - r) * hair_cover;
+            }
         }
-        Image { width: self.size, height: self.size, rgba }
+
+        // Decals, projected onto the rest shape around their centres.
+        for dec in self.placed_decals(spec) {
+            let reach = dec.width.max(dec.height) * 0.75;
+            for tx in &self.texels {
+                let dv = sub3(tx.pos, dec.center);
+                if dot3(dv, dv) > reach * reach {
+                    continue;
+                }
+                let depth = dot3(dv, dec.normal);
+                if depth < -0.35 * reach || depth > 0.5 * reach || dot3(self.tris[tx.tri as usize].normal, dec.normal) < 0.2 {
+                    continue;
+                }
+                let s_ = dot3(dv, dec.right) / dec.width + 0.5;
+                let t_ = 0.5 - dot3(dv, dec.up) / dec.height;
+                let Some(mark) = dec.source.sample(s_, t_, dec.seed) else { continue };
+                let a = (mark.alpha * dec.opacity).clamp(0.0, 1.0);
+                let o = tx.index as usize * 4;
+                let c: [f32; 3] = std::array::from_fn(|k| rgba[o + k] as f32 / 255.0);
+                let out = match mark.effect {
+                    crate::decals::Effect::Scar => lerp3(c, [c[0] * 1.04 + 0.08, c[1] * 0.96 + 0.05, c[2] * 0.96 + 0.06], a * 0.8),
+                    crate::decals::Effect::Multiply(m) => lerp3(c, [c[0] * m[0], c[1] * m[1], c[2] * m[2]], a),
+                };
+                for k in 0..3 {
+                    rgba[o + k] = (out[k].clamp(0.0, 1.0) * 255.0).round() as u8;
+                }
+                if extra {
+                    heights[tx.index as usize] += mark.height * dec.opacity;
+                    if let Some(r) = mark.roughness {
+                        let cur = &mut rough[tx.index as usize];
+                        *cur += (r - *cur) * a;
+                    }
+                }
+            }
+        }
+
+        let mut color = Image { width: self.size, height: self.size, rgba };
+        if !extra {
+            return SkinMaps { color, normal: None, orm: None };
+        }
+
+        // Normal map from the height field (neighbours outside the UV islands count as flat).
+        let size = self.size as usize;
+        let k = 2.0 * self.size as f32 / 1024.0;
+        let h_at = |x: isize, y: isize, here: f32| -> f32 {
+            if x < 0 || y < 0 || x >= size as isize || y >= size as isize {
+                return here;
+            }
+            let i = y as usize * size + x as usize;
+            if self.covered[i] { heights[i] } else { here }
+        };
+        let mut normal = vec![0u8; n * 4];
+        let mut orm = vec![0u8; n * 4];
+        for i in 0..n {
+            let (x, y) = ((i % size) as isize, (i / size) as isize);
+            let here = heights[i];
+            let dx = (h_at(x + 1, y, here) - h_at(x - 1, y, here)) * 0.5;
+            let dy = (h_at(x, y + 1, here) - h_at(x, y - 1, here)) * 0.5;
+            let v = norm3([-dx * k, dy * k, 1.0]);
+            normal[i * 4..i * 4 + 4].copy_from_slice(&[((v[0] * 0.5 + 0.5) * 255.0).round() as u8, ((v[1] * 0.5 + 0.5) * 255.0).round() as u8, ((v[2] * 0.5 + 0.5) * 255.0).round() as u8, 255]);
+            let ao = (1.0 + here.min(0.0) * 0.6).clamp(0.55, 1.0);
+            orm[i * 4..i * 4 + 4].copy_from_slice(&[(ao * 255.0).round() as u8, (rough[i].clamp(0.05, 1.0) * 255.0).round() as u8, 0, 255]);
+        }
+        let mut normal = Image { width: self.size, height: self.size, rgba: normal };
+        let mut orm = Image { width: self.size, height: self.size, rgba: orm };
+        let pad = (self.size / 128).max(4);
+        for img in [&mut color, &mut normal, &mut orm] {
+            dilate(img, &self.covered, pad);
+        }
+        SkinMaps { color, normal: Some(normal), orm: Some(orm) }
+    }
+}
+
+/// Grows UV islands outward by `passes` texels, copying the nearest covered
+/// neighbour, so texture filtering at seams doesn't pick up background.
+pub fn dilate(img: &mut Image, covered: &[bool], passes: u32) {
+    let (w, h) = (img.width as usize, img.height as usize);
+    let mut done = covered.to_vec();
+    for _ in 0..passes {
+        let mut next = done.clone();
+        for y in 0..h {
+            for x in 0..w {
+                let i = y * w + x;
+                if done[i] {
+                    continue;
+                }
+                let mut acc = [0u32; 4];
+                let mut count = 0;
+                for (dx, dy) in [(-1isize, 0isize), (1, 0), (0, -1), (0, 1)] {
+                    let (nx, ny) = (x as isize + dx, y as isize + dy);
+                    if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
+                        continue;
+                    }
+                    let j = ny as usize * w + nx as usize;
+                    if done[j] {
+                        for k in 0..4 {
+                            acc[k] += img.rgba[j * 4 + k] as u32;
+                        }
+                        count += 1;
+                    }
+                }
+                if count > 0 {
+                    for k in 0..4 {
+                        img.rgba[i * 4 + k] = (acc[k] / count) as u8;
+                    }
+                    next[i] = true;
+                }
+            }
+        }
+        done = next;
     }
 }
 

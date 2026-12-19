@@ -14,7 +14,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const PACK_MAGIC: &[u8; 4] = b"HYUA";
-pub const PACK_VERSION: u32 = 2;
+pub const PACK_VERSION: u32 = 3;
 
 /// Size of one stored delta unit, in metres (0.1 mm). MakeHuman targets are
 /// written with three decimals in decimetres, so this is lossless for them.
@@ -36,6 +36,8 @@ pub struct AssetPack {
     pub skin: SkinAssets,
     /// Data for the eye texture.
     pub eye: EyeAssets,
+    /// MakeHuman's default skeleton, its skin weights and the face pose units.
+    pub rig: RigAssets,
     /// PNG images, referred to by name from parts, skin and eye data.
     #[serde(skip)]
     pub textures: Vec<Texture>,
@@ -155,6 +157,43 @@ pub struct IrisDisc {
     pub center: [f32; 2],
     pub radius: f32,
     pub left: bool,
+}
+
+/// MakeHuman's default skeleton (163 bones, with face, fingers and toes).
+/// Joints are not stored as points: each one is the mean of some base-mesh
+/// vertices, so the skeleton follows every morph.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct RigAssets {
+    /// Base-mesh vertices whose mean is the joint.
+    pub joints: Vec<Vec<u32>>,
+    /// Parents come before their children.
+    pub bones: Vec<RigBone>,
+    /// Per base-mesh vertex: (bone, weight), summing to 1. Empty where unweighted.
+    pub weights: Vec<Vec<(u16, f32)>>,
+    /// Face expressions as rotations of face bones (MakeHuman's face pose units).
+    pub face_units: Vec<FaceUnit>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RigBone {
+    /// MakeHuman's name, for example `upperarm01.L`.
+    pub name: String,
+    pub parent: Option<u16>,
+    /// Joint indices.
+    pub head: u32,
+    pub tail: u32,
+    /// Three joints spanning the plane that sets the bone's roll.
+    pub plane: Option<[u32; 3]>,
+}
+
+/// One face pose unit, for example `LeftBrowDown`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FaceUnit {
+    pub name: String,
+    /// (bone, rotation quaternion x, y, z, w). Each rotation turns the bone
+    /// about its head, in a frame aligned with the world axes (BVH style), so
+    /// a bone's world rotation is its parents' rotations times its own.
+    pub rotations: Vec<(u16, [f32; 4])>,
 }
 
 /// A PNG image.
@@ -292,6 +331,23 @@ impl AssetPack {
         }
         if !self.eye.texture.is_empty() && (self.texture(&self.eye.texture).is_none() || self.texture(&self.eye.iris_mask).is_none()) {
             return bad("eye texture missing");
+        }
+        let rig = &self.rig;
+        let nj = rig.joints.len() as u32;
+        let nb = rig.bones.len();
+        if rig.joints.iter().any(|j| j.is_empty() || j.iter().any(|&v| v >= n)) {
+            return bad("rig joint points past the base mesh");
+        }
+        for (i, b) in rig.bones.iter().enumerate() {
+            if b.head >= nj || b.tail >= nj || b.plane.is_some_and(|p| p.iter().any(|&j| j >= nj)) || b.parent.is_some_and(|p| p as usize >= i) {
+                return bad(&format!("rig bone {} is malformed", b.name));
+            }
+        }
+        if !rig.weights.is_empty() && rig.weights.len() != n as usize {
+            return bad("rig weights don't match the base mesh");
+        }
+        if rig.weights.iter().flatten().any(|&(b, _)| b as usize >= nb) || rig.face_units.iter().flat_map(|u| &u.rotations).any(|&(b, _)| b as usize >= nb) {
+            return bad("rig refers to a missing bone");
         }
         Ok(())
     }
@@ -435,6 +491,7 @@ mod tests {
             }],
             skin: SkinAssets::default(),
             eye: EyeAssets::default(),
+            rig: RigAssets::default(),
             textures: vec![Texture { name: "hair".into(), png: vec![1, 2, 3] }],
         };
         let bytes = pack.to_bytes();
