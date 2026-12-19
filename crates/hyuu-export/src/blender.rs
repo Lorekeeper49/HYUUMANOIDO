@@ -1,0 +1,90 @@
+//! Finds a Blender install for the FBX/.blend bridge.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlenderInstall {
+    pub exe: PathBuf,
+    /// For example `4.5.1`.
+    pub version: String,
+}
+
+/// Looks for Blender: `HYUU_BLENDER` env var, then `PATH`, then the usual
+/// install folders. Returns the newest one found that runs.
+pub fn find_blender() -> Option<BlenderInstall> {
+    candidates().into_iter().filter_map(|exe| probe(&exe)).max_by(|a, b| cmp_versions(&a.version, &b.version))
+}
+
+fn candidates() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Some(p) = std::env::var_os("HYUU_BLENDER") {
+        out.push(PathBuf::from(p));
+    }
+    let exe_name = if cfg!(windows) { "blender.exe" } else { "blender" };
+    if let Some(path) = std::env::var_os("PATH") {
+        out.extend(std::env::split_paths(&path).map(|d| d.join(exe_name)));
+    }
+    if cfg!(windows) {
+        for root in [std::env::var_os("ProgramFiles"), std::env::var_os("ProgramFiles(x86)")].into_iter().flatten() {
+            let foundation = Path::new(&root).join("Blender Foundation");
+            if let Ok(entries) = std::fs::read_dir(&foundation) {
+                out.extend(entries.flatten().map(|e| e.path().join("blender.exe")));
+            }
+        }
+        // Steam installs.
+        if let Some(pf86) = std::env::var_os("ProgramFiles(x86)") {
+            out.push(Path::new(&pf86).join("Steam/steamapps/common/Blender/blender.exe"));
+        }
+    } else if cfg!(target_os = "macos") {
+        out.push(PathBuf::from("/Applications/Blender.app/Contents/MacOS/Blender"));
+    } else {
+        out.extend(["/usr/bin/blender", "/snap/bin/blender", "/usr/local/bin/blender"].map(PathBuf::from));
+    }
+    out.retain(|p| p.is_file());
+    out.dedup();
+    out
+}
+
+fn probe(exe: &Path) -> Option<BlenderInstall> {
+    let out = Command::new(exe).args(["--background", "--factory-startup", "--version"]).output().ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let version = parse_version(&text)?;
+    Some(BlenderInstall { exe: exe.to_path_buf(), version })
+}
+
+/// Pulls `4.5.1` out of Blender's `--version` output (`Blender 4.5.1 LTS ...`).
+pub fn parse_version(output: &str) -> Option<String> {
+    output.lines().find_map(|l| {
+        let rest = l.trim().strip_prefix("Blender ")?;
+        let v = rest.split_whitespace().next()?;
+        v.chars().next()?.is_ascii_digit().then(|| v.to_string())
+    })
+}
+
+fn cmp_versions(a: &str, b: &str) -> std::cmp::Ordering {
+    let nums = |s: &str| s.split('.').map(|p| p.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
+    nums(a).cmp(&nums(b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_version_lines() {
+        assert_eq!(parse_version("Blender 4.5.1 LTS\n\tbuild date: ...").as_deref(), Some("4.5.1"));
+        assert_eq!(parse_version("Read prefs...\nBlender 5.0.0\n").as_deref(), Some("5.0.0"));
+        assert_eq!(parse_version("nothing here"), None);
+        assert_eq!(cmp_versions("4.10.0", "4.9.2"), std::cmp::Ordering::Greater);
+    }
+
+    /// Checks this machine's Blender install. Ignored by default because it
+    /// needs Blender; run with: cargo test -p hyuu-export -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn finds_installed_blender() {
+        let b = find_blender().expect("Blender not found");
+        println!("found Blender {} at {}", b.version, b.exe.display());
+    }
+}

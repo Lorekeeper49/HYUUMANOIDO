@@ -1,0 +1,10 @@
+/target/
+node_modules/
+/app/dist/
+/app/src-tauri/target/
+/app/src/wasm/pkg/
+*.log
+.DS_Store
+Thumbs.db
+# Raw MakeHuman downloads are converted by tools/import-makehuman; only converted assets are committed.
+/assets/_source/

@@ -1,0 +1,11 @@
+[package]
+name = "hyuu-export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "HYUUMANOIDO exporters: GLB/glTF, OBJ, USD, VRM, and FBX/.blend through a headless Blender bridge."
+
+[dependencies]
+hyuu-core.workspace = true
+serde.workspace = true
+thiserror.workspace = true

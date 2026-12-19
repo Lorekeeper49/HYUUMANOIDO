@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Preset",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional editor hint pointing at `preset.schema.json`; ignored.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "author": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "category": {
+      "$ref": "#/$defs/PresetCategory"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "format_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "id": {
+      "description": "`pack:name`, lowercase; built-in presets use the `builtin` pack.",
+      "type": "string"
+    },
+    "name": {
+      "description": "Name shown in the preset picker.",
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "values": {
+      "description": "Option values, shaped like the matching part of a `.hyuu` file."
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "id",
+    "name",
+    "category",
+    "values"
+  ],
+  "$defs": {
+    "PresetCategory": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "global",
+            "frame",
+            "head",
+            "eyes",
+            "ears",
+            "nose",
+            "mouth",
+            "jaw",
+            "cheeks",
+            "torso",
+            "abdomen",
+            "hand",
+            "leg",
+            "foot",
+            "skin",
+            "skin_details",
+            "scalp_hair",
+            "facial_hair",
+            "eyebrows",
+            "eyelashes",
+            "body_hair",
+            "privates",
+            "output"
+          ]
+        },
+        {
+          "description": "A whole character; `values` is a partial `.hyuu` file.",
+          "type": "string",
+          "const": "full_body"
+        },
+        {
+          "description": "A fantasy race; `values` is a partial `.hyuu` file holding the race's traits.",
+          "type": "string",
+          "const": "fantasy_race"
+        },
+        {
+          "description": "Applies to the left arm, right arm or both.",
+          "type": "string",
+          "const": "arm"
+        }
+      ]
+    }
+  }
+}

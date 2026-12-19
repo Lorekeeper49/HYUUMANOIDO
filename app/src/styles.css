@@ -1,0 +1,251 @@
+:root {
+  --bg: #141519;
+  --panel: #1c1e24;
+  --panel-2: #23262e;
+  --line: #30343e;
+  --text: #e6e8ee;
+  --muted: #9097a6;
+  --accent: #f2b84b;
+  --ok: #6fcf8f;
+  --err: #ff7a6b;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  grid-template-rows: 44px 1fr;
+  height: 100%;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.logo {
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  margin-right: 8px;
+}
+.spacer {
+  flex: 1;
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.segmented button,
+.unit-toggle button {
+  background: transparent;
+  border: 0;
+  padding: 5px 10px;
+  color: var(--muted);
+}
+.segmented button.on,
+.unit-toggle button.on {
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.badge {
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.badge.ok {
+  color: var(--ok);
+  border-color: #2f5d3f;
+}
+
+.sidebar {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.section {
+  border-bottom: 1px solid var(--line);
+}
+.section summary {
+  padding: 11px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.section-body {
+  padding: 2px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.slider,
+.height-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.slider-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.slider-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.height-input input[type="text"] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--text);
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.height-input input[type="text"]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.height-input input.invalid {
+  border-color: var(--err);
+}
+.unit-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.field-error {
+  color: var(--err);
+  font-size: 12px;
+}
+.field-hint,
+.hint {
+  color: var(--muted);
+  font-size: 11.5px;
+  margin: 0;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check.disabled {
+  color: var(--muted);
+}
+.check input[type="color"] {
+  margin-left: auto;
+  width: 36px;
+  height: 22px;
+  border: 0;
+  background: none;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+}
+.viewport {
+  position: absolute;
+  inset: 0;
+}
+.viewport canvas {
+  display: block;
+}
+.viewport-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 21, 25, 0.8);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 6px 10px;
+  pointer-events: none;
+}
+.viewport-badge strong {
+  font-size: 16px;
+}
+.viewport-badge span {
+  color: var(--muted);
+}
+.viewport-note {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+.messages {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.msg {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(28, 30, 36, 0.95);
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+.msg.error {
+  border-color: var(--err);
+  color: var(--err);
+}
+.msg.note {
+  border-left: 3px solid var(--accent);
+}
+.fatal {
+  color: var(--err);
+  padding: 20px;
+}

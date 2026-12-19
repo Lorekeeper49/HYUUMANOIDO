@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PackManifest",
+  "description": "`manifest.json` at the root of a `.hyuupack` zip.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional editor hint pointing at `pack.schema.json`; ignored.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "author": {
+      "type": "string"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "format_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "homepage": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "id": {
+      "description": "Namespace for every preset in the pack (`mypack` -> `mypack:elf_ears`).",
+      "type": "string"
+    },
+    "license": {
+      "description": "Licence for the pack's contents, for example `CC0-1.0` or `CC-BY-4.0`.",
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "presets": {
+      "description": "Paths of `.hyuupreset` files inside the pack.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "version": {
+      "description": "The pack's own version, for example `1.2.0`.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "id",
+    "name",
+    "author",
+    "version",
+    "license",
+    "presets"
+  ]
+}

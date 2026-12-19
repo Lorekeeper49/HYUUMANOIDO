@@ -1,0 +1,18 @@
+﻿{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:elf",
+  "name": "Elf",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Slender build, long pointed ears, sharp cheekbones.",
+  "tags": ["fantasy", "slender"],
+  "values": {
+    "global": { "body_fat": 0.3, "proportions": { "leg_length": 0.3 } },
+    "frame": { "neck_length": 0.3, "shoulder_width": -0.2 },
+    "regions": {
+      "ears": { "values": { "point": 1.0, "length": 0.8 } },
+      "cheeks": { "values": { "bone_prominence": 0.6 } }
+    }
+  }
+}

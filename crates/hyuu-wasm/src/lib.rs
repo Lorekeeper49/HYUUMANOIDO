@@ -1,0 +1,123 @@
+//! WebAssembly bindings used by the app's UI and live preview.
+//!
+//! Everything crosses the boundary as JSON strings, so the UI never holds a
+//! character that hasn't been through `hyuu-core` validation.
+
+use hyuu_core::preset::{apply_preset, Preset, Side};
+use hyuu_core::units::{self, HeightUnit};
+use hyuu_core::{Adjustment, CharacterSpec};
+use serde::Serialize;
+use wasm_bindgen::prelude::*;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Outcome<'a> {
+    ok: bool,
+    /// The validated spec (when `ok`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spec: Option<&'a CharacterSpec>,
+    /// What validation changed, in words for the UI.
+    notes: Vec<String>,
+    /// Why it was refused (when not `ok`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+}
+
+fn outcome(result: Result<(hyuu_core::ValidatedSpec, Vec<Adjustment>), String>) -> String {
+    match result {
+        Ok((v, adj)) => serde_json::to_string(&Outcome {
+            ok: true,
+            spec: Some(v.spec()),
+            notes: adj.iter().map(Adjustment::message).collect(),
+            error: None,
+        }),
+        Err(e) => serde_json::to_string(&Outcome { ok: false, spec: None, notes: vec![], error: Some(e) }),
+    }
+    .expect("outcome serializes")
+}
+
+/// A default character, as JSON.
+#[wasm_bindgen(js_name = defaultSpec)]
+pub fn default_spec() -> String {
+    serde_json::to_string(&CharacterSpec::default()).expect("spec serializes")
+}
+
+/// Validates a character (JSON) and applies the constraints.
+/// Returns `{ ok, spec?, notes, error? }` as JSON.
+#[wasm_bindgen(js_name = validateSpec)]
+pub fn validate_spec(json: &str) -> String {
+    outcome(CharacterSpec::from_json(json).map_err(|e| e.to_string()))
+}
+
+/// Applies a preset (JSON) to a character (JSON). `side` is `left`, `right` or `both`.
+#[wasm_bindgen(js_name = applyPreset)]
+pub fn apply_preset_json(spec_json: &str, preset_json: &str, side: &str) -> String {
+    let side = match side {
+        "left" => Side::Left,
+        "right" => Side::Right,
+        _ => Side::Both,
+    };
+    outcome((|| {
+        let (base, _) = CharacterSpec::from_json(spec_json).map_err(|e| e.to_string())?;
+        let preset = Preset::from_json(preset_json).map_err(|e| e.to_string())?;
+        apply_preset(&base, &preset, side).map_err(|e| e.to_string())
+    })())
+}
+
+fn unit_of(s: &str) -> HeightUnit {
+    if s == "ft_in" {
+        HeightUnit::FtIn
+    } else {
+        HeightUnit::Cm
+    }
+}
+
+/// Parses a typed height. Returns `{ "cm": number }` or `{ "error": string }` as JSON.
+#[wasm_bindgen(js_name = parseHeight)]
+pub fn parse_height(input: &str, default_unit: &str) -> String {
+    match units::parse_height(input, unit_of(default_unit)) {
+        Ok(cm) => format!("{{\"cm\":{cm}}}"),
+        Err(e) => serde_json::json!({ "error": e.to_string() }).to_string(),
+    }
+}
+
+/// Formats a height in cm as `175.3 cm` or `5 ft 9 in`.
+#[wasm_bindgen(js_name = formatHeight)]
+pub fn format_height(cm: f64, unit: &str) -> String {
+    units::format_height(cm, unit_of(unit))
+}
+
+#[wasm_bindgen(js_name = minHeightCm)]
+pub fn min_height_cm() -> f64 {
+    units::MIN_HEIGHT_CM
+}
+
+#[wasm_bindgen(js_name = maxHeightCm)]
+pub fn max_height_cm() -> f64 {
+    units::MAX_HEIGHT_CM
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_reports_notes_and_errors() {
+        let out: serde_json::Value =
+            serde_json::from_str(&validate_spec(r#"{ "global": { "age_years": 10 }, "privates": { "enabled": true } }"#)).unwrap();
+        assert_eq!(out["ok"], true);
+        assert_eq!(out["spec"]["privates"]["enabled"], false);
+        assert!(out["notes"][0].as_str().unwrap().contains("adult"));
+
+        let out: serde_json::Value = serde_json::from_str(&validate_spec(r#"{ "global": { "height_cm": 1 } }"#)).unwrap();
+        assert_eq!(out["ok"], false);
+        assert!(out["error"].as_str().unwrap().contains("height_cm"));
+    }
+
+    #[test]
+    fn height_helpers() {
+        assert_eq!(parse_height("5'9\"", "cm"), "{\"cm\":175.26}");
+        assert!(parse_height("abc", "cm").contains("error"));
+        assert_eq!(format_height(175.26, "ft_in"), "5 ft 9 in");
+    }
+}

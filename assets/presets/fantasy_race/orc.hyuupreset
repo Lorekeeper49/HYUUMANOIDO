@@ -1,0 +1,19 @@
+﻿{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:orc",
+  "name": "Orc",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Heavy build, green skin, lower tusks, heavy brow.",
+  "tags": ["fantasy", "heavy"],
+  "values": {
+    "global": { "muscle": 0.85, "body_fat": 0.55 },
+    "frame": { "shoulder_width": 0.6, "neck_thickness": 0.7 },
+    "surface": { "skin": { "custom_color": "#5B7F4A" } },
+    "regions": {
+      "jaw": { "values": { "width": 0.7, "tusks": 1.0 } },
+      "head": { "values": { "brow_ridge": 0.8 } }
+    }
+  }
+}

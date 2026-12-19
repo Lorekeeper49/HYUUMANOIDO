@@ -1,0 +1,941 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CharacterSpec",
+  "description": "A complete character.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional editor hint pointing at `character.schema.json`; ignored.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "art_style": {
+      "$ref": "#/$defs/ArtStyle",
+      "default": "realistic"
+    },
+    "format_version": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 1,
+      "minimum": 0
+    },
+    "frame": {
+      "$ref": "#/$defs/FrameOptions",
+      "default": {
+        "glutes": 0.0,
+        "hip_width": 0.0,
+        "neck_length": 0.0,
+        "neck_thickness": 0.0,
+        "posture": 0.0,
+        "shoulder_width": 0.0
+      }
+    },
+    "generator": {
+      "$ref": "#/$defs/Generator",
+      "default": "morph"
+    },
+    "global": {
+      "$ref": "#/$defs/GlobalOptions",
+      "default": {
+        "age_years": 25.0,
+        "ancestry": {
+          "african": 0.3333333432674408,
+          "asian": 0.3333333432674408,
+          "european": 0.3333333432674408
+        },
+        "asymmetry": 0.10000000149011612,
+        "body_fat": 0.5,
+        "bust_size": 0.5,
+        "fantasy_race": null,
+        "height_cm": 170.0,
+        "muscle": 0.5,
+        "proportions": {
+          "arm_length": 0.0,
+          "head_size": 0.0,
+          "leg_length": 0.0,
+          "torso_length": 0.0
+        },
+        "sex": 0.5
+      }
+    },
+    "hair": {
+      "$ref": "#/$defs/HairOptions",
+      "default": {
+        "body": {
+          "density": 0.10000000149011612,
+          "length": 0.10000000149011612,
+          "style": null
+        },
+        "eyebrows": {
+          "density": 0.800000011920929,
+          "length": 0.30000001192092896,
+          "style": "builtin:natural"
+        },
+        "eyelashes": {
+          "density": 0.800000011920929,
+          "length": 0.30000001192092896,
+          "style": "builtin:natural"
+        },
+        "facial": {
+          "density": 0.0,
+          "length": 0.0,
+          "style": null
+        },
+        "scalp": {
+          "density": 1.0,
+          "length": 0.30000001192092896,
+          "style": "builtin:short"
+        }
+      }
+    },
+    "name": {
+      "type": "string",
+      "default": "Untitled"
+    },
+    "output": {
+      "$ref": "#/$defs/OutputOptions",
+      "default": {
+        "face_blendshapes": true,
+        "formats": [
+          "glb"
+        ],
+        "lod_count": 3,
+        "rig": true,
+        "texture_resolution": "2k"
+      }
+    },
+    "privates": {
+      "$ref": "#/$defs/PrivatesOptions",
+      "default": {
+        "enabled": false,
+        "kind": null,
+        "values": {}
+      }
+    },
+    "regions": {
+      "$ref": "#/$defs/Regions",
+      "default": {
+        "abdomen": {
+          "preset": null,
+          "values": {}
+        },
+        "arm_l": {
+          "preset": null,
+          "values": {}
+        },
+        "arm_r": {
+          "preset": null,
+          "values": {}
+        },
+        "cheeks": {
+          "preset": null,
+          "values": {}
+        },
+        "ears": {
+          "preset": null,
+          "values": {}
+        },
+        "eyes": {
+          "preset": null,
+          "values": {}
+        },
+        "foot_l": {
+          "preset": null,
+          "values": {}
+        },
+        "foot_r": {
+          "preset": null,
+          "values": {}
+        },
+        "hand_l": {
+          "preset": null,
+          "values": {}
+        },
+        "hand_r": {
+          "preset": null,
+          "values": {}
+        },
+        "head": {
+          "preset": null,
+          "values": {}
+        },
+        "jaw": {
+          "preset": null,
+          "values": {}
+        },
+        "leg_l": {
+          "preset": null,
+          "values": {}
+        },
+        "leg_r": {
+          "preset": null,
+          "values": {}
+        },
+        "mirror": {
+          "arms": true,
+          "feet": true,
+          "hands": true,
+          "legs": true
+        },
+        "mouth": {
+          "preset": null,
+          "values": {}
+        },
+        "nose": {
+          "preset": null,
+          "values": {}
+        },
+        "torso": {
+          "preset": null,
+          "values": {}
+        }
+      }
+    },
+    "seed": {
+      "description": "Seed for every random choice (randomize, procedural noise, skin detail scatter).",
+      "type": "integer",
+      "format": "uint32",
+      "default": 1,
+      "minimum": 0
+    },
+    "surface": {
+      "$ref": "#/$defs/SurfaceOptions",
+      "default": {
+        "details": {
+          "birthmarks": [],
+          "freckles": 0.0,
+          "moles": 0.0,
+          "pores": 0.0,
+          "scars": [],
+          "tattoos": [],
+          "vitiligo": 0.0,
+          "wrinkles": 0.0
+        },
+        "eye_color": "#5A3B22",
+        "eye_color_right": null,
+        "hair_color": "#3B2A1E",
+        "skin": {
+          "custom_color": null,
+          "hemoglobin": 0.5,
+          "melanin": 0.3499999940395355
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ArtStyle": {
+      "type": "string",
+      "enum": [
+        "realistic",
+        "anime"
+      ]
+    },
+    "Decal": {
+      "description": "An image placed on the skin in UV space.",
+      "type": "object",
+      "properties": {
+        "image": {
+          "description": "A built-in id (`builtin:scar_slash`) or a path relative to the character or preset file.",
+          "type": "string"
+        },
+        "opacity": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "rotation_deg": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "scale": {
+          "description": "Size relative to the UV square, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.10000000149011612
+        },
+        "uv_center": {
+          "description": "Centre in UV space, each 0..1.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "image",
+        "uv_center"
+      ]
+    },
+    "ExportFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "glb",
+            "gltf",
+            "obj",
+            "usd",
+            "vrm"
+          ]
+        },
+        {
+          "description": "Needs Blender installed (headless bridge).",
+          "type": "string",
+          "const": "fbx"
+        },
+        {
+          "description": "Needs Blender installed (headless bridge).",
+          "type": "string",
+          "const": "blend"
+        }
+      ]
+    },
+    "FantasyRace": {
+      "type": "object",
+      "properties": {
+        "preset": {
+          "description": "Preset id of the race, for example `builtin:elf` or `mypack:orc`.",
+          "type": "string"
+        },
+        "strength": {
+          "description": "How strongly the race's traits apply, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "preset"
+      ]
+    },
+    "FrameOptions": {
+      "description": "Skeletal frame offsets, each -1..1.",
+      "type": "object",
+      "properties": {
+        "glutes": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "hip_width": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "neck_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "neck_thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "posture": {
+          "description": "Spine curve: - = upright / swayback, + = hunched.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "shoulder_width": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "Generator": {
+      "description": "How the body shape is built.",
+      "oneOf": [
+        {
+          "description": "MakeHuman-derived base mesh plus morph targets.",
+          "type": "string",
+          "const": "morph"
+        },
+        {
+          "description": "Implicit shapes around the skeleton, wrapped back onto the base topology.",
+          "type": "string",
+          "const": "procedural"
+        }
+      ]
+    },
+    "GlobalOptions": {
+      "type": "object",
+      "properties": {
+        "age_years": {
+          "description": "Age in years, 1..120. Drives proportions, skin ageing and the adult-only rules.",
+          "type": "number",
+          "format": "float",
+          "default": 25.0
+        },
+        "ancestry": {
+          "description": "Real-world ancestry blend: named weights (for example `african`, `asian`,\n`european`). Weights are normalised to sum to 1.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "float"
+          },
+          "default": {
+            "african": 0.3333333432674408,
+            "asian": 0.3333333432674408,
+            "european": 0.3333333432674408
+          }
+        },
+        "asymmetry": {
+          "description": "Natural left/right difference, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.10000000149011612
+        },
+        "body_fat": {
+          "description": "Body fat, 0..1 (0.5 = average).",
+          "type": "number",
+          "format": "float",
+          "default": 0.5
+        },
+        "bust_size": {
+          "description": "Bust size, 0..1. Applies to any sex; the default is set by the sex blend.",
+          "type": "number",
+          "format": "float",
+          "default": 0.5
+        },
+        "fantasy_race": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FantasyRace"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "height_cm": {
+          "description": "Exact standing height in cm (sole to top of head, excluding hair, horns\nand crests). The finished body is scaled to match it exactly.",
+          "type": "number",
+          "format": "double",
+          "default": 170.0
+        },
+        "muscle": {
+          "description": "Muscle definition and mass, 0..1 (0.5 = average).",
+          "type": "number",
+          "format": "float",
+          "default": 0.5
+        },
+        "proportions": {
+          "$ref": "#/$defs/Proportions",
+          "default": {
+            "arm_length": 0.0,
+            "head_size": 0.0,
+            "leg_length": 0.0,
+            "torso_length": 0.0
+          }
+        },
+        "sex": {
+          "description": "0 = female, 1 = male; values between blend the two.",
+          "type": "number",
+          "format": "float",
+          "default": 0.5
+        }
+      },
+      "additionalProperties": false
+    },
+    "HairOptions": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/HairPart",
+          "default": {
+            "density": 0.10000000149011612,
+            "length": 0.10000000149011612,
+            "style": null
+          }
+        },
+        "eyebrows": {
+          "$ref": "#/$defs/HairPart",
+          "default": {
+            "density": 0.800000011920929,
+            "length": 0.30000001192092896,
+            "style": "builtin:natural"
+          }
+        },
+        "eyelashes": {
+          "$ref": "#/$defs/HairPart",
+          "default": {
+            "density": 0.800000011920929,
+            "length": 0.30000001192092896,
+            "style": "builtin:natural"
+          }
+        },
+        "facial": {
+          "$ref": "#/$defs/HairPart",
+          "default": {
+            "density": 0.0,
+            "length": 0.0,
+            "style": null
+          }
+        },
+        "scalp": {
+          "$ref": "#/$defs/HairPart",
+          "default": {
+            "density": 1.0,
+            "length": 0.30000001192092896,
+            "style": "builtin:short"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "HairPart": {
+      "type": "object",
+      "properties": {
+        "density": {
+          "description": "0..1",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "length": {
+          "description": "0..1",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "style": {
+          "description": "Style preset id; `None` means no hair of this kind.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "MirrorOptions": {
+      "type": "object",
+      "properties": {
+        "arms": {
+          "type": "boolean",
+          "default": true
+        },
+        "feet": {
+          "type": "boolean",
+          "default": true
+        },
+        "hands": {
+          "type": "boolean",
+          "default": true
+        },
+        "legs": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "OutputOptions": {
+      "type": "object",
+      "properties": {
+        "face_blendshapes": {
+          "type": "boolean",
+          "default": true
+        },
+        "formats": {
+          "type": "array",
+          "default": [
+            "glb"
+          ],
+          "items": {
+            "$ref": "#/$defs/ExportFormat"
+          }
+        },
+        "lod_count": {
+          "description": "Extra lower-detail meshes, 0..4.",
+          "type": "integer",
+          "format": "uint8",
+          "default": 3,
+          "maximum": 255,
+          "minimum": 0
+        },
+        "rig": {
+          "type": "boolean",
+          "default": true
+        },
+        "texture_resolution": {
+          "$ref": "#/$defs/TextureResolution",
+          "default": "2k"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PartSettings": {
+      "description": "Settings for one body part: an optional preset plus individual shape values.\n\n`values` holds named shape controls for that part (for example a nose's\n`bridge_height`), each -1..1. The names come from the part's asset catalog.",
+      "type": "object",
+      "properties": {
+        "preset": {
+          "description": "Id of the preset this part started from, if any.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "float"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "PrivatesOptions": {
+      "description": "Off by default. Only allowed on adult bodies: see [`crate::constraints`].",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "kind": {
+          "description": "Type preset id.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "float"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "Proportions": {
+      "description": "Offsets from average proportions, each -1..1. They change the body's\nshape only; the final height always comes from `height_cm`.",
+      "type": "object",
+      "properties": {
+        "arm_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "head_size": {
+          "description": "Head size relative to the body (+ = larger head, more stylised / younger look).",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "leg_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "torso_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "Regions": {
+      "type": "object",
+      "properties": {
+        "abdomen": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "arm_l": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "arm_r": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "cheeks": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "ears": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "eyes": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "foot_l": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "foot_r": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "hand_l": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "hand_r": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "head": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "jaw": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "leg_l": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "leg_r": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "mirror": {
+          "description": "When on, the right side copies the left side on every change.",
+          "$ref": "#/$defs/MirrorOptions",
+          "default": {
+            "arms": true,
+            "feet": true,
+            "hands": true,
+            "legs": true
+          }
+        },
+        "mouth": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "nose": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        },
+        "torso": {
+          "$ref": "#/$defs/PartSettings",
+          "default": {
+            "preset": null,
+            "values": {}
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Rgb": {
+      "description": "sRGB colour as #RRGGBB",
+      "type": "string",
+      "pattern": "^#?[0-9A-Fa-f]{6}$"
+    },
+    "SkinDetails": {
+      "type": "object",
+      "properties": {
+        "birthmarks": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Decal"
+          }
+        },
+        "freckles": {
+          "description": "Amounts, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "moles": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "pores": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "scars": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Decal"
+          }
+        },
+        "tattoos": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Decal"
+          }
+        },
+        "vitiligo": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "wrinkles": {
+          "description": "Extra wrinkles on top of what age adds.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SkinTone": {
+      "description": "Skin colour. Natural tones come from melanin and hemoglobin amounts;\n`custom_color` overrides them (blue, green, grey skin for fantasy races).",
+      "type": "object",
+      "properties": {
+        "custom_color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hemoglobin": {
+          "description": "0..1, how much red shows through.",
+          "type": "number",
+          "format": "float",
+          "default": 0.5
+        },
+        "melanin": {
+          "description": "0..1, light to dark.",
+          "type": "number",
+          "format": "float",
+          "default": 0.3499999940395355
+        }
+      },
+      "additionalProperties": false
+    },
+    "SurfaceOptions": {
+      "type": "object",
+      "properties": {
+        "details": {
+          "$ref": "#/$defs/SkinDetails",
+          "default": {
+            "birthmarks": [],
+            "freckles": 0.0,
+            "moles": 0.0,
+            "pores": 0.0,
+            "scars": [],
+            "tattoos": [],
+            "vitiligo": 0.0,
+            "wrinkles": 0.0
+          }
+        },
+        "eye_color": {
+          "$ref": "#/$defs/Rgb",
+          "default": "#5A3B22"
+        },
+        "eye_color_right": {
+          "description": "Set for heterochromia; otherwise both eyes use `eye_color`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hair_color": {
+          "$ref": "#/$defs/Rgb",
+          "default": "#3B2A1E"
+        },
+        "skin": {
+          "$ref": "#/$defs/SkinTone",
+          "default": {
+            "custom_color": null,
+            "hemoglobin": 0.5,
+            "melanin": 0.3499999940395355
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "TextureResolution": {
+      "type": "string",
+      "enum": [
+        "1k",
+        "2k",
+        "4k"
+      ]
+    }
+  }
+}

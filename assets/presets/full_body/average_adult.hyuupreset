@@ -1,0 +1,10 @@
+﻿{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:average_adult",
+  "name": "Average adult",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Neutral starting point.",
+  "values": { "global": { "sex": 0.5, "age_years": 30, "height_cm": 170 } }
+}

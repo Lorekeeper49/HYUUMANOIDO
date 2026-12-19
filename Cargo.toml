@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/hyuu-core",
+    "crates/hyuu-export",
+    "crates/hyuu-wasm",
+    "app/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+hyuu-core = { path = "crates/hyuu-core" }
+hyuu-export = { path = "crates/hyuu-export" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+schemars = "1"
+
+[profile.release]
+lto = "thin"
+
+# Keep mesh math fast even in debug builds.
+[profile.dev.package."*"]
+opt-level = 2
