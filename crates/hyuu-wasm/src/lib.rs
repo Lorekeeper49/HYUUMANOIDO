@@ -144,6 +144,13 @@ pub fn value_limit() -> f64 {
     hyuu_core::spec::VALUE_LIMIT as f64
 }
 
+/// The spec's art-style look at its strength (JSON `ResolvedLook`), for the viewport.
+#[wasm_bindgen(js_name = styleLook)]
+pub fn style_look(spec_json: &str) -> Result<String, JsError> {
+    let (v, _) = CharacterSpec::from_json(spec_json).map_err(|e| JsError::new(&e.to_string()))?;
+    Ok(serde_json::to_string(&hyuu_core::style::look(v.spec())).expect("look serializes"))
+}
+
 /// Cup letter (US sizing) for a bust-underbust difference in cm.
 #[wasm_bindgen(js_name = cupForDifference)]
 pub fn cup_for_difference(diff_cm: f32) -> String {

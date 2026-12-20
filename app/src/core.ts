@@ -192,6 +192,23 @@ export const SLIDER_MIN_HEIGHT_CM = () => wasm.sliderMinHeightCm();
 export const SLIDER_MAX_HEIGHT_CM = () => wasm.sliderMaxHeightCm();
 /** How far past 0..1 / -1..1 a slider value may be typed (either way). */
 export const VALUE_LIMIT = () => wasm.valueLimit();
+/** The art style's look at its strength, as the core resolves it. */
+export interface StyleLook {
+  toon: boolean;
+  shadow_tone: number;
+  shadow_softness: number;
+  outline_mm: number;
+  /** sRGB 0..1 */
+  outline_color: [number, number, number];
+  skin_detail: number;
+  blush: number;
+  lip_tint: number;
+  anime_eyes: number;
+  iris_size: number;
+  eye_highlights: number;
+  hair_detail: number;
+}
+export const styleLook = (spec: CharacterSpec): StyleLook => JSON.parse(wasm.styleLook(JSON.stringify(spec)));
 export const cupForDifference = (cm: number): string => wasm.cupForDifference(cm);
 export const differenceForCup = (cup: string): number | null => wasm.differenceForCup(cup) ?? null;
 export const ADULT_AGE_YEARS = 18;

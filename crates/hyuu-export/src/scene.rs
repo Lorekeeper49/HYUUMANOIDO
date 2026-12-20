@@ -8,7 +8,7 @@ use hyuu_core::morph::MorphModel;
 use hyuu_core::parts::{body_groups, fit_part, selected_parts};
 use hyuu_core::rig::{face_shapes, ue_skeleton, ue_weights, FaceShape, Skeleton};
 use hyuu_core::spec::TextureResolution;
-use hyuu_core::surface::{encode_png, hair_tint, linear_to_srgb, pack_texture_rgba, srgb_to_linear, EyeBaker, Image, SkinBaker};
+use hyuu_core::surface::{encode_png, hair_tint, linear_to_srgb, pack_texture_rgba, srgb_to_linear, stylize_hair, EyeBaker, Image, SkinBaker};
 use hyuu_core::ValidatedSpec;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -284,6 +284,7 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
 
     // ---- parts
     let eye_baker = EyeBaker::new(pack)?;
+    let look = hyuu_core::style::look(s);
     for part in selected_parts(pack, s) {
         let fitted = fit_part(part, base);
         let pr = &part.render;
@@ -332,7 +333,8 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
             (Tint::Eye, _) => Some(image(&mut images, &format!("{stem}_color"), encode_png(&eye_baker.bake(s), true))),
             (Tint::Hair, Some(t)) => {
                 let tint = hair_tint(s, m.tint_mean, part.kind == PartKind::Eyelashes);
-                Some(image(&mut images, &format!("{stem}_color"), encode_png(&tinted(&pack_texture_rgba(pack, t)?, tint), true)))
+                let strands = stylize_hair(&pack_texture_rgba(pack, t)?, m.tint_mean, look.hair_detail);
+                Some(image(&mut images, &format!("{stem}_color"), encode_png(&tinted(&strands, tint), true)))
             }
             (Tint::None, Some(t)) => Some(image(&mut images, &format!("{stem}_color"), pack.texture(t).map(|x| x.png.clone()).unwrap_or_default())),
             _ => None,

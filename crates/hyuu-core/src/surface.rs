@@ -333,6 +333,14 @@ impl Landmarks {
         forearm.max(upper_arm).max(shin).max(thigh).max(sex * chest.max(belly))
     }
 
+    /// Anime cheek blush: a soft oval on each cheek.
+    fn blush(&self, p: [f32; 3]) -> f32 {
+        let q = [p[0].abs(), p[1], p[2]];
+        let c = [0.040, self.nose_y + 0.004, 0.118];
+        let d = (((q[0] - c[0]) / 0.020).powi(2) + ((q[1] - c[1]) / 0.011).powi(2)).sqrt();
+        (1.0 - smoothstep(0.35, 1.0, d)) * smoothstep(0.08, 0.1, q[2])
+    }
+
     /// Where freckles gather: face, shoulders, forearms.
     fn freckle_region(&self, p: [f32; 3]) -> f32 {
         let q = [p[0].abs(), p[1], p[2]];
@@ -558,6 +566,11 @@ impl SkinBaker {
         let buzz = spec.hair.scalp.style.as_deref() == Some("builtin:buzz");
         let body_hair = spec.hair.body.style.is_some() && spec.hair.body.density > 0.0 && hair_age > 0.0;
 
+        // The art style: skin detail (down to flat colour), blush and lip tint.
+        let look = crate::style::look(spec);
+        let detail = look.skin_detail;
+        let flat = (1.0 - detail).clamp(0.0, 1.0);
+
         let n = (self.size * self.size) as usize;
         let fill = tone.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8);
         let mut rgba = Vec::with_capacity(n * 4);
@@ -585,6 +598,7 @@ impl SkinBaker {
             }
             let ratio = ratio.map(|r| r / total);
             let lips = smoothstep(1.10, 1.22, ratio[0] / ratio[1].max(0.05));
+            let ratio = if flat > 0.0 { lerp3(ratio, lerp3([1.0; 3], [1.08, 0.9, 0.92], lips), flat) } else { ratio };
             let mut h = (0.3 * ratio[0] + 0.59 * ratio[1] + 0.11 * ratio[2] - 1.0) * 0.5;
             let mut r = 0.52 + (0.36 - 0.52) * lips;
 
@@ -596,11 +610,24 @@ impl SkinBaker {
             }
             c = [c[0] * ratio[0], c[1] * ratio[1], c[2] * ratio[2]];
 
-            if d.pores > 0.0 || extra {
-                let v = vnoise(scale(p, 0.0007), seed ^ 0x77) - 0.5;
+            if (d.pores > 0.0 || extra) && detail > 0.0 {
+                let v = (vnoise(scale(p, 0.0007), seed ^ 0x77) - 0.5) * detail;
                 c = c.map(|ch| ch * (1.0 + v * 0.16 * d.pores));
                 h += v * 0.5 * pore_bump * (1.0 - lips);
                 r += v * 0.06;
+            }
+            if detail != 1.0 {
+                h *= detail;
+                r += (0.8 - r) * flat;
+            }
+            if look.blush > 0.0 {
+                let b = (self.marks.blush(p) * look.blush).min(1.0);
+                if b > 0.0 {
+                    c = lerp3(c, [c[0] * 1.02, c[1] * 0.78, c[2] * 0.8], b);
+                }
+            }
+            if look.lip_tint > 0.0 && lips > 0.0 {
+                c = lerp3(c, [c[0] * 1.04, c[1] * 0.72, c[2] * 0.78], (lips * look.lip_tint).min(1.0));
             }
             if d.freckles > 0.0 {
                 let region = self.marks.freckle_region(p);
@@ -794,6 +821,11 @@ impl EyeBaker {
         let left = rgb(s.eye_color).map(srgb_to_linear);
         let right = rgb(s.eye_color_right.unwrap_or(s.eye_color)).map(srgb_to_linear);
         let mut rgba = self.base.clone();
+        let look = crate::style::look(spec);
+        if look.anime_eyes > 0.0 {
+            self.paint_anime(&mut rgba, left, right, &look);
+            return Image { width: self.width, height: self.height, rgba };
+        }
         let half = srgb_to_linear(0.5);
         for (i, &m) in self.mask.iter().enumerate() {
             if m == 0 {
@@ -817,6 +849,85 @@ impl EyeBaker {
         }
         Image { width: self.width, height: self.height, rgba }
     }
+}
+
+impl EyeBaker {
+    /// Anime eyes: a large, slightly tall iris with a dark rim, a gradient
+    /// from a dark top to a lighter bottom, a big pupil and two white
+    /// highlights, on a flat white eyeball. Blended over the realistic eye by
+    /// `amount`.
+    fn paint_anime(&self, rgba: &mut [u8], left: [f32; 3], right: [f32; 3], look: &crate::style::ResolvedLook) {
+        let amount = look.anime_eyes.min(1.0);
+        let sclera = [0.96f32, 0.965, 0.985];
+        let (w, h) = (self.width as f32, self.height as f32);
+        for i in 0..(self.width * self.height) as usize {
+            let (x, y) = (i as u32 % self.width, i as u32 / self.width);
+            let uv = [(x as f32 + 0.5) / w, 1.0 - (y as f32 + 0.5) / h];
+            let Some(disc) = self.irises.iter().min_by(|a, b| {
+                let da = (uv[0] - a.center[0]).hypot(uv[1] - a.center[1]) / a.radius;
+                let db = (uv[0] - b.center[0]).hypot(uv[1] - b.center[1]) / b.radius;
+                da.total_cmp(&db)
+            }) else {
+                continue;
+            };
+            // Only the eyeballs; the clear cornea's own patch of the texture stays as it is.
+            if (uv[0] - disc.center[0]).hypot(uv[1] - disc.center[1]) > disc.radius * 2.6f32.max(1.6 * look.iris_size) {
+                continue;
+            }
+            let col = if disc.left { left } else { right };
+            let r = disc.radius * 1.45 * look.iris_size;
+            let (dx, dy) = ((uv[0] - disc.center[0]) / r, (uv[1] - disc.center[1]) / (r * 1.12));
+            let d = dx.hypot(dy);
+            let mut c = sclera;
+            if d < 1.0 {
+                // Top of the iris is darker (shadow of the lid), bottom lighter.
+                let grad = 0.5 + 0.5 * dy; // 0 at the bottom, 1 at the top
+                let mut iris = col.map(|v| v * (1.35 - 0.95 * grad));
+                // A lighter band low in the iris.
+                let band = smoothstep(0.35, 0.6, d) * (1.0 - smoothstep(0.75, 0.9, d)) * smoothstep(0.1, -0.4, dy);
+                iris = lerp3(iris, col.map(|v| (v * 1.9).min(1.0)), band * 0.6);
+                // Dark rim and pupil.
+                let rim = smoothstep(0.82, 0.9, d);
+                iris = lerp3(iris, col.map(|v| v * 0.18), rim);
+                let pupil = 1.0 - smoothstep(0.36, 0.42, d);
+                iris = lerp3(iris, col.map(|v| v * 0.08), pupil);
+                // Highlights (both eyes lit from the same side).
+                let hl = |cx: f32, cy: f32, rx: f32, ry: f32| 1.0 - smoothstep(0.85, 1.0, ((dx - cx) / rx).hypot((dy - cy) / ry));
+                let shine = hl(0.3, 0.38, 0.22, 0.18).max(0.85 * hl(-0.32, -0.42, 0.09, 0.08));
+                iris = lerp3(iris, [1.0; 3], (shine * look.eye_highlights).min(1.0));
+                let edge = 1.0 - smoothstep(0.97, 1.0, d);
+                c = lerp3(sclera, iris, edge);
+            }
+            for k in 0..3 {
+                let a = rgba[i * 4 + k] as f32 / 255.0;
+                let b = linear_to_srgb(c[k].clamp(0.0, 1.0));
+                rgba[i * 4 + k] = ((a * (1.0 - amount) + b * amount) * 255.0).round() as u8;
+            }
+        }
+    }
+}
+
+/// Stylised hair: the strand texture flattened toward its average grey by
+/// `1 - detail` (0 = one flat tone), with crisp cut-out edges below detail
+/// 0.5. `img` is the grey + alpha strand texture; the tint stays in the
+/// material colour as for realistic hair.
+pub fn stylize_hair(img: &Image, tint_mean: f32, detail: f32) -> Image {
+    let mut out = img.clone();
+    let flat = (1.0 - detail).clamp(0.0, 1.0);
+    if flat <= 0.0 {
+        return out;
+    }
+    let mean = srgb_to_linear(tint_mean.clamp(0.05, 1.0));
+    for px in out.rgba.chunks_exact_mut(4) {
+        for k in 0..3 {
+            let g = srgb_to_linear(px[k] as f32 / 255.0);
+            px[k] = (linear_to_srgb(g + (mean - g) * flat) * 255.0).round() as u8;
+        }
+        if detail < 0.5 {
+            px[3] = if px[3] >= 128 { 255 } else { 0 };
+        }
+    }
+    out
 }
 
 /// Linear-light multiplier for tinted parts (hair, eyebrows, eyelashes), so the

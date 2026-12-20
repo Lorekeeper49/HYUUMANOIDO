@@ -112,6 +112,9 @@ fn race_weights(spec: &CharacterSpec) -> [f32; 3] {
 /// Every morph target weight for a character, except asymmetry (which needs
 /// the pack's list of asymmetry targets; see [`MorphModel::weights`]).
 pub fn macro_and_shape_weights(spec: &CharacterSpec) -> Vec<(String, f32)> {
+    // The art style's shape offsets are added to the character's own values first.
+    let styled = crate::style::styled(spec);
+    let spec: &CharacterSpec = &styled;
     let g = &spec.global;
     let mut out = Vec::new();
 
@@ -335,8 +338,8 @@ impl MorphModel {
         measure::bust(&self.pack, positions, &reference.positions)
     }
 
-    /// The bust size value giving a body this measurement, searching
-    /// outward from the spec's current value. `None` if this body can't
+    /// The bust size value giving a body this measurement, anywhere in the
+    /// allowed range (past the slider too), nearest the spec's current value. `None` if this body can't
     /// get within half an inch of it (for example a cup on a male chest).
     pub fn bust_size_for(&self, spec: &ValidatedSpec, target: BustTarget) -> Option<f32> {
         let error = |v: f32| -> Option<f32> {
@@ -350,16 +353,30 @@ impl MorphModel {
                 BustTarget::BustCm(b) => m.bust_cm - b,
             })
         };
-        // Sample a wide stretch, then narrow down the crossing nearest the current value.
+        // Sample the whole allowed range (finely near the slider, coarser
+        // further out), then narrow down the crossing nearest the current value.
         let current = spec.spec().global.bust_size;
-        let samples: Vec<(f32, f32)> = (0..=28).filter_map(|i| {
-            let v = -1.0 + i as f32 * 0.25;
-            error(v).map(|e| (v, e))
-        }).collect();
+        let lim = crate::spec::VALUE_LIMIT;
+        let mut grid: Vec<f32> = (0..=28).map(|i| -1.0 + i as f32 * 0.25).collect();
+        let mut step = 0.5;
+        while grid[grid.len() - 1] < lim {
+            let v = (grid[grid.len() - 1] + step).min(lim);
+            grid.push(v);
+            step *= 1.5;
+        }
+        let mut step = 0.5;
+        while grid[0] > -lim {
+            let v = (grid[0] - step).max(-lim);
+            grid.insert(0, v);
+            step *= 1.5;
+        }
+        let samples: Vec<(f32, f32)> = grid.iter().filter_map(|&v| error(v).map(|e| (v, e))).collect();
         let mut best: Option<(f32, f32)> = None;
         for w in samples.windows(2) {
             let ((a, ea), (b, eb)) = (w[0], w[1]);
-            if ea == 0.0 || ea.signum() != eb.signum() {
+            // Only where a bigger value gives a bigger bust: far out the shape
+            // can fold over itself and measure anything.
+            if ea <= 0.0 && eb >= 0.0 {
                 let (mut lo, mut hi, mut elo) = (a, b, ea);
                 for _ in 0..14 {
                     let mid = 0.5 * (lo + hi);

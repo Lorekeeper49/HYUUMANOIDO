@@ -27,6 +27,8 @@ interface SliderProps {
   display?: string;
   /** Turns typed text into a value (null = not understood). Default: a number in the units shown. */
   parse?: (text: string) => number | null;
+  /** Shown after the label, for example a unit switch. */
+  labelExtra?: ReactNode;
 }
 
 /** The number in a displayed value ("35%", "+12", "8.0 cm", "-90°"). */
@@ -80,7 +82,7 @@ function ValueInput({
   );
 }
 
-export function Slider({ label, value, min, max, step = 0.01, onChange, ends, format, limits, display, parse }: SliderProps) {
+export function Slider({ label, value, min, max, step = 0.01, onChange, ends, format, limits, display, parse, labelExtra }: SliderProps) {
   const show = (v: number) => (format ? format(v) : v.toFixed(2));
   const [lo, hi] = limits ?? [-VALUE_LIMIT(), VALUE_LIMIT()];
 
@@ -105,7 +107,14 @@ export function Slider({ label, value, min, max, step = 0.01, onChange, ends, fo
   return (
     <div className="slider">
       <span className="slider-head">
-        <span>{label}</span>
+        {labelExtra ? (
+          <span className="height-label">
+            {label}
+            {labelExtra}
+          </span>
+        ) : (
+          <span>{label}</span>
+        )}
         <ValueInput label={label} shown={display ?? show(value)} commit={commit} beyond={value < min || value > max} />
       </span>
       <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />

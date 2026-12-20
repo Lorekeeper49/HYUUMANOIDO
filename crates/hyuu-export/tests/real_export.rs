@@ -89,7 +89,7 @@ fn writes_text_formats_with_shared_textures() {
         assert!(dir.join(f).is_file(), "{f} missing");
     }
     assert!(!dir.join("hero_LOD1_body_color.png").exists(), "LODs share textures");
-    assert!(report.notes.iter().any(|n| n.contains("VRM")));
+    assert!(report.files.contains(&dir.join("hero.vrm")), "{report:?}");
     let usda = std::fs::read_to_string(dir.join("hero.usda")).unwrap();
     assert!(usda.contains("def Skeleton") && usda.contains("def BlendShape \"jawOpen\"") && usda.contains("UsdPreviewSurface"));
 }
@@ -119,4 +119,102 @@ fn fbx_and_blend_through_blender() {
         assert!(got["meshes"].as_array().unwrap().iter().all(|m| ["Body", "Eyes", "Teeth", "Tongue", "Eyebrows", "Eyelashes", "Hair"].contains(&m.as_str().unwrap())), "{got}");
         assert!((got["height"].as_f64().unwrap() - 1.70).abs() < 0.01, "{got}");
     }
+}
+
+/// Reads the JSON chunk of a GLB.
+fn glb_json(bytes: &[u8]) -> serde_json::Value {
+    assert_eq!(&bytes[0..4], b"glTF");
+    let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+    serde_json::from_slice(&bytes[20..20 + len]).unwrap()
+}
+
+#[test]
+fn vrm_is_a_t_posed_humanoid_with_expressions_and_mtoon() {
+    let sp = spec(|s| {
+        s.style = hyuu_core::style::builtin(hyuu_core::style::ANIME_PRESET).unwrap();
+        s.output.rig = false; // VRM turns it on by itself
+        s.output.lod_count = 0;
+        s.output.author = "Tester".into();
+    });
+    let dir = out_dir("vrm");
+    let report = hyuu_export::export(model(), &sp, &dir, "anime", &[ExportFormat::Vrm], None).unwrap();
+    let path = dir.join("anime.vrm");
+    assert!(report.files.contains(&path), "{report:?}");
+    let doc = glb_json(&std::fs::read(&path).unwrap());
+    let vrm = &doc["extensions"]["VRMC_vrm"];
+    assert_eq!(vrm["specVersion"], "1.0");
+    assert_eq!(vrm["meta"]["authors"][0], "Tester");
+    let bones = vrm["humanoid"]["humanBones"].as_object().unwrap();
+    for b in ["hips", "spine", "chest", "neck", "head", "leftUpperArm", "rightHand", "leftUpperLeg", "rightFoot", "leftEye", "leftIndexProximal", "rightThumbDistal"] {
+        assert!(bones.contains_key(b), "{b} missing");
+    }
+    // Every node is unrotated, and the arms are straight out: shoulder, elbow
+    // and wrist at the same height, the wrists far apart.
+    let nodes = doc["nodes"].as_array().unwrap();
+    assert!(nodes.iter().all(|n| n.get("rotation").map_or(true, |q| (q[3].as_f64().unwrap() - 1.0).abs() < 1e-6)));
+    let parent: std::collections::HashMap<usize, usize> = nodes.iter().enumerate().flat_map(|(i, n)| n["children"].as_array().into_iter().flatten().map(move |c| (c.as_u64().unwrap() as usize, i))).collect();
+    let world = |mut i: usize| {
+        let mut p = [0.0f64; 3];
+        loop {
+            if let Some(t) = nodes[i]["translation"].as_array() {
+                for k in 0..3 {
+                    p[k] += t[k].as_f64().unwrap();
+                }
+            }
+            match parent.get(&i) {
+                Some(&q) => i = q,
+                None => return p,
+            }
+        }
+    };
+    let at = |name: &str| world(bones[name]["node"].as_u64().unwrap() as usize);
+    let (s, e, w) = (at("leftUpperArm"), at("leftLowerArm"), at("leftHand"));
+    assert!((s[1] - e[1]).abs() < 0.01 && (s[1] - w[1]).abs() < 0.01, "arm not level: {s:?} {e:?} {w:?}");
+    assert!(w[0] > e[0] && e[0] > s[0], "left arm points to +X");
+    assert!(at("rightHand")[0] < -0.6, "right hand out to -X");
+    let preset = vrm["expressions"]["preset"].as_object().unwrap();
+    for e in ["blink", "aa", "ih", "ou", "ee", "oh", "happy", "angry", "sad", "relaxed", "surprised"] {
+        assert!(preset.contains_key(e), "{e} missing");
+    }
+    assert!(doc["extensionsUsed"].as_array().unwrap().iter().any(|x| x == "VRMC_materials_mtoon"));
+    let skin = doc["materials"].as_array().unwrap().iter().find(|m| m["name"] == "Skin").unwrap();
+    assert!(skin["extensions"]["VRMC_materials_mtoon"]["outlineWidthFactor"].as_f64().unwrap() > 0.0);
+    // Keep a copy for checking in other tools.
+    let keep = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("anime_check.vrm");
+    std::fs::copy(&path, keep).unwrap();
+}
+
+#[test]
+fn realistic_vrm_has_no_mtoon() {
+    let sp = spec(|s| s.output.lod_count = 0);
+    let dir = out_dir("vrm_real");
+    hyuu_export::export(model(), &sp, &dir, "real", &[ExportFormat::Vrm], None).unwrap();
+    let doc = glb_json(&std::fs::read(dir.join("real.vrm")).unwrap());
+    assert_eq!(doc["extensionsUsed"], serde_json::json!(["VRMC_vrm"]));
+}
+
+/// Needs Blender: cargo test -p hyuu-export --test real_export -- --ignored --nocapture
+#[test]
+#[ignore]
+fn toon_style_blend_has_cel_shading_and_outline() {
+    let blender = hyuu_export::blender::find_blender().expect("Blender installed");
+    let sp = spec(|s| {
+        s.style = hyuu_core::style::builtin(hyuu_core::style::ANIME_PRESET).unwrap();
+        s.output.lod_count = 0;
+    });
+    let dir = out_dir("blender_toon");
+    let report = hyuu_export::export(model(), &sp, &dir, "toon", &[ExportFormat::Blend, ExportFormat::Fbx], Some(&blender)).unwrap();
+    println!("{report:#?}");
+    assert!(report.notes.iter().any(|n| n.contains("toon material in Unreal")), "{report:?}");
+    let check = hyuu_export::blender::run_bridge(&blender, &[], &[dir.join("toon.blend"), dir.join("toon.fbx")], &dir.join("work")).unwrap();
+    println!("{}", serde_json::to_string_pretty(&check).unwrap());
+    let blend = &check[0]["reimported"];
+    let toon: Vec<&str> = blend["toon_materials"].as_array().unwrap().iter().map(|m| m.as_str().unwrap()).collect();
+    assert!(toon.contains(&"Skin") && toon.iter().any(|m| m.starts_with("Hair")), "{blend}");
+    assert_eq!(blend["outline"], true, "{blend}");
+    assert!(blend["materials"].as_array().unwrap().iter().any(|m| m == "Outline"), "{blend}");
+    assert_eq!(blend["shape_keys"]["Body"].as_u64(), Some(52), "{blend}");
+    let fbx = &check[1]["reimported"];
+    assert_eq!(fbx["outline"], false, "{fbx}");
+    assert!((fbx["height"].as_f64().unwrap() - 1.70).abs() < 0.01, "{fbx}");
 }

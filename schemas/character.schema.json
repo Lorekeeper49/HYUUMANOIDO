@@ -11,10 +11,6 @@
         "null"
       ]
     },
-    "art_style": {
-      "$ref": "#/$defs/ArtStyle",
-      "default": "realistic"
-    },
     "format_version": {
       "type": "integer",
       "format": "uint32",
@@ -97,6 +93,7 @@
     "output": {
       "$ref": "#/$defs/OutputOptions",
       "default": {
+        "author": "",
         "face_blendshapes": true,
         "formats": [
           "glb"
@@ -204,6 +201,45 @@
       "default": 1,
       "minimum": 0
     },
+    "style": {
+      "description": "Art style: shape offsets and look, at a strength (see [`crate::style`]).",
+      "$ref": "#/$defs/StyleOptions",
+      "default": {
+        "look": {
+          "blush": 0.0,
+          "eye_highlights": 1.0,
+          "eyes": "realistic",
+          "hair_detail": 1.0,
+          "iris_size": 1.0,
+          "lip_tint": 0.0,
+          "outline_color": "#3A2622",
+          "outline_mm": 0.0,
+          "shading": "realistic",
+          "shadow_softness": 0.10000000149011612,
+          "shadow_tone": 0.7200000286102295,
+          "skin_detail": 1.0
+        },
+        "preset": null,
+        "shape": {
+          "frame": {
+            "glutes": 0.0,
+            "hip_width": 0.0,
+            "neck_length": 0.0,
+            "neck_thickness": 0.0,
+            "posture": 0.0,
+            "shoulder_width": 0.0
+          },
+          "proportions": {
+            "arm_length": 0.0,
+            "head_size": 0.0,
+            "leg_length": 0.0,
+            "torso_length": 0.0
+          },
+          "regions": {}
+        },
+        "strength": 1.0
+      }
+    },
     "surface": {
       "$ref": "#/$defs/SurfaceOptions",
       "default": {
@@ -230,13 +266,6 @@
   },
   "additionalProperties": false,
   "$defs": {
-    "ArtStyle": {
-      "type": "string",
-      "enum": [
-        "realistic",
-        "anime"
-      ]
-    },
     "Decal": {
       "description": "A picture on the skin: a scar, birthmark or tattoo. It is projected onto\nthe body around its centre, so it wraps over seams.",
       "type": "object",
@@ -299,6 +328,21 @@
           "description": "Needs Blender installed (headless bridge).",
           "type": "string",
           "const": "blend"
+        }
+      ]
+    },
+    "EyeLook": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "realistic"
+          ]
+        },
+        {
+          "description": "A large drawn iris: dark rim, gradient, big pupil, highlights.",
+          "type": "string",
+          "const": "anime"
         }
       ]
     },
@@ -552,6 +596,11 @@
     "OutputOptions": {
       "type": "object",
       "properties": {
+        "author": {
+          "description": "Author name written into formats that record one (VRM).",
+          "type": "string",
+          "default": ""
+        },
         "face_blendshapes": {
           "type": "boolean",
           "default": true
@@ -810,6 +859,20 @@
       "type": "string",
       "pattern": "^#?[0-9A-Fa-f]{6}$"
     },
+    "Shading": {
+      "oneOf": [
+        {
+          "description": "Physically based materials (skin subsurface, sheen, normal maps).",
+          "type": "string",
+          "const": "realistic"
+        },
+        {
+          "description": "Cel shading in light and shadow steps (MToon in VRM).",
+          "type": "string",
+          "const": "toon"
+        }
+      ]
+    },
     "SkinDetails": {
       "type": "object",
       "properties": {
@@ -890,6 +953,174 @@
           "type": "number",
           "format": "float",
           "default": 0.3499999940395355
+        }
+      },
+      "additionalProperties": false
+    },
+    "StyleLook": {
+      "type": "object",
+      "properties": {
+        "blush": {
+          "description": "Cheek blush, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "eye_highlights": {
+          "description": "Anime eyes: highlight strength, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "eyes": {
+          "$ref": "#/$defs/EyeLook",
+          "default": "realistic"
+        },
+        "hair_detail": {
+          "description": "Hair: 1 = full strand texture and soft edges, 0 = flat colour with\ncrisp cut-out edges.",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "iris_size": {
+          "description": "Anime eyes: iris size (1 = default).",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "lip_tint": {
+          "description": "Extra lip colour, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "outline_color": {
+          "$ref": "#/$defs/Rgb",
+          "default": "#3A2622"
+        },
+        "outline_mm": {
+          "description": "Ink outline width in millimetres (at 170 cm tall; scales with the\nbody). 0 = no outline.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "shading": {
+          "$ref": "#/$defs/Shading",
+          "default": "realistic"
+        },
+        "shadow_softness": {
+          "description": "Toon only: how soft the light/shadow edge is, 0..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.10000000149011612
+        },
+        "shadow_tone": {
+          "description": "Toon only: brightness of the shadow step, 0..1 (1 = no shadow).",
+          "type": "number",
+          "format": "float",
+          "default": 0.7200000286102295
+        },
+        "skin_detail": {
+          "description": "Skin detail: 1 = full pores, bumps and wrinkles, 0 = flat colour.",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "StyleOptions": {
+      "type": "object",
+      "properties": {
+        "look": {
+          "$ref": "#/$defs/StyleLook",
+          "default": {
+            "blush": 0.0,
+            "eye_highlights": 1.0,
+            "eyes": "realistic",
+            "hair_detail": 1.0,
+            "iris_size": 1.0,
+            "lip_tint": 0.0,
+            "outline_color": "#3A2622",
+            "outline_mm": 0.0,
+            "shading": "realistic",
+            "shadow_softness": 0.10000000149011612,
+            "shadow_tone": 0.7200000286102295,
+            "skin_detail": 1.0
+          }
+        },
+        "preset": {
+          "description": "Id of the style preset this style started from, if any.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "shape": {
+          "$ref": "#/$defs/StyleShape",
+          "default": {
+            "frame": {
+              "glutes": 0.0,
+              "hip_width": 0.0,
+              "neck_length": 0.0,
+              "neck_thickness": 0.0,
+              "posture": 0.0,
+              "shoulder_width": 0.0
+            },
+            "proportions": {
+              "arm_length": 0.0,
+              "head_size": 0.0,
+              "leg_length": 0.0,
+              "torso_length": 0.0
+            },
+            "regions": {}
+          }
+        },
+        "strength": {
+          "description": "How strongly the style applies, 0..1 (0 looks realistic). Typed values\nmay go past 1 for the shape; the look stops at 1.",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "StyleShape": {
+      "description": "Offsets added to the character's own values (same meaning and limits).",
+      "type": "object",
+      "properties": {
+        "frame": {
+          "$ref": "#/$defs/FrameOptions",
+          "default": {
+            "glutes": 0.0,
+            "hip_width": 0.0,
+            "neck_length": 0.0,
+            "neck_thickness": 0.0,
+            "posture": 0.0,
+            "shoulder_width": 0.0
+          }
+        },
+        "proportions": {
+          "$ref": "#/$defs/Proportions",
+          "default": {
+            "arm_length": 0.0,
+            "head_size": 0.0,
+            "leg_length": 0.0,
+            "torso_length": 0.0
+          }
+        },
+        "regions": {
+          "description": "Control offsets per catalog region (`eyes`, `nose`, `arm`...). Left and\nright regions (`arm`, `hand`, `leg`, `foot`) apply to both sides.\nPrivates are never part of a style.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "float"
+            }
+          },
+          "default": {}
         }
       },
       "additionalProperties": false

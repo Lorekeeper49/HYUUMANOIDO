@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildPlaceholderBody } from "./placeholderBody";
-import { formatHeight, loadBodyModel, type BodyModel, type HeightUnit, type PartInfo } from "./core";
+import { formatHeight, loadBodyModel, styleLook, type BodyModel, type HeightUnit, type PartInfo } from "./core";
 import type { Placing } from "./editor";
 import type { CharacterSpec } from "./types";
 
@@ -28,12 +28,65 @@ function skinColor(spec: CharacterSpec): THREE.Color {
 
 /** What the skin texture depends on: rebake only when one of these changes. */
 function skinKey(s: CharacterSpec): string {
-  return JSON.stringify([s.surface.skin, s.surface.details, s.surface.hair_color, s.hair.facial, s.hair.body, s.hair.scalp, s.global.age_years, s.global.sex, s.seed]);
+  return JSON.stringify([s.surface.skin, s.surface.details, s.surface.hair_color, s.hair.facial, s.hair.body, s.hair.scalp, s.global.age_years, s.global.sex, s.seed, s.style.look, s.style.strength]);
 }
 
 function eyeKey(s: CharacterSpec): string {
-  return JSON.stringify([s.surface.eye_color, s.surface.eye_color_right]);
+  return JSON.stringify([s.surface.eye_color, s.surface.eye_color_right, s.style.look, s.style.strength]);
 }
+
+/** Light and shadow steps for cel shading: the shadow tone below the edge, full light above it. */
+function toonGradient(tone: number, softness: number): THREE.DataTexture {
+  const n = 64;
+  const data = new Uint8Array(n * 4);
+  const edge = 0.45;
+  const half = Math.max(0.5 / n, softness * 0.25);
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n;
+    const t = Math.min(1, Math.max(0, (x - (edge - half)) / (2 * half)));
+    const k = t * t * (3 - 2 * t);
+    const v = Math.round(255 * (tone + (1 - tone) * k));
+    data.set([v, v, v, 255], i * 4);
+  }
+  const t = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat);
+  t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Back faces pushed out along the normals and drawn flat: an ink outline. */
+function outlineMaterial(): THREE.MeshBasicMaterial {
+  const mat = new THREE.MeshBasicMaterial({ color: "#3a2622", side: THREE.BackSide });
+  const width = { value: 0.0016 };
+  mat.userData.width = width;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.outlineWidth = width;
+    shader.vertexShader = "uniform float outlineWidth;\n" + shader.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = vec3(position) + normalize(normal) * outlineWidth;");
+  };
+  return mat;
+}
+
+interface HairUniforms {
+  hairDetail: { value: number };
+  hairMean: { value: number };
+}
+
+/** Hair detail: the strand texture flattened toward its mean (0 = one flat tone), like the core's `stylize_hair`. */
+function stylizeHair(mat: THREE.Material, u: HairUniforms) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.hairDetail = u.hairDetail;
+    shader.uniforms.hairMean = u.hairMean;
+    shader.fragmentShader = "uniform float hairDetail;\nuniform float hairMean;\n" + shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      "#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D(map, vMapUv);\n sampledDiffuseColor.rgb = mix(vec3(hairMean), sampledDiffuseColor.rgb, hairDetail);\n diffuseColor *= sampledDiffuseColor;\n#endif",
+    );
+  };
+  mat.customProgramCacheKey = () => "hyuu-hair";
+}
+
+const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 
 type ModelState = { kind: "loading" } | { kind: "ready"; model: BodyModel } | { kind: "missing"; reason: string };
 
@@ -42,6 +95,11 @@ interface PartMesh {
   /** Blended pass for soft hair edges (child of `mesh`). */
   edge?: THREE.Mesh;
   info: PartInfo;
+  /** Realistic material, and the toon one (made when first needed). */
+  real: THREE.MeshPhysicalMaterial;
+  toon?: THREE.Material;
+  /** Hair detail uniforms (hair parts only), shared by both materials. */
+  hair?: HairUniforms;
 }
 
 interface World {
@@ -50,6 +108,11 @@ interface World {
   controls: OrbitControls;
   renderer: THREE.WebGLRenderer;
   material: THREE.MeshPhysicalMaterial;
+  /** Toon skin: cel shading (plus an outline mesh for any style with one). */
+  toonSkin: THREE.MeshToonMaterial;
+  gradient: THREE.DataTexture;
+  gradientKey: string;
+  outline?: THREE.Mesh;
   placeholder?: THREE.Group;
   body?: THREE.Mesh;
   bodyGroupsKey?: string;
@@ -68,6 +131,36 @@ async function pngTexture(bytes: Uint8Array): Promise<THREE.Texture> {
   t.anisotropy = 4;
   t.needsUpdate = true;
   return t;
+}
+
+/** The toon version of a part's material, sharing its texture. */
+function toonPartMaterial(p: PartMesh, w: World): THREE.Material {
+  const real = p.real;
+  if (p.info.kind === "Eyes") {
+    // Toon eyes are drawn flat, not shaded.
+    return new THREE.MeshBasicMaterial({ map: w.eyes ?? null, transparent: real.transparent, alphaTest: real.alphaTest, depthWrite: real.depthWrite });
+  }
+  const mat = new THREE.MeshToonMaterial({ gradientMap: w.gradient, side: real.side, alphaTest: real.alphaTest, transparent: real.transparent, depthWrite: real.depthWrite });
+  mat.polygonOffset = real.polygonOffset;
+  mat.polygonOffsetFactor = real.polygonOffsetFactor;
+  mat.polygonOffsetUnits = real.polygonOffsetUnits;
+  mat.color.copy(real.color);
+  if (p.hair) {
+    mat.alphaTest = 0.5;
+    mat.transparent = false;
+    mat.depthWrite = true;
+    stylizeHair(mat, p.hair);
+  }
+  // The texture may still be loading; pick it up when it arrives.
+  const sync = () => {
+    if (real.map && mat.map !== real.map) {
+      mat.map = real.map;
+      mat.needsUpdate = true;
+    }
+  };
+  sync();
+  mat.onBeforeRender = sync;
+  return mat;
 }
 
 function partMaterial(info: PartInfo, w: World, model: BodyModel): THREE.MeshPhysicalMaterial {
@@ -172,9 +265,11 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
       sheenRoughness: 0.8,
       sheenColor: new THREE.Color("#ff9a80"),
     });
+    const gradient = toonGradient(0.72, 0.1);
+    const toonSkin = new THREE.MeshToonMaterial({ gradientMap: gradient });
     const ruler = new THREE.Group();
     scene.add(ruler);
-    world.current = { scene, camera, controls, renderer, material, ruler, parts: new Map(), textures: new Map() };
+    world.current = { scene, camera, controls, renderer, material, toonSkin, gradient, gradientKey: "", ruler, parts: new Map(), textures: new Map() };
 
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -235,6 +330,10 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
     const mesh = new THREE.Mesh(geo, w.material);
     w.body = mesh;
     w.scene.add(mesh);
+    const outline = new THREE.Mesh(geo, outlineMaterial());
+    outline.visible = false;
+    mesh.add(outline);
+    w.outline = outline;
 
     const skin = new THREE.DataTexture(new Uint8Array(m.skinSize * m.skinSize * 4), m.skinSize, m.skinSize, THREE.RGBAFormat);
     skin.colorSpace = THREE.SRGBColorSpace;
@@ -244,6 +343,8 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
     skin.anisotropy = w.renderer.capabilities.getMaxAnisotropy();
     w.skin = skin;
     w.material.map = skin;
+    w.toonSkin.map = skin;
+    w.toonSkin.needsUpdate = true;
     w.material.color.set("#ffffff");
     w.material.needsUpdate = true;
 
@@ -257,11 +358,14 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
     return () => {
       w.scene.remove(mesh);
       geo.dispose();
+      (outline.material as THREE.Material).dispose();
       w.body = undefined;
+      w.outline = undefined;
       for (const p of w.parts.values()) {
         w.scene.remove(p.mesh);
         p.mesh.geometry.dispose();
-        (p.mesh.material as THREE.Material).dispose();
+        p.real.dispose();
+        p.toon?.dispose();
       }
       w.parts.clear();
       skin.dispose();
@@ -291,6 +395,28 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         w.bodyGroupsKey = groupsKey;
       }
 
+      // Art style: realistic PBR or cel shading, an optional ink outline, hair detail.
+      const look = styleLook(spec);
+      const toon = look.toon;
+      const gk = `${look.shadow_tone}/${look.shadow_softness}`;
+      if (gk !== w.gradientKey) {
+        const old = w.gradient;
+        w.gradient = toonGradient(look.shadow_tone, look.shadow_softness);
+        w.gradientKey = gk;
+        for (const mat of [w.toonSkin, ...[...w.parts.values()].map((p) => p.toon)]) {
+          if (mat instanceof THREE.MeshToonMaterial) mat.gradientMap = w.gradient;
+        }
+        old.dispose();
+      }
+      w.body.material = toon ? w.toonSkin : w.material;
+      if (w.outline) {
+        const om = w.outline.material as THREE.MeshBasicMaterial;
+        w.outline.visible = look.outline_mm > 0;
+        om.userData.width.value = (look.outline_mm / 1000) * (spec.global.height_cm / 170);
+        om.color.setRGB(...look.outline_color, THREE.SRGBColorSpace);
+      }
+      const cut = look.hair_detail < 0.5;
+
       const pos = geo.getAttribute("position") as THREE.BufferAttribute;
       const nrm = geo.getAttribute("normal") as THREE.BufferAttribute;
       const t0 = performance.now();
@@ -302,7 +428,8 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         if (!selected.includes(i)) {
           w.scene.remove(p.mesh);
           p.mesh.geometry.dispose();
-          (p.mesh.material as THREE.Material).dispose();
+          p.real.dispose();
+          p.toon?.dispose();
           w.parts.delete(i);
         }
       }
@@ -317,7 +444,12 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
           g.setIndex(new THREE.BufferAttribute(m.partIndices(i), 1));
           const mat = partMaterial(info, w, m);
           const mesh = new THREE.Mesh(g, mat);
-          p = { mesh, info };
+          p = { mesh, info, real: mat };
+          if (info.material.tint === "Hair" && info.kind !== "Eyes") {
+            p.hair = { hairDetail: { value: 1 }, hairMean: { value: srgbToLinear(info.material.tint_mean) } };
+            stylizeHair(mat, p.hair);
+            mat.userData.clip = { alphaTest: mat.alphaTest, transparent: mat.transparent, depthWrite: mat.depthWrite, a2c: mat.alphaToCoverage };
+          }
           if (info.material.alpha === "Clip" && info.kind !== "Eyes") {
             // Soft strand tips: a second, blended pass over the cut-out edges.
             const soft = mat.clone();
@@ -335,6 +467,7 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
               soft.color.copy(mat.color);
             };
             soft.onBeforeRender = sync;
+            if (p.hair) stylizeHair(soft, p.hair);
             p.edge = new THREE.Mesh(g, soft);
             mesh.add(p.edge);
           }
@@ -343,6 +476,19 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         }
         p.mesh.renderOrder = 1 + order;
         if (p.edge) p.edge.renderOrder = 100 + order;
+        if (toon) p.toon ??= toonPartMaterial(p, w);
+        p.mesh.material = toon && p.toon ? p.toon : p.real;
+        if (p.edge) p.edge.visible = !toon && !cut;
+        if (p.hair) {
+          p.hair.hairDetail.value = look.hair_detail;
+          // Low detail: crisp cut-out edges on the realistic material too.
+          const clip = p.real.userData.clip;
+          if (clip && p.real.alphaToCoverage !== (cut ? false : clip.a2c)) {
+            p.real.alphaToCoverage = cut ? false : clip.a2c;
+            p.real.alphaTest = cut ? 0.5 : clip.alphaTest;
+            p.real.needsUpdate = true;
+          }
+        }
         const g = p.mesh.geometry;
         const pp = g.getAttribute("position") as THREE.BufferAttribute;
         const pn = g.getAttribute("normal") as THREE.BufferAttribute;
@@ -352,7 +498,8 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         g.computeBoundingSphere();
         if (p.info.material.tint === "Hair") {
           const [r, gg, b] = m.hairTint(spec, p.info.material.tint_mean, p.info.kind === "Eyelashes");
-          (p.mesh.material as THREE.MeshPhysicalMaterial).color.setRGB(r, gg, b, THREE.LinearSRGBColorSpace);
+          p.real.color.setRGB(r, gg, b, THREE.LinearSRGBColorSpace);
+          if (p.toon instanceof THREE.MeshToonMaterial) p.toon.color.copy(p.real.color);
         }
       });
       setBuildMs(performance.now() - t0);
@@ -458,7 +605,7 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
             Base mesh: MakeHuman hm08 (CC0) · shape {buildMs === null ? "…" : `${buildMs.toFixed(1)} ms`} · skin{" "}
             {skinMs === null ? "…" : `${skinMs.toFixed(0)} ms`}
             {missing.length > 0 && ` · not in this asset pack: ${missing.join(", ")}`}
-            {(spec.generator === "procedural" || spec.art_style === "anime") && " · procedural and anime arrive in later phases"}
+            {spec.generator === "procedural" && " · procedural arrives in a later phase"}
           </>
         )}
       </div>

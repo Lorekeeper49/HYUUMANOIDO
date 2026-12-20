@@ -105,6 +105,11 @@
           "description": "Applies to the left arm, right arm or both.",
           "type": "string",
           "const": "arm"
+        },
+        {
+          "description": "An art style: `values` is a `style` section (shape offsets and look).",
+          "type": "string",
+          "const": "style"
         }
       ]
     }

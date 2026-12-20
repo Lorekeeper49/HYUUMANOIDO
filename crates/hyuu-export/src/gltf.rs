@@ -69,12 +69,26 @@ fn bounds(points: impl Iterator<Item = [f32; 3]>) -> ([f32; 3], [f32; 3]) {
 }
 
 /// Where images go: inside the binary buffer (GLB) or as files next to the `.gltf`.
-enum Images<'a> {
+pub(crate) enum Images<'a> {
     Embedded,
     Files(&'a str),
 }
 
+/// Node indices of what [`document_with_layout`] wrote.
+pub(crate) struct Layout {
+    /// Node of each skeleton bone (empty without a rig).
+    pub bone_nodes: Vec<usize>,
+    /// Node of each scene mesh.
+    pub mesh_nodes: Vec<usize>,
+}
+
 fn document(scene: &Scene, images: Images) -> (Value, Vec<u8>) {
+    let (doc, bin, _) = document_with_layout(scene, images);
+    (doc, bin)
+}
+
+pub(crate) fn document_with_layout(scene: &Scene, images: Images) -> (Value, Vec<u8>, Layout) {
+    let mut layout = Layout { bone_nodes: Vec::new(), mesh_nodes: Vec::new() };
     let mut b = Builder { bin: Vec::new(), views: Vec::new(), accessors: Vec::new() };
     let mut nodes: Vec<Value> = Vec::new();
     let mut root_children: Vec<usize> = Vec::new();
@@ -89,6 +103,7 @@ fn document(scene: &Scene, images: Images) -> (Value, Vec<u8>) {
         root_children.push(armature);
         for (i, bone) in sk.bones.iter().enumerate() {
             let (t, q) = sk.local(i);
+            layout.bone_nodes.push(nodes.len());
             nodes.push(json!({ "name": bone.name, "translation": t, "rotation": q }));
         }
         for (i, bone) in sk.bones.iter().enumerate() {
@@ -212,6 +227,7 @@ fn document(scene: &Scene, images: Images) -> (Value, Vec<u8>) {
         }
         nodes.push(node);
         root_children.push(nodes.len() - 1);
+        layout.mesh_nodes.push(nodes.len() - 1);
     }
 
     // Armature and meshes are root nodes (skinned meshes must not have parents);
@@ -235,13 +251,18 @@ fn document(scene: &Scene, images: Images) -> (Value, Vec<u8>) {
     if !skins.is_empty() {
         doc["skins"] = json!(skins);
     }
-    (doc, b.bin)
+    (doc, b.bin, layout)
 }
 
 /// The whole scene as one `.glb` file.
 pub fn to_glb(scene: &Scene) -> Vec<u8> {
-    let (doc, mut bin) = document(scene, Images::Embedded);
-    let mut json_bytes = serde_json::to_vec(&doc).expect("glTF JSON");
+    let (doc, bin) = document(scene, Images::Embedded);
+    glb_bytes(&doc, bin)
+}
+
+/// Packs a glTF document and its binary buffer into GLB bytes.
+pub(crate) fn glb_bytes(doc: &Value, mut bin: Vec<u8>) -> Vec<u8> {
+    let mut json_bytes = serde_json::to_vec(doc).expect("glTF JSON");
     while json_bytes.len() % 4 != 0 {
         json_bytes.push(b' ');
     }

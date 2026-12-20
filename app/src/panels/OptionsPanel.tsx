@@ -13,15 +13,21 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 const signed = (v: number) => (v > 0 ? "+" : "") + Math.round(v * 100);
 const title = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
+type BustUnit = "cup" | "pct";
+
 /**
  * Bust size, read out as a tape measure would give it: the cup (US sizing,
- * from bust minus underbust) and the bust circumference. Type a cup ("DD",
- * "34G") or a circumference ("96 cm", "38 in") and the size is found for it.
+ * from bust minus underbust) and the bust circumference, or the bust as a
+ * percentage of height. Type a cup ("DD", "34G"), a circumference ("96 cm",
+ * "38 in") or a percentage of height ("55%") and the size is found for it,
+ * with no cap: the slider only covers the usual range.
  */
 function BustSlider({ heightUnit }: { heightUnit: HeightUnit }) {
   const { spec, update } = useEditor();
   const [model, setModel] = useState<BodyModel | null>(null);
   const [measure, setMeasure] = useState<{ bust: number; underbust: number } | null>(null);
+  const [unit, setUnit] = useState<BustUnit>(() => (localStorage.getItem("bustUnit") as BustUnit) || "cup");
+  useEffect(() => localStorage.setItem("bustUnit", unit), [unit]);
   useEffect(() => {
     loadBodyModel().then(setModel, () => setModel(null));
   }, []);
@@ -31,18 +37,24 @@ function BustSlider({ heightUnit }: { heightUnit: HeightUnit }) {
     return () => clearTimeout(t);
   }, [model, spec]);
 
+  const height = spec.global.height_cm;
   const inches = heightUnit === "ft_in";
   const girth = (cm: number) => (inches ? `${(cm / 2.54).toFixed(1)} in` : `${Math.round(cm)} cm`);
-  const display = measure ? `${cupForDifference(measure.bust - measure.underbust)} · ${girth(measure.bust)}` : `${Math.round(spec.global.bust_size * 100)}%`;
+  const display = !measure
+    ? `${Math.round(spec.global.bust_size * 100)}%`
+    : unit === "pct"
+      ? `${((measure.bust / height) * 100).toFixed(1)}%`
+      : `${cupForDifference(measure.bust - measure.underbust)} · ${girth(measure.bust)}`;
 
   const parse = (text: string): number | null => {
     if (!model) return null;
     const t = text.trim().toLowerCase().replace(",", ".");
-    const num = t.match(/^(\d*\.?\d+)\s*(cm|in|"|inch|inches)?$/);
+    const num = t.match(/^(\d*\.?\d+)\s*(%|cm|in|"|inch|inches)?$/);
     if (num) {
       const n = Number(num[1]);
-      const unitIn = num[2] ? num[2] !== "cm" : inches;
-      return model.bustSizeFor(spec, "bust", unitIn ? n * 2.54 : n);
+      const u = num[2] ?? (unit === "pct" ? "%" : inches ? "in" : "cm");
+      const cm = u === "%" ? (n / 100) * height : u === "cm" ? n : n * 2.54;
+      return model.bustSizeFor(spec, "bust", cm);
     }
     const diff = differenceForCup(t.replace(/\s*cup$/, ""));
     return diff === null ? null : model.bustSizeFor(spec, "cup", diff);
@@ -51,6 +63,16 @@ function BustSlider({ heightUnit }: { heightUnit: HeightUnit }) {
   return (
     <Slider
       label="Bust"
+      labelExtra={
+        <span className="unit-toggle" role="group" aria-label="Bust readout">
+          <button className={unit === "cup" ? "on" : ""} title="Cup size and bust measurement" onClick={() => setUnit("cup")}>
+            cup
+          </button>
+          <button className={unit === "pct" ? "on" : ""} title="Bust measurement as a percentage of height" onClick={() => setUnit("pct")}>
+            % height
+          </button>
+        </span>
+      }
       value={spec.global.bust_size}
       min={0}
       max={1.5}

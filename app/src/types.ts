@@ -47,7 +47,7 @@ export type PresetCategory =
   | "head" | "eyes" | "ears" | "nose" | "mouth" | "jaw" | "cheeks" | "torso" | "chest" | "abdomen"
   | "arm" | "hand" | "leg" | "foot"
   | "skin" | "skin_details" | "scalp_hair" | "facial_hair" | "eyebrows" | "eyelashes" | "body_hair"
-  | "privates" | "output";
+  | "privates" | "style" | "output";
 
 export interface Preset {
   id: string;
@@ -78,12 +78,43 @@ export interface PackInfo {
   warnings: string[];
 }
 
+export type Proportions = { head_size: number; torso_length: number; arm_length: number; leg_length: number };
+export type FrameValues = { neck_length: number; neck_thickness: number; shoulder_width: number; hip_width: number; glutes: number; posture: number };
+
+/** An art style: shape offsets on top of the character's values, plus a look. */
+export interface StyleOptions {
+  preset: string | null;
+  strength: number;
+  shape: {
+    proportions: Proportions;
+    frame: FrameValues;
+    /** Catalog region key (`eyes`, `arm`...) -> control key -> offset. */
+    regions: Record<string, Record<string, number>>;
+  };
+  look: StyleLookOptions;
+}
+
+export interface StyleLookOptions {
+  shading: "realistic" | "toon";
+  shadow_tone: number;
+  shadow_softness: number;
+  outline_mm: number;
+  outline_color: string;
+  skin_detail: number;
+  blush: number;
+  lip_tint: number;
+  eyes: "realistic" | "anime";
+  iris_size: number;
+  eye_highlights: number;
+  hair_detail: number;
+}
+
 export interface CharacterSpec {
   $schema?: string;
   format_version: number;
   name: string;
   generator: "morph" | "procedural";
-  art_style: "realistic" | "anime";
+  style: StyleOptions;
   seed: number;
   global: {
     sex: number;
@@ -134,5 +165,7 @@ export interface CharacterSpec {
     lod_count: number;
     texture_resolution: "1k" | "2k" | "4k";
     formats: Array<"glb" | "gltf" | "obj" | "usd" | "vrm" | "fbx" | "blend">;
+    /** Written into formats that record an author (VRM). */
+    author: string;
   };
 }

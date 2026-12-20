@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:style_realistic",
+  "name": "Realistic",
+  "category": "style",
+  "author": "HYUUMANOIDO",
+  "description": "True-to-life shapes, physically based skin, eyes and hair.",
+  "tags": ["realistic"],
+  "values": {}
+}

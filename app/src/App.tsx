@@ -18,6 +18,7 @@ import {
 import { Modal } from "./Modal";
 import { OptionsPanel } from "./panels/OptionsPanel";
 import { PresetsTab } from "./panels/PresetsTab";
+import { StylePanel, StyleSwitch } from "./panels/StylePanel";
 import { RegionSection } from "./panels/RegionSection";
 import { SurfacePanel } from "./panels/SurfacePanel";
 import { Viewport } from "./Viewport";
@@ -29,7 +30,7 @@ interface BlenderStatus {
   version: string | null;
 }
 
-type Tab = "body" | "face" | "limbs" | "surface" | "presets";
+type Tab = "body" | "face" | "limbs" | "surface" | "style" | "presets";
 const FACE = ["head", "eyes", "ears", "nose", "mouth", "jaw", "cheeks"];
 const LIMBS = ["torso", "chest", "abdomen", "arm", "hand", "leg", "foot"];
 
@@ -159,13 +160,7 @@ export function App() {
               Export…
             </button>
           </div>
-          <div className="segmented" role="group" aria-label="Art style">
-            {(["realistic", "anime"] as const).map((s) => (
-              <button key={s} className={spec.art_style === s ? "on" : ""} onClick={() => update((d) => void (d.art_style = s))}>
-                {s === "realistic" ? "Realistic" : "Anime"}
-              </button>
-            ))}
-          </div>
+          <StyleSwitch />
           <div className="segmented" role="group" aria-label="Generator">
             {(["morph", "procedural"] as const).map((s) => (
               <button key={s} className={spec.generator === s ? "on" : ""} onClick={() => update((d) => void (d.generator = s))}>
@@ -187,6 +182,7 @@ export function App() {
                 ["face", "Face"],
                 ["limbs", "Torso & limbs"],
                 ["surface", "Skin & hair"],
+                ["style", "Style"],
                 ["presets", "Presets"],
               ] as const
             ).map(([id, label]) => (
@@ -208,6 +204,7 @@ export function App() {
               </div>
             )}
             {tab === "surface" && <SurfacePanel />}
+            {tab === "style" && <StylePanel />}
             {tab === "presets" && (
               <PresetsTab
                 listing={listing}

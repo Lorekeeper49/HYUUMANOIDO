@@ -4,6 +4,8 @@ A desktop program for building humanoid 3D models from presets and fully custom 
 
 See [docs/PLAN.md](docs/PLAN.md) for the full design and build phases.
 
+Art styles aren't a fixed list: a style is a shareable preset (category `style`) holding shape offsets and a look (shading, outline, skin, eyes, hair). Realistic and Anime ship built in; make your own in the Style tab and save or share it like any preset.
+
 ## Layout
 
 | Path | What |

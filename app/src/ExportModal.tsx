@@ -13,6 +13,7 @@ const FORMATS: { id: Format; label: string; note: string; blender?: boolean }[] 
   { id: "fbx", label: "FBX", note: "Set up for Unreal Engine (centimetres, mannequin bone names).", blender: true },
   { id: "blend", label: "Blender (.blend)", note: "Ready to open, textures packed, skin subsurface on.", blender: true },
   { id: "usd", label: "USD (.usda)", note: "UsdSkel rig and blendshapes, UsdPreviewSurface materials." },
+  { id: "vrm", label: "VRM 1.0", note: "VTuber and VR avatars: T-pose humanoid, expressions, toon (MToon) materials for toon styles." },
   { id: "obj", label: "OBJ", note: "Static mesh and textures only (no rig)." },
 ];
 
@@ -103,7 +104,6 @@ export function ExportModal({ spec, update, blender, onClose, onDone }: Props) {
             </label>
           );
         })}
-        <p className="hint">VRM arrives with the anime style.</p>
       </fieldset>
 
       <div className="export-grid">
@@ -125,6 +125,12 @@ export function ExportModal({ spec, update, blender, onClose, onDone }: Props) {
             ))}
           </select>
         </label>
+        {out.formats.includes("vrm") && (
+          <label className="field">
+            <span>Author (VRM)</span>
+            <input value={out.author} maxLength={200} placeholder="Your name" onChange={(e) => update((d) => void (d.output.author = e.target.value))} />
+          </label>
+        )}
         <label className="field">
           <span>Texture size</span>
           <select value={out.texture_resolution} onChange={(e) => update((d) => void (d.output.texture_resolution = e.target.value as typeof out.texture_resolution))}>

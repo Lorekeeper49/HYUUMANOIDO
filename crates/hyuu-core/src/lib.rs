@@ -22,6 +22,7 @@ pub mod parts;
 pub mod rig;
 pub mod preset;
 pub mod spec;
+pub mod style;
 pub mod surface;
 pub mod units;
 

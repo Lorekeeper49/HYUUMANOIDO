@@ -16,6 +16,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::color::Rgb;
+pub use crate::style::StyleOptions;
 use crate::constraints::{self, Adjustment, ValidatedSpec};
 use crate::units::{MAX_HEIGHT_CM, MIN_HEIGHT_CM};
 
@@ -42,7 +43,13 @@ pub struct CharacterSpec {
     pub format_version: u32,
     pub name: String,
     pub generator: Generator,
-    pub art_style: ArtStyle,
+    /// Art style: shape offsets and look, at a strength (see [`crate::style`]).
+    pub style: StyleOptions,
+    /// Files from before styles were data said `"art_style": "anime"`; read
+    /// and turned into the built-in style, never written.
+    #[serde(rename = "art_style", skip_serializing)]
+    #[schemars(skip)]
+    pub legacy_art_style: Option<ArtStyle>,
     /// Seed for every random choice (randomize, procedural noise, skin detail scatter).
     pub seed: u32,
     pub global: GlobalOptions,
@@ -61,7 +68,8 @@ impl Default for CharacterSpec {
             format_version: FORMAT_VERSION,
             name: "Untitled".into(),
             generator: Generator::default(),
-            art_style: ArtStyle::default(),
+            style: StyleOptions::default(),
+            legacy_art_style: None,
             seed: 1,
             global: GlobalOptions::default(),
             frame: FrameOptions::default(),
@@ -85,6 +93,7 @@ pub enum Generator {
     Procedural,
 }
 
+/// The old fixed art styles (only read from old files; see [`StyleOptions`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ArtStyle {
@@ -397,6 +406,8 @@ pub struct OutputOptions {
     pub lod_count: u8,
     pub texture_resolution: TextureResolution,
     pub formats: Vec<ExportFormat>,
+    /// Author name written into formats that record one (VRM).
+    pub author: String,
 }
 
 impl Default for OutputOptions {
@@ -407,6 +418,7 @@ impl Default for OutputOptions {
             lod_count: 3,
             texture_resolution: TextureResolution::K2,
             formats: vec![ExportFormat::Glb],
+            author: String::new(),
         }
     }
 }
@@ -465,7 +477,12 @@ impl CharacterSpec {
 
     /// Rejects out-of-range or malformed values, then applies the hard
     /// constraints. This is the only way to obtain a [`ValidatedSpec`].
-    pub fn validate(self) -> Result<(ValidatedSpec, Vec<Adjustment>), SpecError> {
+    pub fn validate(mut self) -> Result<(ValidatedSpec, Vec<Adjustment>), SpecError> {
+        if let Some(old) = self.legacy_art_style.take() {
+            if old == ArtStyle::Anime && self.style == StyleOptions::default() {
+                self.style = crate::style::builtin(crate::style::ANIME_PRESET).unwrap_or_default();
+            }
+        }
         if self.format_version > FORMAT_VERSION {
             return Err(SpecError::TooNew { found: self.format_version, supported: FORMAT_VERSION });
         }
@@ -481,6 +498,7 @@ impl CharacterSpec {
         if self.format_version == 0 {
             p.push("format_version must be 1 or higher".into());
         }
+        crate::style::check(&self.style, p, slider, range);
         let g = &self.global;
         slider(p, "global.sex", g.sex);
         range(p, "global.age_years", g.age_years as f64, MIN_AGE_YEARS as f64, MAX_AGE_YEARS as f64);
@@ -580,6 +598,9 @@ impl CharacterSpec {
         if self.output.lod_count > 4 {
             p.push(format!("output.lod_count must be 0..4 (got {})", self.output.lod_count));
         }
+        if self.output.author.chars().count() > 200 {
+            p.push("output.author is longer than 200 characters".into());
+        }
         if self.name.chars().count() > 200 {
             p.push("name is longer than 200 characters".into());
         }
@@ -587,6 +608,31 @@ impl CharacterSpec {
 }
 
 impl Regions {
+    /// A part by its spec name (`nose`, `arm_l`...).
+    pub fn part_mut(&mut self, name: &str) -> Option<&mut PartSettings> {
+        Some(match name {
+            "head" => &mut self.head,
+            "eyes" => &mut self.eyes,
+            "ears" => &mut self.ears,
+            "nose" => &mut self.nose,
+            "mouth" => &mut self.mouth,
+            "jaw" => &mut self.jaw,
+            "cheeks" => &mut self.cheeks,
+            "torso" => &mut self.torso,
+            "chest" => &mut self.chest,
+            "abdomen" => &mut self.abdomen,
+            "arm_l" => &mut self.arm_l,
+            "arm_r" => &mut self.arm_r,
+            "hand_l" => &mut self.hand_l,
+            "hand_r" => &mut self.hand_r,
+            "leg_l" => &mut self.leg_l,
+            "leg_r" => &mut self.leg_r,
+            "foot_l" => &mut self.foot_l,
+            "foot_r" => &mut self.foot_r,
+            _ => return None,
+        })
+    }
+
     /// Every part with its name, in a fixed order.
     pub fn parts(&self) -> [(&'static str, &PartSettings); 18] {
         [

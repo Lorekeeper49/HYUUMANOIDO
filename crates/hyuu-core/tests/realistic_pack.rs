@@ -76,6 +76,20 @@ fn every_catalog_target_exists() {
 }
 
 #[test]
+fn anime_keeps_the_exact_height_and_changes_the_face() {
+    let real = spec(|s| s.global.height_cm = 158.0);
+    let anime = spec(|s| {
+        s.global.height_cm = 158.0;
+        s.style = hyuu_core::style::builtin(hyuu_core::style::ANIME_PRESET).unwrap();
+    });
+    let (a, b) = (model().evaluate(&real), model().evaluate(&anime));
+    let h = measure_height_m(&b.positions, Some(model().body_mask())).unwrap();
+    assert!((h - 1.58).abs() < 0.001, "{h}");
+    let moved = a.positions.iter().zip(&b.positions).filter(|(p, q)| (0..3).any(|k| (p[k] - q[k]).abs() > 0.002)).count();
+    assert!(moved > 1000, "{moved}");
+}
+
+#[test]
 fn region_controls_move_only_their_area() {
     let m = model();
     let base = m.evaluate(&spec(|_| {})).positions;
@@ -445,7 +459,11 @@ fn bust_is_measured_like_a_tape_measure() {
     }
     let v = m.bust_size_for(&base, BustTarget::BustCm(100.0)).unwrap();
     assert!((measure(v).bust_cm - 100.0).abs() < 0.5);
+    // No cap: far past the slider is found too.
+    let v = m.bust_size_for(&base, BustTarget::BustCm(250.0)).unwrap();
+    assert!(v > 2.0 && (measure(v).bust_cm - 250.0).abs() < 1.0, "{v}");
     // A male chest has no cup to speak of.
     let male = spec(|s| s.global.sex = 1.0);
-    assert!(m.bust_size_for(&male, BustTarget::DifferenceCm(difference_for_cup("G").unwrap())).is_none());
+    let g = m.bust_size_for(&male, BustTarget::DifferenceCm(difference_for_cup("G").unwrap()));
+    assert!(g.is_none(), "male G -> {g:?}");
 }

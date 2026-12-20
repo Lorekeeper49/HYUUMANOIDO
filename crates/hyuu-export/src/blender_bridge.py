@@ -1,11 +1,13 @@
 # HYUUMANOIDO Blender bridge. Run by the app as:
 #   blender --background --factory-startup --python blender_bridge.py -- job.json
-# job.json: {"jobs": [{"glb": ..., "out": ..., "format": "fbx" | "blend", "normal_dx": ... | null}]}
+# job.json: {"jobs": [{"glb": ..., "out": ..., "format": "fbx" | "blend", "normal_dx": ... | null,
+#                      "toon": {"shadow_tone", "shadow_softness", "outline_m", "outline_color"} | null}]}
 # For each job: import the GLB, tidy it, then write FBX (set up for Unreal
 # Engine) or a .blend with textures packed. Prints one line
 # "HYUU_RESULT <json>" with what each output holds.
 
 import json
+import math
 import sys
 
 import bpy
@@ -63,6 +65,139 @@ def use_directx_normal(path):
                 link.from_node.image = img
 
 
+def socket(sockets, identifier):
+    return next(s for s in sockets if s.identifier == identifier)
+
+
+def toon_material(mat, toon):
+    """Cel shading: light from a Diffuse BSDF, stepped through a colour ramp
+    (shadow tone below the edge, full light above), times the base colour,
+    shown as emission so nothing else shades it. Eyes stay flat. EEVEE only
+    (Shader to RGB), like most Blender toon setups."""
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+    if bsdf is None or out is None:
+        return False
+    links = nt.links
+    base_in = bsdf.inputs["Base Color"]
+    base = base_in.links[0].from_socket if base_in.links else None
+    alpha_in = bsdf.inputs["Alpha"]
+    alpha = alpha_in.links[0].from_socket if alpha_in.links else None
+
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.location = (bsdf.location.x + 300, bsdf.location.y - 300)
+    if mat.name.startswith("Eyes"):
+        color_out = base
+    else:
+        diffuse = nt.nodes.new("ShaderNodeBsdfDiffuse")
+        diffuse.location = (bsdf.location.x - 600, bsdf.location.y - 500)
+        to_rgb = nt.nodes.new("ShaderNodeShaderToRGB")
+        to_rgb.location = (bsdf.location.x - 400, bsdf.location.y - 500)
+        links.new(diffuse.outputs["BSDF"], to_rgb.inputs["Shader"])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.location = (bsdf.location.x - 200, bsdf.location.y - 500)
+        soft = toon["shadow_softness"]
+        ramp.color_ramp.interpolation = "EASE" if soft > 0.01 else "CONSTANT"
+        edge, half = 0.22, max(0.005, soft * 0.15)
+        t = toon["shadow_tone"]
+        lo, hi = ramp.color_ramp.elements[0], ramp.color_ramp.elements[1]
+        lo.position, lo.color = max(0.0, edge - half), (t, t * 0.9, t * 0.94, 1.0)
+        hi.position, hi.color = min(1.0, edge + half), (1.0, 1.0, 1.0, 1.0)
+        links.new(to_rgb.outputs["Color"], ramp.inputs["Fac"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.location = (bsdf.location.x + 100, bsdf.location.y - 300)
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        socket(mix.inputs, "Factor_Float").default_value = 1.0
+        a = socket(mix.inputs, "A_Color")
+        if base is not None:
+            links.new(base, a)
+        else:
+            a.default_value = base_in.default_value
+        links.new(ramp.outputs["Color"], socket(mix.inputs, "B_Color"))
+        color_out = socket(mix.outputs, "Result_Color")
+    if color_out is not None:
+        links.new(color_out, emit.inputs["Color"])
+    else:
+        emit.inputs["Color"].default_value = base_in.default_value
+    surface = emit.outputs["Emission"]
+    if alpha is not None:
+        transparent = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mixs = nt.nodes.new("ShaderNodeMixShader")
+        links.new(alpha, mixs.inputs["Fac"])
+        links.new(transparent.outputs["BSDF"], mixs.inputs[1])
+        links.new(surface, mixs.inputs[2])
+        surface = mixs.outputs["Shader"]
+    links.new(surface, out.inputs["Surface"])
+    return True
+
+
+def toon_outline(toon):
+    """Ink outline: an inverted hull (Solidify, flipped normals, outline
+    material with backface culling) on the body, after the armature so it
+    follows every pose."""
+    width = toon["outline_m"]
+    if width <= 0:
+        return
+    mat = bpy.data.materials.new("Outline")
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = (*toon["outline_color"], 1.0)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.name != "Body":
+            continue
+        o.data.materials.append(mat)
+        mod = o.modifiers.new("Outline", "SOLIDIFY")
+        mod.thickness = width
+        mod.offset = 1.0
+        mod.use_flip_normals = True
+        mod.use_rim = False
+        mod.material_offset = len(o.data.materials) - 1
+
+
+def toon_scene():
+    """EEVEE (Shader to RGB needs it), flat colour management and a key light."""
+    scene = bpy.context.scene
+    for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+        try:
+            scene.render.engine = engine
+            break
+        except TypeError:
+            continue
+    scene.view_settings.view_transform = "Standard"
+    light = bpy.data.lights.new("Key", "SUN")
+    light.energy = 3.0
+    # Cel shading from the light's angle only: cast shadows add speckle on the steps.
+    light.use_shadow = False
+    sun = bpy.data.objects.new("Key", light)
+    sun.rotation_euler = (math.radians(50), 0.0, math.radians(20))
+    scene.collection.objects.link(sun)
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("World")
+    scene.world.color = (0.05, 0.05, 0.05)
+
+
+def flat_materials():
+    """FBX keeps only basic material values: no shine, fully rough."""
+    for mat in bpy.data.materials:
+        bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat.use_nodes else None
+        if bsdf is None:
+            continue
+        bsdf.inputs["Roughness"].default_value = 1.0
+        for key in ("Specular IOR Level", "Specular"):
+            if key in bsdf.inputs:
+                bsdf.inputs[key].default_value = 0.0
+        for key in ("Subsurface Weight", "Subsurface"):
+            if key in bsdf.inputs:
+                bsdf.inputs[key].default_value = 0.0
+
+
 def to_centimetres(arm):
     """Unreal works in centimetres: scene unit 0.01, objects scaled up and applied."""
     scene = bpy.context.scene
@@ -78,6 +213,7 @@ def to_centimetres(arm):
 
 def stats():
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    toon = sorted(m.name for m in bpy.data.materials if m.use_nodes and any(n.bl_idname == "ShaderNodeShaderToRGB" for n in m.node_tree.nodes))
     arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     shape_keys = {o.name: (len(o.data.shape_keys.key_blocks) - 1 if o.data.shape_keys else 0) for o in meshes}
     return {
@@ -86,6 +222,8 @@ def stats():
         "shape_keys": shape_keys,
         "materials": sorted(m.name for m in bpy.data.materials if m.users > 0),
         "images": len([i for i in bpy.data.images if i.users > 0]),
+        "toon_materials": toon,
+        "outline": any(md.type == "SOLIDIFY" for o in meshes for md in o.modifiers),
         "height": max((max((o.matrix_world @ v.co).z for v in o.data.vertices) for o in meshes if o.name == "Body"), default=0.0),
     }
 
@@ -101,9 +239,13 @@ def run(job):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import_glb(job["glb"])
     arm = tidy()
-    add_subsurface()
+    toon = job.get("toon")
+    if not toon:
+        add_subsurface()
     if job["format"] == "fbx":
         use_directx_normal(job.get("normal_dx"))
+        if toon:
+            flat_materials()
         to_centimetres(arm)
         bpy.ops.export_scene.fbx(
             filepath=job["out"],
@@ -120,6 +262,11 @@ def run(job):
             embed_textures=True,
         )
     else:
+        if toon:
+            for mat in [m for m in bpy.data.materials if m.users > 0 and m.use_nodes]:
+                toon_material(mat, toon)
+            toon_outline(toon)
+            toon_scene()
         bpy.ops.file.pack_all()
         bpy.ops.wm.save_as_mainfile(filepath=job["out"], compress=True)
     return stats()

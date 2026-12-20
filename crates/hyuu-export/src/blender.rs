@@ -71,6 +71,33 @@ pub struct BridgeJob {
     pub format: &'static str,
     /// DirectX-convention normal map for the skin (FBX for Unreal).
     pub normal_dx: Option<PathBuf>,
+    /// Toon styles: how to set up cel shading and the outline.
+    pub toon: Option<ToonSettings>,
+}
+
+/// Toon shading for the bridge (from the character's style look).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct ToonSettings {
+    /// Brightness of the shadow step, 0..1.
+    pub shadow_tone: f32,
+    /// Softness of the light/shadow edge, 0..1.
+    pub shadow_softness: f32,
+    /// Outline width in metres (0 = none).
+    pub outline_m: f32,
+    /// Linear RGB.
+    pub outline_color: [f32; 3],
+}
+
+impl ToonSettings {
+    /// `None` unless the look is toon.
+    pub fn from_look(look: &hyuu_core::style::ResolvedLook, height_m: f32) -> Option<ToonSettings> {
+        look.toon.then(|| ToonSettings {
+            shadow_tone: look.shadow_tone,
+            shadow_softness: look.shadow_softness,
+            outline_m: look.outline_mm / 1000.0 * (height_m / 1.7),
+            outline_color: look.outline_color.map(hyuu_core::surface::srgb_to_linear),
+        })
+    }
 }
 
 const BRIDGE_SCRIPT: &str = include_str!("blender_bridge.py");

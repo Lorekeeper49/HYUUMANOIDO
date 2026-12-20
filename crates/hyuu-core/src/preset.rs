@@ -48,6 +48,8 @@ pub enum PresetCategory {
     Eyelashes,
     BodyHair,
     Privates,
+    /// An art style: `values` is a `style` section (shape offsets and look).
+    Style,
     Output,
 }
 
@@ -164,6 +166,7 @@ fn target_paths(category: PresetCategory, side: Side, spec: &CharacterSpec) -> V
         Eyelashes => vec![vec!["hair", "eyelashes"]],
         BodyHair => vec![vec!["hair", "body"]],
         Privates => vec![vec!["privates"]],
+        Style => vec![vec!["style"]],
         Output => vec![vec!["output"]],
     }
 }
@@ -186,6 +189,19 @@ pub fn apply_preset(base: &ValidatedSpec, preset: &Preset, side: Side) -> Result
     }
     if is_part_category(preset.category) {
         if let Value::Object(obj) = &mut patch {
+            obj.insert("preset".into(), Value::String(preset.id.clone()));
+        }
+    }
+
+    if preset.category == PresetCategory::Style {
+        // A style replaces the whole style (offsets from the old one must not
+        // linger), keeping the character's strength.
+        let strength = doc["style"]["strength"].clone();
+        let mut fresh = serde_json::to_value(crate::style::StyleOptions::default()).expect("style serializes");
+        fresh["strength"] = strength;
+        doc["style"] = fresh;
+        if let Value::Object(obj) = &mut patch {
+            obj.remove("strength");
             obj.insert("preset".into(), Value::String(preset.id.clone()));
         }
     }

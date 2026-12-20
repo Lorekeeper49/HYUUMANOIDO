@@ -1,5 +1,5 @@
-//! Exporters: GLB/glTF, OBJ, USD, and FBX/.blend through a headless Blender
-//! bridge. VRM arrives with the anime style (see docs/PLAN.md).
+//! Exporters: GLB/glTF, OBJ, USD, VRM 1.0, and FBX/.blend through a headless
+//! Blender bridge.
 //!
 //! [`export`] builds the character once ([`scene::build_scene`]), makes the
 //! lower-detail versions, then writes every requested format into a folder.
@@ -9,6 +9,7 @@ pub mod gltf;
 pub mod obj;
 pub mod scene;
 pub mod usd;
+pub mod vrm;
 
 use std::path::{Path, PathBuf};
 
@@ -78,7 +79,10 @@ pub fn export(
     };
 
     let mut bridge_jobs = Vec::new();
-    let work = std::env::temp_dir().join(format!("hyuumanoido-export-{}", std::process::id()));
+    // A folder of its own per export, so two exports at once can't collide.
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let work = std::env::temp_dir().join(format!("hyuumanoido-export-{}-{n}", std::process::id()));
     for &format in formats {
         match format {
             ExportFormat::Glb => {
@@ -106,7 +110,25 @@ pub fn export(
                     report.files.extend(usd::write_usd(lod, dir, s, stem, false).map_err(io)?);
                 }
             }
-            ExportFormat::Vrm => report.notes.push("VRM export comes with the anime style; it was skipped.".into()),
+            ExportFormat::Vrm => {
+                // VRM is a humanoid format: it always gets the rig.
+                let rigged;
+                let source = if opts.rig {
+                    &scene
+                } else {
+                    rigged = build_scene(model, spec, &ExportOptions { rig: true, ..opts })?;
+                    report.notes.push("VRM always includes the rig (it needs the humanoid bones).".into());
+                    &rigged
+                };
+                let s = spec.spec();
+                let name = if s.name.trim().is_empty() || s.name == "Untitled" { stem.to_string() } else { scene.name.clone() };
+                let meta = vrm::VrmMeta { name, author: s.output.author.clone() };
+                let look = hyuu_core::style::look(s);
+                write(dir.join(format!("{stem}.vrm")), &vrm::to_vrm(source, &look, s.global.height_cm as f32 / 100.0, &meta)?, &mut report)?;
+                if !opts.blendshapes {
+                    report.notes.push("VRM: face blendshapes are off, so the model has no expressions (blink, mouth shapes, emotions).".into());
+                }
+            }
             ExportFormat::Fbx | ExportFormat::Blend => {
                 if blender.is_none() {
                     report.notes.push(format!("{} needs Blender, which wasn't found; it was skipped. Install Blender 4.2 or newer, or set HYUU_BLENDER to blender.exe.", extension(format).to_uppercase()));
@@ -114,6 +136,10 @@ pub fn export(
                 }
                 std::fs::create_dir_all(&work).map_err(io)?;
                 let ext = extension(format);
+                let toon = blender::ToonSettings::from_look(&hyuu_core::style::look(spec.spec()), spec.spec().global.height_cm as f32 / 100.0);
+                if toon.is_some() && format == ExportFormat::Fbx {
+                    report.notes.push("FBX can't hold Blender's toon shader nodes: the FBX gets flat, non-shiny materials; use a toon material in Unreal for cel shading (the .blend and VRM exports have it built in).".into());
+                }
                 let normal_dx = scene.extra_images.iter().find(|i| i.name == "body_normal_dx").map(|img| {
                     let p = work.join(format!("{stem}_body_normal_dx.png"));
                     let _ = std::fs::write(&p, &img.png);
@@ -122,7 +148,7 @@ pub fn export(
                 let mut add_job = |s: &str, sc: &Scene| -> Result<(), String> {
                     let glb = work.join(format!("{s}.{ext}.glb"));
                     std::fs::write(&glb, gltf::to_glb(sc)).map_err(|e| e.to_string())?;
-                    bridge_jobs.push(blender::BridgeJob { glb, out: dir.join(format!("{s}.{ext}")), format: if ext == "fbx" { "fbx" } else { "blend" }, normal_dx: normal_dx.clone() });
+                    bridge_jobs.push(blender::BridgeJob { glb, out: dir.join(format!("{s}.{ext}")), format: if ext == "fbx" { "fbx" } else { "blend" }, normal_dx: normal_dx.clone(), toon: toon.clone() });
                     Ok(())
                 };
                 add_job(stem, &scene)?;

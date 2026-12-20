@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:style_anime",
+  "name": "Anime",
+  "category": "style",
+  "author": "HYUUMANOIDO",
+  "description": "Big drawn eyes, small nose and mouth, pointed chin, longer legs, cel shading with an ink outline.",
+  "tags": ["anime", "toon", "stylized"],
+  "values": {
+    "shape": {
+      "proportions": { "head_size": 0.3, "leg_length": 0.5 },
+      "frame": { "neck_thickness": -0.5 },
+      "regions": {
+        "head": { "shape_inverted_triangular": 0.5, "age": -0.5, "forehead_height": 0.5, "temples": -0.5, "brow_height": 0.4 },
+        "eyes": { "size": 2.4, "lid_middle": 1.2, "lid_inner": 0.6, "lid_outer": 0.4, "height": -0.35, "spacing": 0.25, "bags": -1.0, "fold_height": 0.5, "epicanthus": 0.3 },
+        "ears": { "size": -0.4 },
+        "nose": { "width": -0.8, "length": -0.55, "projection": -0.6, "nostril_width": -0.8, "tip_width": -0.8, "nostril_flare": -0.8, "volume": -0.6, "position_height": 0.2 },
+        "mouth": { "width": -0.55, "depth": -0.4, "upper_lip_volume": -0.8, "lower_lip_volume": -0.7, "philtrum": -0.6, "laugh_lines": -0.6 },
+        "jaw": { "width": -0.8, "jawbone": -0.6, "height": -0.3, "prominence": -0.4 },
+        "cheeks": { "bone_prominence": -0.8, "inner": -0.5 }
+      }
+    },
+    "look": {
+      "shading": "toon",
+      "shadow_tone": 0.72,
+      "shadow_softness": 0.08,
+      "outline_mm": 1.6,
+      "outline_color": "#3A2622",
+      "skin_detail": 0.0,
+      "blush": 0.45,
+      "lip_tint": 0.5,
+      "eyes": "anime",
+      "iris_size": 1.0,
+      "eye_highlights": 1.0,
+      "hair_detail": 0.15
+    }
+  }
+}
