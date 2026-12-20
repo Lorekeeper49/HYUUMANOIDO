@@ -256,7 +256,7 @@ fn joint_by_name(rig: &RigAssets, name: &str) -> Option<u32> {
 }
 
 /// Bone frame: Y from head to tail, X from the roll plane's normal (or world X).
-fn frame(head: V3, tail: V3, plane_normal: Option<V3>) -> M3 {
+pub fn frame(head: V3, tail: V3, plane_normal: Option<V3>) -> M3 {
     let Some(y) = normalize(sub(tail, head)) else { return IDENTITY };
     let pick = |v: V3| normalize(sub(v, scale(y, dot(v, y))));
     let x = plane_normal.and_then(pick).or_else(|| pick([1.0, 0.0, 0.0])).or_else(|| pick([0.0, 0.0, 1.0])).unwrap_or([1.0, 0.0, 0.0]);

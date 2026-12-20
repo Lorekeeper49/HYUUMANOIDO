@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:foxfolk",
+  "name": "Foxfolk",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Tall ears, a bushy tail and a narrow face.",
+  "tags": [
+    "fantasy",
+    "beast"
+  ],
+  "values": {
+    "fantasy": {
+      "ears": {
+        "style": "fox",
+        "spread": 0.4
+      },
+      "tail": {
+        "style": "fox",
+        "curl": 0.4,
+        "lift": 0.2
+      }
+    },
+    "regions": {
+      "jaw": {
+        "values": {
+          "width": -0.4
+        }
+      },
+      "cheeks": {
+        "values": {
+          "bone_prominence": 0.4
+        }
+      }
+    }
+  }
+}

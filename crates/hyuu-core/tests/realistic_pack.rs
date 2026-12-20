@@ -467,3 +467,79 @@ fn bust_is_measured_like_a_tape_measure() {
     let g = m.bust_size_for(&male, BustTarget::DifferenceCm(difference_for_cup("G").unwrap()));
     assert!(g.is_none(), "male G -> {g:?}");
 }
+
+#[test]
+fn procedural_segments_keep_the_exact_height() {
+    let m = model();
+    let leg = |sp: &ValidatedSpec| -> f32 {
+        let e = m.evaluate(sp);
+        let sk = hyuu_core::rig::ue_skeleton(m.pack(), &e.positions);
+        let j = |n: &str| sk.bones[sk.index(n).unwrap()].head;
+        let (hip, foot) = (j("thigh_l"), j("foot_l"));
+        hip[1] - foot[1]
+    };
+    let plain = spec(|s| s.generator = hyuu_core::spec::Generator::Procedural);
+    let long = spec(|s| {
+        s.generator = hyuu_core::spec::Generator::Procedural;
+        s.procedural.thigh_length = 1.0;
+        s.procedural.shin_length = 1.0;
+        s.procedural.head_size = 0.5;
+        s.procedural.chest_size = 0.8;
+        s.global.height_cm = 183.0;
+    });
+    // Neutral procedural = the morph body.
+    assert_eq!(m.evaluate(&plain).positions, m.evaluate(&spec(|_| {})).positions);
+    let e = m.evaluate(&long);
+    let h = measure_height_m(&e.positions, Some(m.body_mask())).unwrap();
+    assert!((h - 1.83).abs() < 0.001, "{h}");
+    // Longer legs: a bigger share of the height, even after scaling to 183 cm.
+    let (a, b) = (leg(&plain) / 1.70, leg(&long) / 1.83);
+    assert!(b > a * 1.15, "{a} {b}");
+    assert!(e.positions.iter().all(|p| p.iter().all(|v| v.is_finite())));
+}
+
+#[test]
+fn fantasy_parts_sit_on_the_body() {
+    use hyuu_core::fantasy::*;
+    let m = model();
+    for style in 0..4 {
+        let sp = spec(|s| {
+            s.fantasy = FantasyParts {
+                horns: Some(Horns { style: [HornStyle::Straight, HornStyle::Curved, HornStyle::Ram, HornStyle::Antlers][style], ..Default::default() }),
+                ears: Some(AnimalEars { style: [EarStyle::Cat, EarStyle::Fox, EarStyle::Wolf, EarStyle::Rabbit][style], ..Default::default() }),
+                tail: Some(Tail { style: [TailStyle::Cat, TailStyle::Fox, TailStyle::Reptile, TailStyle::Demon][style], ..Default::default() }),
+                fins: Some(Fins { back: 1.0, forearms: 1.0, calves: 1.0, head: 1.0, color: None }),
+                crest: Some(Crest { style: [CrestStyle::Spikes, CrestStyle::Ridge, CrestStyle::Feathers, CrestStyle::Spikes][style], ..Default::default() }),
+                tusks: Some(Tusks::default()),
+            };
+        });
+        let e = m.evaluate(&sp);
+        let b = build(m, sp.spec(), &e.positions);
+        let names: Vec<&str> = b.meshes.iter().map(|m| m.name).collect();
+        assert_eq!(names, ["Horns", "AnimalEars", "Tail", "Fins", "Crest", "Tusks"], "style {style}");
+        assert_eq!(b.tail_joints.len(), TAIL_BONES + 1);
+        for mesh in &b.meshes {
+            let n = mesh.positions.len();
+            assert!(n > 20 && mesh.indices.len() % 3 == 0 && mesh.indices.iter().all(|&i| (i as usize) < n), "{}", mesh.name);
+            assert_eq!(mesh.normals.len(), n);
+            assert_eq!(mesh.attach.len(), n);
+            assert!(mesh.positions.iter().chain(&mesh.normals).all(|p| p.iter().all(|v| v.is_finite())), "{}", mesh.name);
+            // Every vertex near the body vertex it follows.
+            let far = mesh.positions.iter().zip(&mesh.attach).map(|(p, &a)| {
+                let q = e.positions[a as usize];
+                ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
+            });
+            let max = far.fold(0.0f32, f32::max);
+            assert!(max < 0.9, "{} reaches {max} m from its anchor", mesh.name);
+            let top = mesh.positions.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
+            match mesh.name {
+                "Horns" | "AnimalEars" | "Crest" => assert!(top > 1.55, "{} top {top}", mesh.name),
+                "Tail" => assert!(mesh.tail_weights.len() == n && top < 1.4, "tail top {top}"),
+                _ => {}
+            }
+        }
+        // Parts don't change the measured height.
+        let h = measure_height_m(&e.positions, Some(m.body_mask())).unwrap();
+        assert!((h - 1.70).abs() < 0.001);
+    }
+}

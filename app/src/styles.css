@@ -655,3 +655,21 @@ button.on {
   letter-spacing: 0.04em;
   opacity: 0.7;
 }
+
+/* Generate tab */
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 6px 0;
+}
+label.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+input.seed {
+  width: 110px;
+}

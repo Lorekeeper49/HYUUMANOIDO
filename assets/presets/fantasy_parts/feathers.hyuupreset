@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_feathers",
+  "name": "Feather crest",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Long feathers sweeping back from the crown.",
+  "tags": [
+    "fantasy",
+    "crest",
+    "bird"
+  ],
+  "values": {
+    "horns": null,
+    "ears": null,
+    "tail": null,
+    "fins": null,
+    "crest": {
+      "style": "feathers",
+      "count": 6,
+      "extent": 0.5,
+      "height": 1.1
+    },
+    "tusks": null
+  }
+}

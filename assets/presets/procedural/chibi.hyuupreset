@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:proc_chibi",
+  "name": "Chibi",
+  "category": "procedural",
+  "author": "HYUUMANOIDO",
+  "description": "A very large head on a small body with short limbs.",
+  "tags": [
+    "procedural",
+    "stylised",
+    "cute"
+  ],
+  "values": {
+    "head_size": 1.7,
+    "neck_length": -0.8,
+    "torso_length": -0.4,
+    "upper_arm_length": -0.6,
+    "forearm_length": -0.6,
+    "thigh_length": -0.7,
+    "shin_length": -0.7,
+    "hand_size": 0.3,
+    "foot_size": 0.3
+  }
+}

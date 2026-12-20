@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_demon",
+  "name": "Demon horns and tail",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Curved horns and a slim tail with a spade tip.",
+  "tags": [
+    "fantasy",
+    "horns",
+    "tail"
+  ],
+  "values": {
+    "horns": {
+      "style": "curved",
+      "curve": 0.7,
+      "spread": 0.35,
+      "placement": 0.25
+    },
+    "ears": null,
+    "tail": {
+      "style": "demon",
+      "length": 1.1,
+      "curl": 0.6,
+      "lift": 0.2
+    },
+    "fins": null,
+    "crest": null,
+    "tusks": null
+  }
+}

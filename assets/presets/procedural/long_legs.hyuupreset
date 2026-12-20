@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:proc_long_legs",
+  "name": "Long legs",
+  "category": "procedural",
+  "author": "HYUUMANOIDO",
+  "description": "Longer thighs and shins.",
+  "tags": [
+    "procedural",
+    "legs"
+  ],
+  "values": {
+    "thigh_length": 0.45,
+    "shin_length": 0.45
+  }
+}

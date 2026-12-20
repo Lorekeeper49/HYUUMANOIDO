@@ -1,0 +1,24 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_tusks",
+  "name": "Tusks",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Tusks rising from the lower jaw.",
+  "tags": [
+    "fantasy",
+    "tusks"
+  ],
+  "values": {
+    "horns": null,
+    "ears": null,
+    "tail": null,
+    "fins": null,
+    "crest": null,
+    "tusks": {
+      "length": 1.0,
+      "curve": 0.3
+    }
+  }
+}

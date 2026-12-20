@@ -50,6 +50,10 @@ pub enum PresetCategory {
     Privates,
     /// An art style: `values` is a `style` section (shape offsets and look).
     Style,
+    /// Procedural segment lengths and thicknesses (`procedural` section).
+    Procedural,
+    /// A set of fantasy parts (`fantasy` section); parts it doesn't have are removed.
+    FantasyParts,
     Output,
 }
 
@@ -167,6 +171,8 @@ fn target_paths(category: PresetCategory, side: Side, spec: &CharacterSpec) -> V
         BodyHair => vec![vec!["hair", "body"]],
         Privates => vec![vec!["privates"]],
         Style => vec![vec!["style"]],
+        Procedural => vec![vec!["procedural"]],
+        FantasyParts => vec![vec!["fantasy"]],
         Output => vec![vec!["output"]],
     }
 }
@@ -212,6 +218,11 @@ pub fn apply_preset(base: &ValidatedSpec, preset: &Preset, side: Side) -> Result
             obj.entry(*key).or_insert_with(|| Value::Object(Map::new()))
         });
         merge_patch(target, &patch);
+    }
+
+    if preset.category == PresetCategory::Procedural {
+        // A procedural shape only shows with the procedural generator.
+        doc["generator"] = Value::String("procedural".into());
     }
 
     if preset.category == PresetCategory::FantasyRace {
@@ -360,6 +371,25 @@ mod tests {
         assert!(matches!(apply_preset(&base(), &unknown, Side::Both), Err(PresetError::Apply { .. })));
         let out_of_range = preset("global", r#"{ "height_cm": 500000 }"#);
         assert!(matches!(apply_preset(&base(), &out_of_range, Side::Both), Err(PresetError::Apply { .. })));
+    }
+
+    #[test]
+    fn procedural_preset_turns_the_generator_on() {
+        let p = preset("procedural", r#"{ "thigh_length": 0.5 }"#);
+        let (v, _) = apply_preset(&base(), &p, Side::Both).unwrap();
+        assert_eq!(v.spec().generator, crate::spec::Generator::Procedural);
+        assert_eq!(v.spec().procedural.thigh_length, 0.5);
+    }
+
+    #[test]
+    fn fantasy_parts_preset_replaces_the_parts() {
+        let mut s = CharacterSpec::default();
+        s.fantasy.tusks = Some(Default::default());
+        let start = s.validate().unwrap().0;
+        let p = preset("fantasy_parts", r#"{ "horns": { "style": "ram" }, "tusks": null }"#);
+        let (v, _) = apply_preset(&start, &p, Side::Both).unwrap();
+        assert_eq!(v.spec().fantasy.horns.as_ref().unwrap().style, crate::fantasy::HornStyle::Ram);
+        assert!(v.spec().fantasy.tusks.is_none());
     }
 
     #[test]

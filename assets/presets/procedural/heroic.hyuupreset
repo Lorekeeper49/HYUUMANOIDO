@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:proc_heroic",
+  "name": "Heroic",
+  "category": "procedural",
+  "author": "HYUUMANOIDO",
+  "description": "Broad chest, narrow waist, long legs, slightly smaller head.",
+  "tags": [
+    "procedural",
+    "stylised"
+  ],
+  "values": {
+    "head_size": -0.25,
+    "chest_size": 0.35,
+    "waist_size": -0.2,
+    "upper_arm_thickness": 0.25,
+    "thigh_length": 0.2,
+    "shin_length": 0.2,
+    "neck_thickness": 0.2
+  }
+}

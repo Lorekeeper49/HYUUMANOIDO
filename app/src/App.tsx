@@ -19,6 +19,7 @@ import { Modal } from "./Modal";
 import { OptionsPanel } from "./panels/OptionsPanel";
 import { PresetsTab } from "./panels/PresetsTab";
 import { StylePanel, StyleSwitch } from "./panels/StylePanel";
+import { FantasyPanel, GeneratePanel } from "./panels/FantasyPanel";
 import { RegionSection } from "./panels/RegionSection";
 import { SurfacePanel } from "./panels/SurfacePanel";
 import { Viewport } from "./Viewport";
@@ -30,7 +31,7 @@ interface BlenderStatus {
   version: string | null;
 }
 
-type Tab = "body" | "face" | "limbs" | "surface" | "style" | "presets";
+type Tab = "body" | "face" | "limbs" | "surface" | "fantasy" | "style" | "generate" | "presets";
 const FACE = ["head", "eyes", "ears", "nose", "mouth", "jaw", "cheeks"];
 const LIMBS = ["torso", "chest", "abdomen", "arm", "hand", "leg", "foot"];
 
@@ -182,7 +183,9 @@ export function App() {
                 ["face", "Face"],
                 ["limbs", "Torso & limbs"],
                 ["surface", "Skin & hair"],
+                ["fantasy", "Fantasy"],
                 ["style", "Style"],
+                ["generate", "Generate"],
                 ["presets", "Presets"],
               ] as const
             ).map(([id, label]) => (
@@ -205,6 +208,8 @@ export function App() {
             )}
             {tab === "surface" && <SurfacePanel />}
             {tab === "style" && <StylePanel />}
+            {tab === "fantasy" && <FantasyPanel />}
+            {tab === "generate" && <GeneratePanel />}
             {tab === "presets" && (
               <PresetsTab
                 listing={listing}

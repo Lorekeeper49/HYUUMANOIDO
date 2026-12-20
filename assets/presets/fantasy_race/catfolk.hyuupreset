@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:catfolk",
+  "name": "Catfolk",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Cat ears, a long slim tail and large eyes.",
+  "tags": [
+    "fantasy",
+    "beast"
+  ],
+  "values": {
+    "fantasy": {
+      "ears": {
+        "style": "cat"
+      },
+      "tail": {
+        "style": "cat",
+        "curl": 0.7
+      }
+    },
+    "regions": {
+      "eyes": {
+        "values": {
+          "size": 0.4
+        }
+      },
+      "nose": {
+        "values": {
+          "width": -0.3
+        }
+      }
+    }
+  }
+}

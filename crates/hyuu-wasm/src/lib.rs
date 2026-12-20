@@ -174,6 +174,8 @@ pub struct Preview {
     last: RefCell<Vec<[f32; 3]>>,
     skin: OnceCell<Result<SkinBaker, String>>,
     eyes: OnceCell<Result<EyeBaker, String>>,
+    /// Fantasy parts from the last `fantasyBuild`.
+    fantasy: RefCell<hyuu_core::fantasy::FantasyBuild>,
 }
 
 /// Skin texture size used by the live preview.
@@ -189,7 +191,7 @@ impl Preview {
     #[wasm_bindgen(constructor)]
     pub fn new(pack: &[u8]) -> Result<Preview, JsError> {
         let model = hyuu_core::morph::MorphModel::from_bytes(pack).map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(Preview { model, last: RefCell::new(Vec::new()), skin: OnceCell::new(), eyes: OnceCell::new() })
+        Ok(Preview { model, last: RefCell::new(Vec::new()), skin: OnceCell::new(), eyes: OnceCell::new(), fantasy: RefCell::default() })
     }
 
     /// Number of render vertices (positions/normals arrays hold 3 floats each).
@@ -365,6 +367,53 @@ impl Preview {
         }
         img.write_bottom_up(out);
         Ok(())
+    }
+
+    /// Builds the character's fantasy parts on the body from the last
+    /// `evaluate`. Returns a JSON array: `{name, color (sRGB), roughness}` per
+    /// mesh; read each mesh with `fantasyPositions` and friends.
+    #[wasm_bindgen(js_name = fantasyBuild)]
+    pub fn fantasy_build(&self, spec_json: &str) -> Result<String, JsError> {
+        let spec = parse(spec_json)?;
+        let last = self.last.borrow();
+        if last.is_empty() {
+            return Err(JsError::new("call evaluate first"));
+        }
+        let b = hyuu_core::fantasy::build(&self.model, spec.spec(), &last);
+        let list: Vec<serde_json::Value> =
+            b.meshes.iter().map(|m| serde_json::json!({ "name": m.name, "color": m.color, "roughness": m.roughness })).collect();
+        *self.fantasy.borrow_mut() = b;
+        Ok(serde_json::to_string(&list).unwrap())
+    }
+
+    #[wasm_bindgen(js_name = fantasyPositions)]
+    pub fn fantasy_positions(&self, i: usize) -> Vec<f32> {
+        self.fantasy.borrow().meshes.get(i).map(|m| m.positions.iter().flatten().copied().collect()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = fantasyNormals)]
+    pub fn fantasy_normals(&self, i: usize) -> Vec<f32> {
+        self.fantasy.borrow().meshes.get(i).map(|m| m.normals.iter().flatten().copied().collect()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = fantasyUvs)]
+    pub fn fantasy_uvs(&self, i: usize) -> Vec<f32> {
+        self.fantasy.borrow().meshes.get(i).map(|m| m.uvs.iter().flatten().copied().collect()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = fantasyIndices)]
+    pub fn fantasy_indices(&self, i: usize) -> Vec<u32> {
+        self.fantasy.borrow().meshes.get(i).map(|m| m.indices.clone()).unwrap_or_default()
+    }
+
+    /// A randomized character (validated JSON) from a character and
+    /// randomize options (JSON, see `hyuu_core::random::RandomizeOptions`).
+    pub fn randomize(&self, spec_json: &str, options_json: &str) -> Result<String, JsError> {
+        let spec = parse(spec_json)?;
+        let opts: hyuu_core::random::RandomizeOptions = serde_json::from_str(options_json).map_err(|e| JsError::new(&e.to_string()))?;
+        let out = hyuu_core::random::randomize(spec.spec(), &opts, Some(self.model.pack()));
+        let (v, _) = out.validate().map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(serde_json::to_string(v.spec()).unwrap())
     }
 
     /// Linear RGB multiplier for a hair-tinted material.

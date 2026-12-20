@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:proc_brute",
+  "name": "Brute",
+  "category": "procedural",
+  "author": "HYUUMANOIDO",
+  "description": "Huge arms and hands, massive chest, small head.",
+  "tags": [
+    "procedural",
+    "heavy",
+    "stylised"
+  ],
+  "values": {
+    "head_size": -0.4,
+    "chest_size": 0.6,
+    "upper_arm_thickness": 0.7,
+    "forearm_thickness": 0.8,
+    "hand_size": 0.6,
+    "upper_arm_length": 0.2,
+    "forearm_length": 0.25,
+    "neck_thickness": 0.6,
+    "neck_length": -0.5,
+    "thigh_length": -0.2,
+    "shin_length": -0.2
+  }
+}

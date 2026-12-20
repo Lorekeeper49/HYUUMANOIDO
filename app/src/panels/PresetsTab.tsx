@@ -20,6 +20,8 @@ const CATEGORY_LABEL: Record<string, string> = {
   global: "Body",
   frame: "Frame",
   skin: "Skin",
+  procedural: "Procedural shape",
+  fantasy_parts: "Fantasy parts",
 };
 const categoryLabel = (c: string) => CATEGORY_LABEL[c] ?? c.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase());
 

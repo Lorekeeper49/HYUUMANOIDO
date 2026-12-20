@@ -176,6 +176,8 @@ pub fn preset_from_spec(spec: &ValidatedSpec, category: PresetCategory, side: Si
         BodyHair => vec!["hair".into(), "body".into()],
         Privates => vec!["privates".into()],
         Style => vec!["style".into()],
+        Procedural => vec!["procedural".into()],
+        FantasyParts => vec!["fantasy".into()],
         Output => vec!["output".into()],
     };
     let mut values = path.iter().fold(Some(&doc), |node, key| node.and_then(|n| n.get(key))).cloned().unwrap_or(Value::Null);

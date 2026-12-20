@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_fox",
+  "name": "Fox ears and tail",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Tall pointed ears and a bushy tail.",
+  "tags": [
+    "fantasy",
+    "ears",
+    "tail",
+    "beast"
+  ],
+  "values": {
+    "horns": null,
+    "ears": {
+      "style": "fox",
+      "placement": 0.3,
+      "spread": 0.4
+    },
+    "tail": {
+      "style": "fox",
+      "length": 1.0,
+      "thickness": 1.1,
+      "curl": 0.4,
+      "lift": 0.2
+    },
+    "fins": null,
+    "crest": null,
+    "tusks": null
+  }
+}

@@ -117,6 +117,9 @@ interface World {
   body?: THREE.Mesh;
   bodyGroupsKey?: string;
   parts: Map<number, PartMesh>;
+  /** Fantasy parts (horns, tail...), rebuilt with the body. */
+  fantasy: THREE.Group;
+  fantasyMats: Map<string, { real: THREE.MeshPhysicalMaterial; toon: THREE.MeshToonMaterial }>;
   textures: Map<string, Promise<THREE.Texture>>;
   skin?: THREE.DataTexture;
   eyes?: THREE.DataTexture;
@@ -269,7 +272,9 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
     const toonSkin = new THREE.MeshToonMaterial({ gradientMap: gradient });
     const ruler = new THREE.Group();
     scene.add(ruler);
-    world.current = { scene, camera, controls, renderer, material, toonSkin, gradient, gradientKey: "", ruler, parts: new Map(), textures: new Map() };
+    const fantasy = new THREE.Group();
+    scene.add(fantasy);
+    world.current = { scene, camera, controls, renderer, material, toonSkin, gradient, gradientKey: "", ruler, parts: new Map(), fantasy, fantasyMats: new Map(), textures: new Map() };
 
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -403,7 +408,7 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         const old = w.gradient;
         w.gradient = toonGradient(look.shadow_tone, look.shadow_softness);
         w.gradientKey = gk;
-        for (const mat of [w.toonSkin, ...[...w.parts.values()].map((p) => p.toon)]) {
+        for (const mat of [w.toonSkin, ...[...w.parts.values()].map((p) => p.toon), ...[...w.fantasyMats.values()].map((f) => f.toon)]) {
           if (mat instanceof THREE.MeshToonMaterial) mat.gradientMap = w.gradient;
         }
         old.dispose();
@@ -502,6 +507,31 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
           if (p.toon instanceof THREE.MeshToonMaterial) p.toon.color.copy(p.real.color);
         }
       });
+      // Fantasy parts: generated for this body, so rebuilt every time.
+      for (const c of [...w.fantasy.children]) {
+        (c as THREE.Mesh).geometry.dispose();
+        w.fantasy.remove(c);
+      }
+      for (const f of m.fantasyBuild(spec)) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(f.positions, 3));
+        g.setAttribute("normal", new THREE.BufferAttribute(f.normals, 3));
+        g.setAttribute("uv", new THREE.BufferAttribute(f.uvs, 2));
+        g.setIndex(new THREE.BufferAttribute(f.indices, 1));
+        let mats = w.fantasyMats.get(f.name);
+        if (!mats) {
+          mats = { real: new THREE.MeshPhysicalMaterial({ metalness: 0 }), toon: new THREE.MeshToonMaterial({ gradientMap: w.gradient }) };
+          w.fantasyMats.set(f.name, mats);
+        }
+        mats.real.color.setRGB(f.color[0], f.color[1], f.color[2], THREE.SRGBColorSpace);
+        mats.real.roughness = f.roughness;
+        mats.real.sheen = f.roughness > 0.8 ? 0.6 : 0;
+        mats.toon.color.copy(mats.real.color);
+        const mesh = new THREE.Mesh(g, toon ? mats.toon : mats.real);
+        mesh.name = f.name;
+        if (toon && w.outline && look.outline_mm > 0) mesh.add(new THREE.Mesh(g, w.outline.material));
+        w.fantasy.add(mesh);
+      }
       setBuildMs(performance.now() - t0);
       setMissing(m.missingStyles(spec));
       pos.needsUpdate = true;
@@ -605,7 +635,6 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
             Base mesh: MakeHuman hm08 (CC0) · shape {buildMs === null ? "…" : `${buildMs.toFixed(1)} ms`} · skin{" "}
             {skinMs === null ? "…" : `${skinMs.toFixed(0)} ms`}
             {missing.length > 0 && ` · not in this asset pack: ${missing.join(", ")}`}
-            {spec.generator === "procedural" && " · procedural arrives in a later phase"}
           </>
         )}
       </div>

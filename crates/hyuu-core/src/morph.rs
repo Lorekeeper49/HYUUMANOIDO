@@ -234,6 +234,8 @@ pub struct MorphModel {
     body_mask: Vec<bool>,
     /// Asymmetry target names without the `-l` / `-r` suffix, sorted.
     asym_pairs: Vec<String>,
+    /// Exported-skeleton weights per base vertex (they don't depend on the shape).
+    influences: OnceLock<Vec<[(u16, f32); 4]>>,
 }
 
 /// The result of evaluating a character.
@@ -267,7 +269,7 @@ impl MorphModel {
             .collect();
         asym_pairs.sort();
         let decoded = (0..pack.targets.len()).map(|_| OnceLock::new()).collect();
-        Ok(MorphModel { pack, by_name, decoded, body_mask, asym_pairs })
+        Ok(MorphModel { pack, by_name, decoded, body_mask, asym_pairs, influences: OnceLock::new() })
     }
 
     pub fn pack(&self) -> &AssetPack {
@@ -277,6 +279,18 @@ impl MorphModel {
     /// Vertices that count toward body height (the `body` group).
     pub fn body_mask(&self) -> &[bool] {
         &self.body_mask
+    }
+
+    /// Weights of every base vertex on the exported (UE) skeleton's bones,
+    /// up to four, heaviest first. Empty if the pack has no rig.
+    pub fn influences(&self) -> &[[(u16, f32); 4]] {
+        self.influences.get_or_init(|| {
+            let sk = crate::rig::ue_skeleton(&self.pack, &self.pack.positions);
+            if sk.bones.is_empty() || self.pack.rig.weights.len() != self.pack.positions.len() {
+                return Vec::new();
+            }
+            crate::rig::ue_weights(&self.pack, &sk)
+        })
     }
 
     pub fn has_target(&self, name: &str) -> bool {
@@ -326,6 +340,10 @@ impl MorphModel {
                 p[2] += w * d[2];
             }
             applied += 1;
+        }
+        if spec.generator == crate::spec::Generator::Procedural && !spec.procedural.is_neutral() {
+            let skeleton = crate::rig::ue_skeleton(&self.pack, &positions);
+            crate::procedural::reshape(&mut positions, &skeleton, self.influences(), &spec.procedural);
         }
         let height_scale = mesh::fit_to_height(&mut positions, Some(&self.body_mask), spec.global.height_cm, &mut []).unwrap_or(1.0);
         Evaluated { positions, height_scale, targets_applied: applied, missing }

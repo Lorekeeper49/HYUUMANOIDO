@@ -218,3 +218,37 @@ fn toon_style_blend_has_cel_shading_and_outline() {
     assert_eq!(fbx["outline"], false, "{fbx}");
     assert!((fbx["height"].as_f64().unwrap() - 1.70).abs() < 0.01, "{fbx}");
 }
+
+#[test]
+fn fantasy_parts_export_skinned_with_tail_bones() {
+    use hyuu_core::fantasy::*;
+    let sp = spec(|s| {
+        s.output.lod_count = 1;
+        s.fantasy.horns = Some(Horns { style: HornStyle::Ram, ..Default::default() });
+        s.fantasy.tail = Some(Tail { style: TailStyle::Demon, ..Default::default() });
+        s.fantasy.crest = Some(Crest::default());
+    });
+    let scene = hyuu_export::scene::build_scene(model(), &sp, &hyuu_export::scene::ExportOptions::from_spec(&sp)).unwrap();
+    let sk = scene.skeleton.as_ref().unwrap();
+    let tail: Vec<usize> = (1..=5).map(|i| sk.index(&format!("tail_{i:02}")).expect("tail bone")).collect();
+    assert_eq!(sk.bones[tail[0]].parent, sk.index("pelvis"));
+    assert_eq!(sk.bones[tail[4]].parent, Some(tail[3]));
+    let head = sk.index("head").unwrap() as u16;
+    for name in ["Horns", "Tail", "Crest"] {
+        let m = scene.meshes.iter().find(|m| m.name == name).unwrap_or_else(|| panic!("{name} missing"));
+        assert_eq!(m.skin.len(), m.positions.len());
+        assert!(scene.materials[m.material].base_color.is_none());
+        match name {
+            "Tail" => assert!(m.skin.iter().all(|w| tail.contains(&(w[0].0 as usize)))),
+            _ => assert!(m.skin.iter().all(|w| w[0].0 == head && w[0].1 > 0.5), "{name} not on the head"),
+        }
+    }
+    let dir = out_dir("fantasy");
+    let report = hyuu_export::export(model(), &sp, &dir, "demon", &[ExportFormat::Glb, ExportFormat::Vrm], None).unwrap();
+    let doc = glb_json(&std::fs::read(dir.join("demon.glb")).unwrap());
+    let names: Vec<&str> = doc["meshes"].as_array().unwrap().iter().map(|m| m["name"].as_str().unwrap()).collect();
+    assert!(names.contains(&"Horns") && names.contains(&"Tail"), "{names:?}");
+    assert!(doc["nodes"].as_array().unwrap().iter().any(|n| n["name"] == "tail_05"));
+    assert!(report.files.contains(&dir.join("demon.vrm")), "{report:?}");
+    let _ = std::fs::copy(dir.join("demon.glb"), std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("fantasy_check.glb"));
+}

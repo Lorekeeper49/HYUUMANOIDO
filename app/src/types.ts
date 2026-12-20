@@ -43,7 +43,7 @@ export interface Catalog {
 }
 
 export type PresetCategory =
-  | "full_body" | "global" | "fantasy_race" | "frame"
+  | "full_body" | "global" | "fantasy_race" | "frame" | "procedural" | "fantasy_parts"
   | "head" | "eyes" | "ears" | "nose" | "mouth" | "jaw" | "cheeks" | "torso" | "chest" | "abdomen"
   | "arm" | "hand" | "leg" | "foot"
   | "skin" | "skin_details" | "scalp_hair" | "facial_hair" | "eyebrows" | "eyelashes" | "body_hair"
@@ -109,11 +109,92 @@ export interface StyleLookOptions {
   hair_detail: number;
 }
 
+/** Segment offsets for the procedural generator: 0 = as the morph body, +1 = 1.6×, -1 = 1/1.6. */
+export interface ProceduralShape {
+  head_size: number;
+  neck_length: number;
+  neck_thickness: number;
+  torso_length: number;
+  chest_size: number;
+  waist_size: number;
+  hip_size: number;
+  upper_arm_length: number;
+  upper_arm_thickness: number;
+  forearm_length: number;
+  forearm_thickness: number;
+  hand_size: number;
+  thigh_length: number;
+  thigh_thickness: number;
+  shin_length: number;
+  shin_thickness: number;
+  foot_size: number;
+}
+
+export interface Horns {
+  style: "straight" | "curved" | "ram" | "antlers";
+  size: number;
+  length: number;
+  thickness: number;
+  curve: number;
+  spread: number;
+  tilt: number;
+  placement: number;
+  color: string | null;
+}
+export interface AnimalEars {
+  style: "cat" | "fox" | "wolf" | "rabbit";
+  size: number;
+  length: number;
+  spread: number;
+  droop: number;
+  placement: number;
+  color: string | null;
+}
+export interface Tail {
+  style: "cat" | "fox" | "reptile" | "demon";
+  length: number;
+  thickness: number;
+  curl: number;
+  lift: number;
+  color: string | null;
+}
+export interface Fins {
+  back: number;
+  forearms: number;
+  calves: number;
+  head: number;
+  color: string | null;
+}
+export interface Crest {
+  style: "spikes" | "ridge" | "feathers";
+  height: number;
+  count: number;
+  extent: number;
+  color: string | null;
+}
+export interface Tusks {
+  length: number;
+  thickness: number;
+  curve: number;
+  spread: number;
+  color: string | null;
+}
+export interface FantasyParts {
+  horns: Horns | null;
+  ears: AnimalEars | null;
+  tail: Tail | null;
+  fins: Fins | null;
+  crest: Crest | null;
+  tusks: Tusks | null;
+}
+
 export interface CharacterSpec {
   $schema?: string;
   format_version: number;
   name: string;
   generator: "morph" | "procedural";
+  procedural: ProceduralShape;
+  fantasy: FantasyParts;
   style: StyleOptions;
   seed: number;
   global: {

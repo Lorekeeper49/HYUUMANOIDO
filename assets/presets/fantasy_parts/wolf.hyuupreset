@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_wolf",
+  "name": "Wolf ears and tail",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Broad upright ears and a thick tail that hangs low.",
+  "tags": [
+    "fantasy",
+    "ears",
+    "tail",
+    "beast"
+  ],
+  "values": {
+    "horns": null,
+    "ears": {
+      "style": "wolf",
+      "placement": 0.35
+    },
+    "tail": {
+      "style": "fox",
+      "length": 0.9,
+      "thickness": 0.8,
+      "curl": 0.1,
+      "lift": -0.6
+    },
+    "fins": null,
+    "crest": null,
+    "tusks": null
+  }
+}

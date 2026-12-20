@@ -110,6 +110,16 @@
           "description": "An art style: `values` is a `style` section (shape offsets and look).",
           "type": "string",
           "const": "style"
+        },
+        {
+          "description": "Procedural segment lengths and thicknesses (`procedural` section).",
+          "type": "string",
+          "const": "procedural"
+        },
+        {
+          "description": "A set of fantasy parts (`fantasy` section); parts it doesn't have are removed.",
+          "type": "string",
+          "const": "fantasy_parts"
         }
       ]
     }

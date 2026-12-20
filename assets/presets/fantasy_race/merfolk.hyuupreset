@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:merfolk",
+  "name": "Merfolk",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Blue-green skin with fins on the back, arms and head.",
+  "tags": [
+    "fantasy",
+    "aquatic"
+  ],
+  "values": {
+    "surface": {
+      "skin": {
+        "custom_color": "#4F8A8B"
+      }
+    },
+    "fantasy": {
+      "fins": {
+        "back": 0.9,
+        "forearms": 0.9,
+        "calves": 0.5,
+        "head": 1.0
+      }
+    },
+    "global": {
+      "body_fat": 0.4
+    }
+  }
+}

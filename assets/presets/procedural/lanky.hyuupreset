@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:proc_lanky",
+  "name": "Lanky",
+  "category": "procedural",
+  "author": "HYUUMANOIDO",
+  "description": "Long, thin arms and legs and a long neck.",
+  "tags": [
+    "procedural",
+    "slender"
+  ],
+  "values": {
+    "neck_length": 0.4,
+    "upper_arm_length": 0.35,
+    "forearm_length": 0.35,
+    "thigh_length": 0.35,
+    "shin_length": 0.35,
+    "upper_arm_thickness": -0.4,
+    "forearm_thickness": -0.4,
+    "thigh_thickness": -0.35,
+    "shin_thickness": -0.4,
+    "chest_size": -0.2,
+    "waist_size": -0.25
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_ram",
+  "name": "Ram horns",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Thick horns spiralling around the ears.",
+  "tags": [
+    "fantasy",
+    "horns"
+  ],
+  "values": {
+    "horns": {
+      "style": "ram",
+      "placement": 0.5,
+      "thickness": 1.1
+    },
+    "ears": null,
+    "tail": null,
+    "fins": null,
+    "crest": null,
+    "tusks": null
+  }
+}

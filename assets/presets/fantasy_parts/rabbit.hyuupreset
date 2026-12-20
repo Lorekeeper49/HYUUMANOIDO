@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_rabbit",
+  "name": "Rabbit ears",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Long ears, slightly drooping.",
+  "tags": [
+    "fantasy",
+    "ears",
+    "beast"
+  ],
+  "values": {
+    "horns": null,
+    "ears": {
+      "style": "rabbit",
+      "droop": -0.25,
+      "placement": 0.25,
+      "spread": 0.15
+    },
+    "tail": null,
+    "fins": null,
+    "crest": null,
+    "tusks": null
+  }
+}

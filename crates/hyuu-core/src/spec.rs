@@ -17,6 +17,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::color::Rgb;
 pub use crate::style::StyleOptions;
+pub use crate::procedural::ProceduralShape;
+pub use crate::fantasy::FantasyParts;
 use crate::constraints::{self, Adjustment, ValidatedSpec};
 use crate::units::{MAX_HEIGHT_CM, MIN_HEIGHT_CM};
 
@@ -43,6 +45,11 @@ pub struct CharacterSpec {
     pub format_version: u32,
     pub name: String,
     pub generator: Generator,
+    /// Segment lengths and thicknesses for the procedural generator (used
+    /// when `generator` is `procedural`; see [`crate::procedural`]).
+    pub procedural: ProceduralShape,
+    /// Horns, animal ears, tails, fins, crests and tusks (see [`crate::fantasy`]).
+    pub fantasy: FantasyParts,
     /// Art style: shape offsets and look, at a strength (see [`crate::style`]).
     pub style: StyleOptions,
     /// Files from before styles were data said `"art_style": "anime"`; read
@@ -68,6 +75,8 @@ impl Default for CharacterSpec {
             format_version: FORMAT_VERSION,
             name: "Untitled".into(),
             generator: Generator::default(),
+            procedural: ProceduralShape::default(),
+            fantasy: FantasyParts::default(),
             style: StyleOptions::default(),
             legacy_art_style: None,
             seed: 1,
@@ -89,7 +98,8 @@ pub enum Generator {
     /// MakeHuman-derived base mesh plus morph targets.
     #[default]
     Morph,
-    /// Implicit shapes around the skeleton, wrapped back onto the base topology.
+    /// The morph body rebuilt segment by segment around its skeleton, with
+    /// lengths and thicknesses far past what the morphs reach.
     Procedural,
 }
 
@@ -499,6 +509,10 @@ impl CharacterSpec {
             p.push("format_version must be 1 or higher".into());
         }
         crate::style::check(&self.style, p, slider, range);
+        for (name, v) in self.procedural.values() {
+            slider(p, &format!("procedural.{name}"), v);
+        }
+        crate::fantasy::check(&self.fantasy, p);
         let g = &self.global;
         slider(p, "global.sex", g.sex);
         range(p, "global.age_years", g.age_years as f64, MIN_AGE_YEARS as f64, MAX_AGE_YEARS as f64);

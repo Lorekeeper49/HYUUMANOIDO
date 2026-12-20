@@ -11,6 +11,18 @@
         "null"
       ]
     },
+    "fantasy": {
+      "description": "Horns, animal ears, tails, fins, crests and tusks (see [`crate::fantasy`]).",
+      "$ref": "#/$defs/FantasyParts",
+      "default": {
+        "crest": null,
+        "ears": null,
+        "fins": null,
+        "horns": null,
+        "tail": null,
+        "tusks": null
+      }
+    },
     "format_version": {
       "type": "integer",
       "format": "uint32",
@@ -109,6 +121,29 @@
         "enabled": false,
         "kind": null,
         "values": {}
+      }
+    },
+    "procedural": {
+      "description": "Segment lengths and thicknesses for the procedural generator (used\nwhen `generator` is `procedural`; see [`crate::procedural`]).",
+      "$ref": "#/$defs/ProceduralShape",
+      "default": {
+        "chest_size": 0.0,
+        "foot_size": 0.0,
+        "forearm_length": 0.0,
+        "forearm_thickness": 0.0,
+        "hand_size": 0.0,
+        "head_size": 0.0,
+        "hip_size": 0.0,
+        "neck_length": 0.0,
+        "neck_thickness": 0.0,
+        "shin_length": 0.0,
+        "shin_thickness": 0.0,
+        "thigh_length": 0.0,
+        "thigh_thickness": 0.0,
+        "torso_length": 0.0,
+        "upper_arm_length": 0.0,
+        "upper_arm_thickness": 0.0,
+        "waist_size": 0.0
       }
     },
     "regions": {
@@ -266,6 +301,117 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "AnimalEars": {
+      "description": "Animal ears on top of the head (pointed human ears are a shape control\nof the ears region).",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "`None` = hair colour.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "droop": {
+          "description": "Bend: + folds forward, - backward (droopy rabbit ears).",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "length": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "placement": {
+          "description": "0 = top of the head, 1 = sides.",
+          "type": "number",
+          "format": "float",
+          "default": 0.30000001192092896
+        },
+        "size": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "spread": {
+          "description": "Outward lean, -1..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.30000001192092896
+        },
+        "style": {
+          "$ref": "#/$defs/EarStyle",
+          "default": "cat"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Crest": {
+      "description": "A crest along the middle of the head, from the forehead back.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "`None` = horn colour for spikes, skin colour for a ridge, hair colour for feathers.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "count": {
+          "description": "Spikes or feathers, 1..64.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 7,
+          "minimum": 0
+        },
+        "extent": {
+          "description": "How far back it runs: 0 = top of the head only, 1 = down to the neck.",
+          "type": "number",
+          "format": "float",
+          "default": 0.6000000238418579
+        },
+        "height": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "style": {
+          "$ref": "#/$defs/CrestStyle",
+          "default": "spikes"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CrestStyle": {
+      "oneOf": [
+        {
+          "description": "A row of spikes.",
+          "type": "string",
+          "const": "spikes"
+        },
+        {
+          "description": "One fin-like ridge.",
+          "type": "string",
+          "const": "ridge"
+        },
+        {
+          "description": "A row of long feathers sweeping back.",
+          "type": "string",
+          "const": "feathers"
+        }
+      ]
+    },
     "Decal": {
       "description": "A picture on the skin: a scar, birthmark or tattoo. It is projected onto\nthe body around its centre, so it wraps over seams.",
       "type": "object",
@@ -307,6 +453,15 @@
         "uv_center"
       ]
     },
+    "EarStyle": {
+      "type": "string",
+      "enum": [
+        "cat",
+        "fox",
+        "wolf",
+        "rabbit"
+      ]
+    },
     "ExportFormat": {
       "oneOf": [
         {
@@ -346,6 +501,78 @@
         }
       ]
     },
+    "FantasyParts": {
+      "type": "object",
+      "properties": {
+        "crest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Crest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ears": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnimalEars"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fins": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fins"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "horns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Horns"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tail"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tusks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tusks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
     "FantasyRace": {
       "type": "object",
       "properties": {
@@ -364,6 +591,49 @@
       "required": [
         "preset"
       ]
+    },
+    "Fins": {
+      "description": "Fins; each size is 0 for none.",
+      "type": "object",
+      "properties": {
+        "back": {
+          "description": "Along the spine.",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "calves": {
+          "description": "Backs of the calves.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "color": {
+          "description": "`None` = skin colour.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "forearms": {
+          "description": "Outer edge of the forearms.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "head": {
+          "description": "Fan fins on the sides of the head.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        }
+      },
+      "additionalProperties": false
     },
     "FrameOptions": {
       "description": "Skeletal frame offsets, each -1..1.",
@@ -412,7 +682,7 @@
           "const": "morph"
         },
         {
-          "description": "Implicit shapes around the skeleton, wrapped back onto the base topology.",
+          "description": "The morph body rebuilt segment by segment around its skeleton, with\nlengths and thicknesses far past what the morphs reach.",
           "type": "string",
           "const": "procedural"
         }
@@ -571,6 +841,89 @@
       },
       "additionalProperties": false
     },
+    "HornStyle": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "straight",
+            "curved"
+          ]
+        },
+        {
+          "description": "Spiralling back, down and forward around the ear.",
+          "type": "string",
+          "const": "ram"
+        },
+        {
+          "description": "Branching, with tines.",
+          "type": "string",
+          "const": "antlers"
+        }
+      ]
+    },
+    "Horns": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "`None` = dark horn colour.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "curve": {
+          "description": "How much they bend (negative bends forward).",
+          "type": "number",
+          "format": "float",
+          "default": 0.5
+        },
+        "length": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "placement": {
+          "description": "Where on the head: 0 = forehead, 1 = back of the head.",
+          "type": "number",
+          "format": "float",
+          "default": 0.30000001192092896
+        },
+        "size": {
+          "description": "Overall size (1 = average for the style).",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "spread": {
+          "description": "Outward lean, -1..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.30000001192092896
+        },
+        "style": {
+          "$ref": "#/$defs/HornStyle",
+          "default": "curved"
+        },
+        "thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "tilt": {
+          "description": "Forward (+) or backward (-) lean.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
     "MirrorOptions": {
       "type": "object",
       "properties": {
@@ -679,6 +1032,100 @@
             "format": "float"
           },
           "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProceduralShape": {
+      "type": "object",
+      "properties": {
+        "chest_size": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "foot_size": {
+          "description": "Feet and toes, in proportion.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "forearm_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "forearm_thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "hand_size": {
+          "description": "Hands and fingers, in proportion.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "head_size": {
+          "description": "Head, face and everything on them, in proportion.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "hip_size": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "neck_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "neck_thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "shin_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "shin_thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "thigh_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "thigh_thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "torso_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "upper_arm_length": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "upper_arm_thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "waist_size": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
         }
       },
       "additionalProperties": false
@@ -1172,6 +1619,74 @@
       },
       "additionalProperties": false
     },
+    "Tail": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "`None` = hair colour for furred tails, skin colour for the others.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "curl": {
+          "description": "How much it curls up towards the tip (negative curls down).",
+          "type": "number",
+          "format": "float",
+          "default": 0.5
+        },
+        "length": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "lift": {
+          "description": "Raised (+) or lowered (-) at the base.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "style": {
+          "$ref": "#/$defs/TailStyle",
+          "default": "cat"
+        },
+        "thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "TailStyle": {
+      "oneOf": [
+        {
+          "description": "Long and slim.",
+          "type": "string",
+          "const": "cat"
+        },
+        {
+          "description": "Bushy.",
+          "type": "string",
+          "const": "fox"
+        },
+        {
+          "description": "Thick at the base, tapering.",
+          "type": "string",
+          "const": "reptile"
+        },
+        {
+          "description": "Slim, with a spade tip.",
+          "type": "string",
+          "const": "demon"
+        }
+      ]
+    },
     "TextureResolution": {
       "type": "string",
       "enum": [
@@ -1179,6 +1694,47 @@
         "2k",
         "4k"
       ]
+    },
+    "Tusks": {
+      "description": "Tusks rising from the lower jaw.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "`None` = ivory.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "curve": {
+          "description": "Outward bend.",
+          "type": "number",
+          "format": "float",
+          "default": 0.30000001192092896
+        },
+        "length": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "spread": {
+          "description": "Outward lean, -1..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

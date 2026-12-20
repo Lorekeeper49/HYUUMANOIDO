@@ -6,6 +6,8 @@ See [docs/PLAN.md](docs/PLAN.md) for the full design and build phases.
 
 Art styles aren't a fixed list: a style is a shareable preset (category `style`) holding shape offsets and a look (shading, outline, skin, eyes, hair). Realistic and Anime ship built in; make your own in the Style tab and save or share it like any preset.
 
+Bodies come from the MakeHuman morph base or the **procedural generator**, which rebuilds the body segment by segment around its skeleton (head, neck, chest, waist, hips, arms, hands, legs, feet: each with its own length and thickness), going far past what the morphs reach while keeping the rig, blendshapes and exact height. **Fantasy parts** (horns, animal ears, tails with their own bones, fins, crests, tusks) are generated to fit any body and export rigged in every format. The **randomizer** builds a new character from a seed for the parts you pick (Generate tab).
+
 ## Layout
 
 | Path | What |

@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_fish",
+  "name": "Fins",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "A ribbed fin down the back, fins on the forearms and fan fins on the head.",
+  "tags": [
+    "fantasy",
+    "fins",
+    "aquatic"
+  ],
+  "values": {
+    "horns": null,
+    "ears": null,
+    "tail": null,
+    "fins": {
+      "back": 1.0,
+      "forearms": 1.0,
+      "calves": 0.6,
+      "head": 1.0
+    },
+    "crest": null,
+    "tusks": null
+  }
+}

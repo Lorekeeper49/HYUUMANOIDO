@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_cat",
+  "name": "Cat ears and tail",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Pointed cat ears on top of the head and a long slim tail.",
+  "tags": [
+    "fantasy",
+    "ears",
+    "tail",
+    "beast"
+  ],
+  "values": {
+    "horns": null,
+    "ears": {
+      "style": "cat",
+      "placement": 0.3
+    },
+    "tail": {
+      "style": "cat",
+      "curl": 0.7
+    },
+    "fins": null,
+    "crest": null,
+    "tusks": null
+  }
+}

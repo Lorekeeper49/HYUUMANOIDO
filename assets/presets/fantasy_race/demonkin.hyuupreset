@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:demonkin",
+  "name": "Horned demonkin",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Red skin, curved horns and a spade-tipped tail.",
+  "tags": [
+    "fantasy",
+    "horns",
+    "tail"
+  ],
+  "values": {
+    "surface": {
+      "skin": {
+        "custom_color": "#9E3B33"
+      }
+    },
+    "fantasy": {
+      "horns": {
+        "style": "curved",
+        "curve": 0.8,
+        "spread": 0.4,
+        "placement": 0.25
+      },
+      "tail": {
+        "style": "demon",
+        "curl": 0.6,
+        "lift": 0.2
+      }
+    },
+    "regions": {
+      "ears": {
+        "values": {
+          "point": 0.7
+        }
+      },
+      "head": {
+        "values": {
+          "brow_ridge": 0.3
+        }
+      }
+    }
+  }
+}

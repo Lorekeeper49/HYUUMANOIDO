@@ -188,7 +188,7 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
     let e = model.evaluate(spec);
     let base = &e.positions;
 
-    let skeleton = opts.rig.then(|| ue_skeleton(pack, base)).filter(|sk| !sk.bones.is_empty());
+    let mut skeleton = opts.rig.then(|| ue_skeleton(pack, base)).filter(|sk| !sk.bones.is_empty());
     let weights = skeleton.as_ref().map(|sk| ue_weights(pack, sk));
     let shapes: Vec<FaceShape> = if opts.blendshapes { face_shapes(pack, base) } else { Vec::new() };
     // Dense per-shape offsets of base vertices, for fitting parts.
@@ -369,6 +369,63 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
             indices: pr.indices.clone(),
             skin,
             morphs,
+        });
+    }
+
+    // ---- fantasy parts: plain-coloured materials, each vertex skinned like
+    // the body vertex it follows; a tail gets its own chain of bones.
+    let fantasy = hyuu_core::fantasy::build(model, s, base);
+    let mut tail_first = None;
+    if let Some(sk) = skeleton.as_mut() {
+        if !fantasy.tail_joints.is_empty() {
+            let pelvis = sk.index("pelvis");
+            tail_first = Some(sk.bones.len());
+            for (i, w) in fantasy.tail_joints.windows(2).enumerate() {
+                let parent = if i == 0 { pelvis } else { Some(sk.bones.len() - 1) };
+                sk.bones.push(hyuu_core::rig::Bone {
+                    name: format!("tail_{:02}", i + 1),
+                    parent,
+                    head: w[0],
+                    tail: w[1],
+                    rotation: hyuu_core::rig::frame(w[0], w[1], None),
+                });
+            }
+        }
+    }
+    for f in &fantasy.meshes {
+        materials.push(SceneMaterial {
+            name: f.name.to_string(),
+            base_color: None,
+            base_factor: [srgb_to_linear(f.color[0]), srgb_to_linear(f.color[1]), srgb_to_linear(f.color[2]), 1.0],
+            normal: None,
+            normal_dx: None,
+            orm: None,
+            roughness: f.roughness,
+            alpha: Alpha::Opaque,
+            double_sided: false,
+            is_skin: false,
+        });
+        let skin = match &weights {
+            Some(w) => (0..f.positions.len())
+                .map(|i| match (f.tail_weights.get(i), tail_first) {
+                    (Some(tw), Some(first)) => {
+                        let mut acc: Vec<(u16, f32)> = tw.iter().map(|&(b, wt)| ((first + b as usize) as u16, wt)).collect();
+                        top4(&mut acc)
+                    }
+                    _ => w[f.attach[i] as usize],
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        meshes.push(SceneMesh {
+            name: f.name.to_string(),
+            material: materials.len() - 1,
+            positions: f.positions.clone(),
+            normals: f.normals.clone(),
+            uvs: f.uvs.clone(),
+            indices: f.indices.clone(),
+            skin,
+            morphs: Vec::new(),
         });
     }
 

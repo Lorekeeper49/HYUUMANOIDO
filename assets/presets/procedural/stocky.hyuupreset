@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:proc_stocky",
+  "name": "Stocky",
+  "category": "procedural",
+  "author": "HYUUMANOIDO",
+  "description": "Short, thick limbs and a broad, deep torso.",
+  "tags": [
+    "procedural",
+    "heavy"
+  ],
+  "values": {
+    "thigh_length": -0.5,
+    "shin_length": -0.5,
+    "upper_arm_length": -0.3,
+    "forearm_length": -0.3,
+    "thigh_thickness": 0.4,
+    "shin_thickness": 0.4,
+    "upper_arm_thickness": 0.35,
+    "forearm_thickness": 0.35,
+    "chest_size": 0.35,
+    "waist_size": 0.35,
+    "hip_size": 0.25,
+    "hand_size": 0.2,
+    "neck_length": -0.5,
+    "neck_thickness": 0.4
+  }
+}

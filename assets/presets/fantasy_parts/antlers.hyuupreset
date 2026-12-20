@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_antlers",
+  "name": "Antlers",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Branching antlers.",
+  "tags": [
+    "fantasy",
+    "horns"
+  ],
+  "values": {
+    "horns": {
+      "style": "antlers",
+      "size": 1.1,
+      "spread": 0.6,
+      "curve": 0.6,
+      "placement": 0.35
+    },
+    "ears": null,
+    "tail": null,
+    "fins": null,
+    "crest": null,
+    "tusks": null
+  }
+}

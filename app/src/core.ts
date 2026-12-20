@@ -75,6 +75,31 @@ export interface StyleOption {
   tags: string[];
 }
 
+export interface FantasyMeshData {
+  name: string;
+  /** sRGB 0..1. */
+  color: [number, number, number];
+  roughness: number;
+  positions: Float32Array;
+  normals: Float32Array;
+  uvs: Float32Array;
+  indices: Uint32Array;
+}
+
+/** What the randomizer changes (see hyuu_core::random). */
+export interface RandomizeOptions {
+  seed: number;
+  body: boolean;
+  face: boolean;
+  skin: boolean;
+  hair: boolean;
+  fantasy: boolean;
+  keep_sex: boolean;
+  keep_age: boolean;
+  keep_height: boolean;
+  amount: number;
+}
+
 export type HairSlot = "scalp" | "facial" | "eyebrows" | "eyelashes" | "body";
 
 /** The live preview model, built from the asset pack in public/assets. */
@@ -103,6 +128,10 @@ export interface BodyModel {
   bakeEyes(spec: CharacterSpec, out: Uint8Array): void;
   /** Linear RGB multiplier for hair-tinted parts. */
   hairTint(spec: CharacterSpec, tintMean: number, eyelashes: boolean): [number, number, number];
+  /** Builds the fantasy parts on the last evaluated body. */
+  fantasyBuild(spec: CharacterSpec): FantasyMeshData[];
+  /** A randomized character (validated). */
+  randomize(spec: CharacterSpec, options: RandomizeOptions): CharacterSpec;
   /** Tape measurements of the bust in cm, or null. */
   measureBust(spec: CharacterSpec): { bust: number; underbust: number } | null;
   /** The bust size value reaching a cup (bust-underbust difference, cm) or a bust circumference (cm), or null. */
@@ -147,6 +176,17 @@ async function createBodyModel(url: string): Promise<BodyModel> {
       const t = preview.hairTint(json(spec), mean, lashes);
       return [t[0], t[1], t[2]];
     },
+    fantasyBuild: (spec) => {
+      const list: { name: string; color: [number, number, number]; roughness: number }[] = JSON.parse(preview.fantasyBuild(json(spec)));
+      return list.map((m, i) => ({
+        ...m,
+        positions: preview.fantasyPositions(i),
+        normals: preview.fantasyNormals(i),
+        uvs: preview.fantasyUvs(i),
+        indices: preview.fantasyIndices(i),
+      }));
+    },
+    randomize: (spec, options) => JSON.parse(preview.randomize(json(spec), JSON.stringify(options))),
     measureBust: (spec) => {
       const m = preview.measureBust(json(spec));
       return m.length === 2 ? { bust: m[0], underbust: m[1] } : null;

@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_dragon",
+  "name": "Dragon crest and tail",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "A row of spikes over the head, straight horns and a heavy tail.",
+  "tags": [
+    "fantasy",
+    "crest",
+    "tail",
+    "reptile"
+  ],
+  "values": {
+    "horns": {
+      "style": "straight",
+      "tilt": -0.6,
+      "length": 1.2,
+      "placement": 0.45
+    },
+    "ears": null,
+    "tail": {
+      "style": "reptile",
+      "length": 1.3,
+      "curl": 0.15,
+      "lift": -0.2
+    },
+    "fins": null,
+    "crest": {
+      "style": "spikes",
+      "count": 8,
+      "extent": 0.9
+    },
+    "tusks": null
+  }
+}
