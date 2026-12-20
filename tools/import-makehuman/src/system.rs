@@ -56,6 +56,31 @@ const PARTS: &[(PartKind, &str, &str)] = &[
     (PartKind::Hair, "hair/afro01", "Afro"),
 ];
 
+/// MakeHuman's CC0 clothes: (folder in the zip, display name). Names
+/// describe the look; four tees carry the MakeHuman logo, and say so.
+const CLOTHES: &[(&str, &str)] = &[
+    ("clothes/male_casualsuit01", "Denim shirt and jeans"),
+    ("clothes/male_casualsuit02", "Logo long-sleeve and jeans"),
+    ("clothes/male_casualsuit03", "Striped shirt and jeans"),
+    ("clothes/male_casualsuit04", "Logo tee and jeans"),
+    ("clothes/male_casualsuit05", "Padded jacket and jeans"),
+    ("clothes/male_casualsuit06", "White tee and jeans"),
+    ("clothes/male_elegantsuit01", "Business suit"),
+    ("clothes/male_worksuit01", "Overalls and tee"),
+    ("clothes/female_casualsuit01", "Fitted logo tee and jeans"),
+    ("clothes/female_casualsuit02", "Logo tee and denim shorts"),
+    ("clothes/female_elegantsuit01", "Striped blouse and skirt"),
+    ("clothes/female_sportsuit01", "Crop top and track trousers"),
+    ("clothes/shoes01", "Leather shoes and socks"),
+    ("clothes/shoes02", "Grey trainers and socks"),
+    ("clothes/shoes03", "Black boots"),
+    ("clothes/shoes04", "Dress shoes and socks"),
+    ("clothes/shoes05", "White trainers and socks"),
+    ("clothes/shoes06", "Blue trainers and socks"),
+    ("clothes/fedora01", "Fedora"),
+    ("clothes/fedora_cocked", "Fedora, tilted"),
+];
+
 /// Reference skins for the detail maps: (file, sex 0 female .. 1 male, age).
 const SKINS: &[(&str, f32, f32)] = &[
     ("skins/young_caucasian_female/young_lightskinned_female_diffuse.png", 0.0, 25.0),
@@ -185,6 +210,7 @@ pub fn import(zip_path: &Path, base_vertex_count: u32, body_uv_tris: &UvTriangle
                 let rough = if kind == PartKind::Hair { 0.55 } else { 0.8 };
                 (Tint::Hair, mean, AlphaMode::Clip, true, rough)
             }
+            PartKind::Clothing => return Err("clothes are imported separately".into()),
             PartKind::Teeth | PartKind::Tongue => {
                 let file = key("diffuseTexture").ok_or_else(|| format!("{mat_path}: no diffuseTexture"))?;
                 let img = zip.image(&resolve(mat_dir, &file))?.to_rgb8();
@@ -213,6 +239,77 @@ pub fn import(zip_path: &Path, base_vertex_count: u32, body_uv_tris: &UvTriangle
                 roughness,
                 z_depth: clo.z_depth,
             },
+            hides: vec![],
+        });
+    }
+
+    let all_names: Vec<String> = (0..zip.0.len()).filter_map(|i| zip.0.by_index(i).ok().and_then(|f| f.name().ok().map(|n| n.to_string()))).collect();
+    for &(folder, display) in CLOTHES {
+        let id = folder.rsplit('/').next().unwrap();
+        if licence_of(id) != "CC0" {
+            return Err(format!("{id} is not listed as CC0 in the pack manifest; not importing"));
+        }
+        let mhclo_name = all_names
+            .iter()
+            .find(|n| n.starts_with(&format!("{folder}/")) && n.ends_with(".mhclo"))
+            .cloned()
+            .ok_or_else(|| format!("{folder}: no .mhclo"))?;
+        let mhclo_text = zip.text(&mhclo_name)?;
+        if !mhclo_text.contains("CC0") {
+            return Err(format!("{mhclo_name} does not state CC0; not importing"));
+        }
+        let clo = parse_mhclo(&mhclo_text, base_vertex_count).map_err(|e| format!("{mhclo_name}: {e}"))?;
+        let obj = parse_part_obj(&zip.text(&format!("{folder}/{}", clo.obj_file))?).map_err(|e| format!("{folder}/{}: {e}", clo.obj_file))?;
+        if obj.vertex_count != clo.fit.len() {
+            return Err(format!("{mhclo_name}: {} fitting lines for {} vertices", clo.fit.len(), obj.vertex_count));
+        }
+        let mat_path = clo.material.as_ref().map(|m| resolve(folder, m)).ok_or_else(|| format!("{mhclo_name}: no material"))?;
+        let mhmat = zip.text(&mat_path)?;
+        if !mhmat.contains("CC0") {
+            return Err(format!("{mat_path} does not state CC0; not importing"));
+        }
+        let mat_dir = mat_path.rsplit_once('/').map_or("", |(d, _)| d);
+        let key = |k: &str| mhmat.lines().find_map(|l| l.trim().strip_prefix(k).map(|v| v.trim().to_string()));
+        let tags: Vec<String> = clo.tags.iter().map(|t| t.to_lowercase()).filter(|t| t != "makehuman™").collect();
+        let small = tags.iter().any(|t| t == "shoes" || t == "hats");
+        let (color_max, normal_max) = if small { (512, 256) } else { (1024, 512) };
+        let tex_name = format!("clothing/{id}");
+        let file = key("diffuseTexture").ok_or_else(|| format!("{mat_path}: no diffuseTexture"))?;
+        let img = zip.image(&resolve(mat_dir, &file))?;
+        let img = if img.width() > color_max { img.resize(color_max, color_max, FilterType::Triangle) } else { img };
+        let rgba = img.to_rgba8();
+        let cutout = rgba.pixels().filter(|p| p[3] < 128).count() * 200 > rgba.pixels().len();
+        let color_png = if cutout { png_bytes(&DynamicImage::ImageRgba8(rgba)) } else { png_bytes(&DynamicImage::ImageRgb8(img.to_rgb8())) };
+        textures.push(Texture { name: tex_name.clone(), png: color_png });
+        let normal_texture = match key("normalmapTexture") {
+            Some(nf) => {
+                let n = zip.image(&resolve(mat_dir, &nf))?;
+                let n = if n.width() > normal_max { n.resize(normal_max, normal_max, FilterType::Triangle) } else { n };
+                let name = format!("{tex_name}-normal");
+                textures.push(Texture { name: name.clone(), png: png_bytes(&DynamicImage::ImageRgb8(n.to_rgb8())) });
+                Some(name)
+            }
+            None => None,
+        };
+        parts.push(PartAsset {
+            id: id.to_string(),
+            kind: PartKind::Clothing,
+            name: display.to_string(),
+            tags,
+            fit: clo.fit,
+            scale: clo.scale,
+            render: obj.render,
+            material: PartMaterial {
+                texture: Some(tex_name),
+                normal_texture,
+                tint: Tint::None,
+                tint_mean: 1.0,
+                alpha: if cutout { AlphaMode::Clip } else { AlphaMode::Opaque },
+                double_sided: cutout,
+                roughness: if small { 0.55 } else { 0.8 },
+                z_depth: clo.z_depth,
+            },
+            hides: clo.delete_verts,
         });
     }
 
@@ -255,6 +352,8 @@ struct Mhclo {
     scale: [ScaleRef; 3],
     z_depth: u8,
     fit: Vec<Fit>,
+    /// Body vertices the garment hides (MakeHuman's `delete_verts`), sorted.
+    delete_verts: Vec<u32>,
 }
 
 fn parse_mhclo(text: &str, n: u32) -> Result<Mhclo> {
@@ -265,6 +364,8 @@ fn parse_mhclo(text: &str, n: u32) -> Result<Mhclo> {
     let mut z_depth = 50u8;
     let mut fit = Vec::new();
     let mut in_verts = false;
+    let mut in_delete = false;
+    let mut delete_verts = Vec::new();
     for (ln, raw) in text.lines().enumerate() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('#') {
@@ -291,13 +392,36 @@ fn parse_mhclo(text: &str, n: u32) -> Result<Mhclo> {
             continue;
         }
         if first.parse::<f64>().is_ok() {
-            // Numbers outside the vertex section (delete_verts lists) are not needed.
+            if in_delete {
+                // Vertex numbers and ranges: "12 15 - 20 31".
+                let toks: Vec<&str> = line.split_whitespace().collect();
+                let mut i = 0;
+                while i < toks.len() {
+                    let a: u32 = toks[i].parse().map_err(|_| err("bad delete_verts entry"))?;
+                    if toks.get(i + 1) == Some(&"-") {
+                        let b: u32 = toks.get(i + 2).and_then(|t| t.parse().ok()).ok_or_else(|| err("bad delete_verts range"))?;
+                        if b >= n || a > b {
+                            return Err(err("delete_verts range past the base mesh"));
+                        }
+                        delete_verts.extend(a..=b);
+                        i += 3;
+                    } else {
+                        if a >= n {
+                            return Err(err("delete_verts entry past the base mesh"));
+                        }
+                        delete_verts.push(a);
+                        i += 1;
+                    }
+                }
+            }
             continue;
         }
         let rest = line[first.len()..].trim();
         match first {
-            // Hiding body vertices under clothes isn't used: the body is always drawn whole.
-            "delete_verts" => in_verts = false,
+            "delete_verts" => {
+                in_verts = false;
+                in_delete = true;
+            }
             "obj_file" => obj_file = Some(rest.to_string()),
             "material" => material = Some(rest.to_string()),
             "tag" => tags.push(rest.to_string()),
@@ -330,7 +454,9 @@ fn parse_mhclo(text: &str, n: u32) -> Result<Mhclo> {
         }
     }
     let [Some(x), Some(y), Some(z)] = scale else { return Err("missing x_scale/y_scale/z_scale".into()) };
-    Ok(Mhclo { obj_file: obj_file.ok_or("no obj_file")?, material, tags, scale: [x, y, z], z_depth, fit })
+    delete_verts.sort_unstable();
+    delete_verts.dedup();
+    Ok(Mhclo { obj_file: obj_file.ok_or("no obj_file")?, material, tags, scale: [x, y, z], z_depth, fit, delete_verts })
 }
 
 struct PartObj {

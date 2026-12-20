@@ -19,6 +19,7 @@ use crate::color::Rgb;
 pub use crate::style::StyleOptions;
 pub use crate::procedural::ProceduralShape;
 pub use crate::fantasy::FantasyParts;
+pub use crate::clothing::Clothing;
 use crate::constraints::{self, Adjustment, ValidatedSpec};
 use crate::units::{MAX_HEIGHT_CM, MIN_HEIGHT_CM};
 
@@ -50,6 +51,8 @@ pub struct CharacterSpec {
     pub procedural: ProceduralShape,
     /// Horns, animal ears, tails, fins, crests and tusks (see [`crate::fantasy`]).
     pub fantasy: FantasyParts,
+    /// What the character wears (empty = naked; see [`crate::clothing`]).
+    pub clothing: Clothing,
     /// Art style: shape offsets and look, at a strength (see [`crate::style`]).
     pub style: StyleOptions,
     /// Files from before styles were data said `"art_style": "anime"`; read
@@ -77,6 +80,7 @@ impl Default for CharacterSpec {
             generator: Generator::default(),
             procedural: ProceduralShape::default(),
             fantasy: FantasyParts::default(),
+            clothing: Clothing::default(),
             style: StyleOptions::default(),
             legacy_art_style: None,
             seed: 1,
@@ -513,6 +517,7 @@ impl CharacterSpec {
             slider(p, &format!("procedural.{name}"), v);
         }
         crate::fantasy::check(&self.fantasy, p);
+        crate::clothing::check(&self.clothing, p);
         let g = &self.global;
         slider(p, "global.sex", g.sex);
         range(p, "global.age_years", g.age_years as f64, MIN_AGE_YEARS as f64, MAX_AGE_YEARS as f64);

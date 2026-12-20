@@ -11,10 +11,14 @@
 
 pub mod assets;
 pub mod catalog;
+pub mod clothing;
 pub mod color;
 pub mod constraints;
 pub mod decals;
+pub mod dress;
+pub mod fabric;
 pub mod fantasy;
+pub mod garment;
 pub mod library;
 pub mod measure;
 pub mod mesh;
@@ -28,6 +32,7 @@ pub mod spec;
 pub mod style;
 pub mod surface;
 pub mod units;
+pub(crate) mod vecmath;
 
 pub use constraints::{Adjustment, ValidatedSpec};
 pub use spec::{CharacterSpec, SpecError};

@@ -14,7 +14,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const PACK_MAGIC: &[u8; 4] = b"HYUA";
-pub const PACK_VERSION: u32 = 3;
+pub const PACK_VERSION: u32 = 4;
 
 /// Size of one stored delta unit, in metres (0.1 mm). MakeHuman targets are
 /// written with three decimals in decimetres, so this is lossless for them.
@@ -30,7 +30,7 @@ pub struct AssetPack {
     /// Named sets of base-mesh vertices (`body`, `helper-tongue`, `joint-l-elbow`...).
     pub vertex_groups: Vec<VertexGroup>,
     pub targets: Vec<TargetBlob>,
-    /// Meshes fitted onto the body: eyes, teeth, tongue, eyebrows, eyelashes, hair.
+    /// Meshes fitted onto the body: eyes, teeth, tongue, eyebrows, eyelashes, hair, clothes.
     pub parts: Vec<PartAsset>,
     /// Data for the skin compositor.
     pub skin: SkinAssets,
@@ -51,6 +51,8 @@ pub enum PartKind {
     Teeth,
     Tongue,
     Hair,
+    /// Garments (MakeHuman's CC0 clothes): see [`crate::clothing`].
+    Clothing,
 }
 
 /// A mesh that follows the body: every vertex is pinned to the body by
@@ -68,6 +70,8 @@ pub struct PartAsset {
     pub scale: [ScaleRef; 3],
     pub render: PartRender,
     pub material: PartMaterial,
+    /// Base-mesh vertices hidden under this part (clothes), sorted.
+    pub hides: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -316,7 +320,7 @@ impl AssetPack {
             let scale_ok = p.scale.iter().all(|s| s.a < n && s.b < n && s.reference > 0.0);
             let r = &p.render;
             let rn = r.source_vertex.len() as u32;
-            if !fits_ok || !scale_ok {
+            if !fits_ok || !scale_ok || p.hides.iter().any(|&v| v >= n) {
                 return bad(&format!("part {} is pinned to vertices past the base mesh", p.id));
             }
             if r.uvs.len() != r.source_vertex.len() || r.source_vertex.iter().any(|&v| v >= pv) || r.indices.len() % 3 != 0 || r.indices.iter().any(|&i| i >= rn) {
@@ -488,6 +492,7 @@ mod tests {
                     roughness: 0.6,
                     z_depth: 50,
                 },
+                hides: vec![],
             }],
             skin: SkinAssets::default(),
             eye: EyeAssets::default(),

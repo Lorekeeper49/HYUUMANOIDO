@@ -236,6 +236,7 @@ pub struct MorphModel {
     asym_pairs: Vec<String>,
     /// Exported-skeleton weights per base vertex (they don't depend on the shape).
     influences: OnceLock<Vec<[(u16, f32); 4]>>,
+    clothing: OnceLock<crate::dress::Template>,
 }
 
 /// The result of evaluating a character.
@@ -269,7 +270,7 @@ impl MorphModel {
             .collect();
         asym_pairs.sort();
         let decoded = (0..pack.targets.len()).map(|_| OnceLock::new()).collect();
-        Ok(MorphModel { pack, by_name, decoded, body_mask, asym_pairs, influences: OnceLock::new() })
+        Ok(MorphModel { pack, by_name, decoded, body_mask, asym_pairs, influences: OnceLock::new(), clothing: OnceLock::new() })
     }
 
     pub fn pack(&self) -> &AssetPack {
@@ -291,6 +292,11 @@ impl MorphModel {
             }
             crate::rig::ue_weights(&self.pack, &sk)
         })
+    }
+
+    /// What the clothing builder needs to know about the template body (built on first use).
+    pub fn clothing_template(&self) -> &crate::dress::Template {
+        self.clothing.get_or_init(|| crate::dress::Template::new(self))
     }
 
     pub fn has_target(&self, name: &str) -> bool {

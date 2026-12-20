@@ -168,6 +168,7 @@ mod tests {
                 roughness: 0.5,
                 z_depth: 50,
             },
+            hides: vec![],
         }
     }
 

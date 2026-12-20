@@ -11,6 +11,13 @@
         "null"
       ]
     },
+    "clothing": {
+      "description": "What the character wears (empty = naked; see [`crate::clothing`]).",
+      "$ref": "#/$defs/Clothing",
+      "default": {
+        "garments": []
+      }
+    },
     "fantasy": {
       "description": "Horns, animal ears, tails, fins, crests and tusks (see [`crate::fantasy`]).",
       "$ref": "#/$defs/FantasyParts",
@@ -352,6 +359,20 @@
       },
       "additionalProperties": false
     },
+    "Clothing": {
+      "type": "object",
+      "properties": {
+        "garments": {
+          "description": "Worn garments. Layers decide what goes over what; within a layer, later garments go on top.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Garment"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "Crest": {
       "description": "A crest along the middle of the head, from the forehead back.",
       "type": "object",
@@ -453,6 +474,138 @@
         "uv_center"
       ]
     },
+    "Design": {
+      "description": "Shape settings of a designed garment. `None` = the usual value for the kind.",
+      "type": "object",
+      "properties": {
+        "cuffs": {
+          "description": "Ribbed cuffs and waistbands: 0 = none, 1 = snug bands.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "fit": {
+          "description": "0 = skin-tight, 1 = loose; past 1 is baggy.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "flare": {
+          "description": "How much the hem widens (skirts, dresses, coats, bell-bottoms).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "hood": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "length": {
+          "description": "How far down it goes. Tops, skirts and dresses: 0 = cropped under the\nbust, 0.3 = hips, 0.6 = knee, 1 = ankle. Trousers: 0 = crotch, 1 =\nankle. Socks and boots: shaft, 1 = knee. Gloves: cuff, 1 = elbow.\nHats: how far down the head. Bras: band depth.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "neck_width": {
+          "description": "0 = close round the neck, 1 = wide (boat neck, straps).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "neckline": {
+          "description": "Neckline depth: 0 = at the neck, 1 = deep plunge.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "open_front": {
+          "description": "Open front (jackets, coats): 0 = closed, 1 = wide open.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "sleeve_flare": {
+          "description": "Bell sleeves: how much the sleeves widen towards the end.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "sleeve_length": {
+          "description": "0 = sleeveless, 1 = to the wrist.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "slit": {
+          "description": "Side slit height: 0 = none, 1 = up to the hip.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "sole_cm": {
+          "description": "Sole thickness of shoes and boots, cm. Raises the character; the\nentered height is still measured barefoot.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "straps": {
+          "description": "Shoulder straps (bras, swimsuits, dresses).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "thickness_mm": {
+          "description": "Fabric thickness in millimetres.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "v_neck": {
+          "description": "0 = round, 1 = V.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "waist": {
+          "description": "Waistband height: 0 = low on the hips, 1 = high (above the navel).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        }
+      },
+      "additionalProperties": false
+    },
     "EarStyle": {
       "type": "string",
       "enum": [
@@ -499,6 +652,85 @@
           "type": "string",
           "const": "anime"
         }
+      ]
+    },
+    "Fabric": {
+      "description": "Colour and material of a garment. `None` = the usual value for the kind.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "Main colour. For modelled garments with a texture, a tint (white keeps the texture as it is).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FabricKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pattern": {
+          "$ref": "#/$defs/Pattern",
+          "default": "solid"
+        },
+        "pattern_color": {
+          "description": "Second colour of the pattern.",
+          "$ref": "#/$defs/Rgb",
+          "default": "#222222"
+        },
+        "pattern_scale_cm": {
+          "description": "Size of one pattern repeat, cm.",
+          "type": "number",
+          "format": "float",
+          "default": 6.0
+        },
+        "picture": {
+          "description": "A picture to repeat when `pattern` is `picture` (embedded PNG, `data:image/png;base64,...`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roughness": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "sheen": {
+          "description": "Soft fabric glow at grazing angles.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FabricKind": {
+      "type": "string",
+      "enum": [
+        "cotton",
+        "denim",
+        "knit",
+        "wool",
+        "leather",
+        "silk",
+        "latex",
+        "metal",
+        "chain_mail"
       ]
     },
     "FantasyParts": {
@@ -672,6 +904,93 @@
         }
       },
       "additionalProperties": false
+    },
+    "Garment": {
+      "type": "object",
+      "properties": {
+        "asset": {
+          "description": "For `kind: asset`: `builtin:<id>` (from the asset pack) or `user:<id>`\n(an imported `.hyuugarment`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "design": {
+          "$ref": "#/$defs/Design",
+          "default": {}
+        },
+        "fabric": {
+          "$ref": "#/$defs/Fabric",
+          "default": {
+            "pattern": "solid",
+            "pattern_color": "#222222",
+            "pattern_scale_cm": 6.0
+          }
+        },
+        "hide_body": {
+          "description": "Hide the body where this garment covers it (saves triangles and stops skin poking through).",
+          "type": "boolean",
+          "default": true
+        },
+        "kind": {
+          "$ref": "#/$defs/GarmentKind",
+          "default": "t_shirt"
+        },
+        "layer": {
+          "description": "`None` = the usual layer for the kind.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Layer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "description": "Shown name; empty = the kind's or asset's name.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "GarmentKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "t_shirt",
+            "shirt",
+            "tank_top",
+            "sweater",
+            "hoodie",
+            "jacket",
+            "coat",
+            "robe",
+            "trousers",
+            "shorts",
+            "leggings",
+            "skirt",
+            "dress",
+            "bodysuit",
+            "swimsuit",
+            "briefs",
+            "boxers",
+            "bra",
+            "socks",
+            "shoes",
+            "boots",
+            "gloves",
+            "beanie",
+            "cap"
+          ]
+        },
+        {
+          "description": "A modelled garment: see [`Garment::asset`].",
+          "type": "string",
+          "const": "asset"
+        }
+      ]
     },
     "Generator": {
       "description": "How the body shape is built.",
@@ -924,6 +1243,25 @@
       },
       "additionalProperties": false
     },
+    "Layer": {
+      "description": "What goes over what. Each layer sits just outside the ones under it.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "underwear",
+            "base",
+            "outer",
+            "coat"
+          ]
+        },
+        {
+          "description": "Shoes, gloves, hats.",
+          "type": "string",
+          "const": "accessory"
+        }
+      ]
+    },
     "MirrorOptions": {
       "type": "object",
       "properties": {
@@ -1008,6 +1346,34 @@
         }
       },
       "additionalProperties": false
+    },
+    "Pattern": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "solid",
+            "vertical_stripes",
+            "plaid",
+            "polka_dots"
+          ]
+        },
+        {
+          "description": "Horizontal stripes.",
+          "type": "string",
+          "const": "stripes"
+        },
+        {
+          "description": "Gingham checks.",
+          "type": "string",
+          "const": "checks"
+        },
+        {
+          "description": "The garment's `picture`, repeated.",
+          "type": "string",
+          "const": "picture"
+        }
+      ]
     },
     "PrivatesOptions": {
       "description": "Off by default. Only allowed on adult bodies: see [`crate::constraints`].",
