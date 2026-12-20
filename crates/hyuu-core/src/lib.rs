@@ -15,6 +15,7 @@ pub mod color;
 pub mod constraints;
 pub mod decals;
 pub mod library;
+pub mod measure;
 pub mod mesh;
 pub mod morph;
 pub mod parts;

@@ -283,7 +283,41 @@ select,
 }
 .slider-value {
   color: var(--muted);
+  font: inherit;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-right: -5px;
+  cursor: text;
+}
+.slider-value:hover {
+  border-color: var(--line);
+}
+.slider-value:focus {
+  outline: none;
+  color: var(--text, inherit);
+  background: var(--bg);
+  border-color: var(--accent);
+}
+.slider-value.beyond {
+  color: var(--accent);
+}
+.slider-value.invalid {
+  border-color: var(--err);
+}
+.height-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.height-label .unit-toggle {
+  font-size: 11px;
+}
+.height-label .unit-toggle button {
+  padding: 1px 6px;
 }
 .slider-ends {
   display: flex;
@@ -294,23 +328,6 @@ select,
 input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
-}
-.height-input input[type="text"] {
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  color: var(--text);
-  padding: 6px 8px;
-  font: inherit;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-.height-input input[type="text"]:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-.height-input input.invalid {
-  border-color: var(--err);
 }
 .unit-toggle {
   display: inline-flex;

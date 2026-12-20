@@ -127,6 +127,37 @@ pub fn max_height_cm() -> f64 {
     units::MAX_HEIGHT_CM
 }
 
+#[wasm_bindgen(js_name = sliderMinHeightCm)]
+pub fn slider_min_height_cm() -> f64 {
+    units::SLIDER_MIN_HEIGHT_CM
+}
+
+#[wasm_bindgen(js_name = sliderMaxHeightCm)]
+pub fn slider_max_height_cm() -> f64 {
+    units::SLIDER_MAX_HEIGHT_CM
+}
+
+/// Largest size of a slider-style value (0..1 or -1..1 on its slider) that
+/// can be typed in; see `hyuu_core::spec::VALUE_LIMIT`.
+#[wasm_bindgen(js_name = valueLimit)]
+pub fn value_limit() -> f64 {
+    hyuu_core::spec::VALUE_LIMIT as f64
+}
+
+/// Cup letter (US sizing) for a bust-underbust difference in cm.
+#[wasm_bindgen(js_name = cupForDifference)]
+pub fn cup_for_difference(diff_cm: f32) -> String {
+    hyuu_core::measure::cup_for_difference(diff_cm)
+}
+
+/// Bust-underbust difference in cm for a cup ("D", "dd", "34G", "Q+2"); undefined if not a cup.
+#[wasm_bindgen(js_name = differenceForCup)]
+pub fn difference_for_cup(cup: &str) -> Option<f32> {
+    // "34DD" is a bra size: the band number is the underbust, the letters the cup.
+    let letters = cup.trim().trim_start_matches(|c: char| c.is_ascii_digit() || c.is_whitespace());
+    hyuu_core::measure::difference_for_cup(letters)
+}
+
 /// The live preview model: a loaded asset pack that turns a character into
 /// vertex positions and normals for the viewport.
 #[wasm_bindgen]
@@ -190,6 +221,27 @@ impl Preview {
         self.model.render_normals(&e.positions, normals);
         *self.last.borrow_mut() = e.positions;
         Ok(e.height_scale)
+    }
+
+    /// Bust and underbust in cm, `[bust, underbust]`; empty if they can't be measured.
+    #[wasm_bindgen(js_name = measureBust)]
+    pub fn measure_bust(&self, spec_json: &str) -> Result<Vec<f32>, JsError> {
+        let spec = parse(spec_json)?;
+        let body = self.model.evaluate(&spec);
+        Ok(self.model.measure_bust(&spec, &body.positions).map_or(Vec::new(), |m| vec![m.bust_cm, m.underbust_cm]))
+    }
+
+    /// The bust size value reaching a cup (`kind` "cup", value = bust-underbust
+    /// difference in cm) or a bust circumference (`kind` "bust", cm).
+    #[wasm_bindgen(js_name = bustSizeFor)]
+    pub fn bust_size_for(&self, spec_json: &str, kind: &str, value: f32) -> Result<Option<f32>, JsError> {
+        let spec = parse(spec_json)?;
+        let target = match kind {
+            "cup" => hyuu_core::morph::BustTarget::DifferenceCm(value),
+            "bust" => hyuu_core::morph::BustTarget::BustCm(value),
+            _ => return Err(JsError::new("kind must be \"cup\" or \"bust\"")),
+        };
+        Ok(self.model.bust_size_for(&spec, target))
     }
 
     /// Base-mesh face groups to draw (JSON array of names).
@@ -327,7 +379,7 @@ mod tests {
         assert_eq!(out["spec"]["privates"]["enabled"], false);
         assert!(out["notes"][0].as_str().unwrap().contains("adult"));
 
-        let out: serde_json::Value = serde_json::from_str(&validate_spec(r#"{ "global": { "height_cm": 1 } }"#)).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&validate_spec(r#"{ "global": { "height_cm": 0.5 } }"#)).unwrap();
         assert_eq!(out["ok"], false);
         assert!(out["error"].as_str().unwrap().contains("height_cm"));
     }

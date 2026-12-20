@@ -1,9 +1,11 @@
 //! The character spec: every option a user can set, as stored in a `.hyuu` file.
 //!
 //! Conventions:
-//! - Blend values are `f32`. Ranges are documented per field and enforced by
-//!   [`CharacterSpec::validate`]: `0..1` for amounts, `-1..1` for "less / more
-//!   than average" offsets where 0 is average.
+//! - Blend values are `f32`. The documented ranges are the editor's slider
+//!   ranges: `0..1` for amounts, `-1..1` for "less / more than average"
+//!   offsets where 0 is average. Values past them are allowed (they carry the
+//!   shape further) up to [`VALUE_LIMIT`] either way; [`CharacterSpec::validate`]
+//!   enforces that and the few hard ranges (height, age, decal placement).
 //! - Every struct has `deny_unknown_fields`, so a typo in a hand-edited file is
 //!   an error instead of a silently ignored option.
 //! - Every struct has defaults, so a file only needs the options it changes.
@@ -20,8 +22,15 @@ use crate::units::{MAX_HEIGHT_CM, MIN_HEIGHT_CM};
 /// Version written to new `.hyuu` files. Files from a newer version are refused.
 pub const FORMAT_VERSION: u32 = 1;
 
-pub const MIN_AGE_YEARS: f32 = 1.0;
-pub const MAX_AGE_YEARS: f32 = 120.0;
+/// Accepted ages. The editor's slider covers 1..120; typed values may go
+/// past it (very long-lived fantasy folk), and the body stops ageing at 90.
+pub const MIN_AGE_YEARS: f32 = 0.0;
+pub const MAX_AGE_YEARS: f32 = 100_000.0;
+
+/// Limit for every slider-style value (0..1 or -1..1 on the slider). Typed
+/// values may go far past the slider's ends, so shapes can be pushed further
+/// than the presets go; this only keeps them finite and sane.
+pub const VALUE_LIMIT: f32 = 100.0;
 
 /// A complete character.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -103,7 +112,9 @@ pub struct GlobalOptions {
     pub body_fat: f32,
     /// Muscle definition and mass, 0..1 (0.5 = average).
     pub muscle: f32,
-    /// Bust size, 0..1. Applies to any sex; the default is set by the sex blend.
+    /// Bust size, 0..1 (0.5 = average; the editor's slider goes to 1.5 and
+    /// shows the cup and bust measured on the body). Applies to any sex: on
+    /// male bodies it works on chest size.
     pub bust_size: f32,
     /// Natural left/right difference, 0..1.
     pub asymmetry: f32,
@@ -471,25 +482,25 @@ impl CharacterSpec {
             p.push("format_version must be 1 or higher".into());
         }
         let g = &self.global;
-        unit(p, "global.sex", g.sex);
+        slider(p, "global.sex", g.sex);
         range(p, "global.age_years", g.age_years as f64, MIN_AGE_YEARS as f64, MAX_AGE_YEARS as f64);
         range(p, "global.height_cm", g.height_cm, MIN_HEIGHT_CM, MAX_HEIGHT_CM);
-        signed(p, "global.proportions.head_size", g.proportions.head_size);
-        signed(p, "global.proportions.torso_length", g.proportions.torso_length);
-        signed(p, "global.proportions.arm_length", g.proportions.arm_length);
-        signed(p, "global.proportions.leg_length", g.proportions.leg_length);
+        slider(p, "global.proportions.head_size", g.proportions.head_size);
+        slider(p, "global.proportions.torso_length", g.proportions.torso_length);
+        slider(p, "global.proportions.arm_length", g.proportions.arm_length);
+        slider(p, "global.proportions.leg_length", g.proportions.leg_length);
         for (k, w) in &g.ancestry {
             ident(p, "global.ancestry", k);
             range(p, &format!("global.ancestry.{k}"), *w as f64, 0.0, f64::MAX);
         }
         if let Some(r) = &g.fantasy_race {
             preset_id(p, "global.fantasy_race.preset", &r.preset);
-            unit(p, "global.fantasy_race.strength", r.strength);
+            slider(p, "global.fantasy_race.strength", r.strength);
         }
-        unit(p, "global.body_fat", g.body_fat);
-        unit(p, "global.muscle", g.muscle);
-        unit(p, "global.bust_size", g.bust_size);
-        unit(p, "global.asymmetry", g.asymmetry);
+        slider(p, "global.body_fat", g.body_fat);
+        slider(p, "global.muscle", g.muscle);
+        slider(p, "global.bust_size", g.bust_size);
+        slider(p, "global.asymmetry", g.asymmetry);
 
         let f = &self.frame;
         for (name, v) in [
@@ -500,7 +511,7 @@ impl CharacterSpec {
             ("glutes", f.glutes),
             ("posture", f.posture),
         ] {
-            signed(p, &format!("frame.{name}"), v);
+            slider(p, &format!("frame.{name}"), v);
         }
 
         for (name, part) in self.regions.parts() {
@@ -508,8 +519,8 @@ impl CharacterSpec {
         }
 
         let s = &self.surface;
-        unit(p, "surface.skin.melanin", s.skin.melanin);
-        unit(p, "surface.skin.hemoglobin", s.skin.hemoglobin);
+        slider(p, "surface.skin.melanin", s.skin.melanin);
+        slider(p, "surface.skin.hemoglobin", s.skin.hemoglobin);
         let d = &s.details;
         for (name, v) in [
             ("freckles", d.freckles),
@@ -518,7 +529,7 @@ impl CharacterSpec {
             ("pores", d.pores),
             ("vitiligo", d.vitiligo),
         ] {
-            unit(p, &format!("surface.details.{name}"), v);
+            slider(p, &format!("surface.details.{name}"), v);
         }
         for (list, decals) in [("scars", &d.scars), ("birthmarks", &d.birthmarks), ("tattoos", &d.tattoos)] {
             for (i, dec) in decals.iter().enumerate() {
@@ -538,11 +549,11 @@ impl CharacterSpec {
                 } else if dec.image.contains("..") || dec.image.starts_with('/') || dec.image.starts_with('\\') || dec.image.contains(':') {
                     p.push(format!("{path}.image must be a built-in id, an embedded PNG (data URI) or a path inside the character's folder"));
                 }
-                unit(p, &format!("{path}.uv_center[0]"), dec.uv_center[0]);
-                unit(p, &format!("{path}.uv_center[1]"), dec.uv_center[1]);
-                range(p, &format!("{path}.scale"), dec.scale as f64, 0.001, 1.0);
-                range(p, &format!("{path}.rotation_deg"), dec.rotation_deg as f64, -360.0, 360.0);
-                unit(p, &format!("{path}.opacity"), dec.opacity);
+                range(p, &format!("{path}.uv_center[0]"), dec.uv_center[0] as f64, 0.0, 1.0);
+                range(p, &format!("{path}.uv_center[1]"), dec.uv_center[1] as f64, 0.0, 1.0);
+                range(p, &format!("{path}.scale"), dec.scale as f64, 0.0001, 100.0);
+                range(p, &format!("{path}.rotation_deg"), dec.rotation_deg as f64, -100_000.0, 100_000.0);
+                slider(p, &format!("{path}.opacity"), dec.opacity);
             }
         }
 
@@ -557,8 +568,8 @@ impl CharacterSpec {
             if let Some(id) = &part.style {
                 preset_id(p, &format!("hair.{name}.style"), id);
             }
-            unit(p, &format!("hair.{name}.density"), part.density);
-            unit(p, &format!("hair.{name}.length"), part.length);
+            slider(p, &format!("hair.{name}.density"), part.density);
+            slider(p, &format!("hair.{name}.length"), part.length);
         }
 
         if let Some(id) = &self.privates.kind {
@@ -611,12 +622,9 @@ fn range(p: &mut Vec<String>, path: &str, v: f64, min: f64, max: f64) {
     }
 }
 
-fn unit(p: &mut Vec<String>, path: &str, v: f32) {
-    range(p, path, v as f64, 0.0, 1.0);
-}
-
-fn signed(p: &mut Vec<String>, path: &str, v: f32) {
-    range(p, path, v as f64, -1.0, 1.0);
+/// A slider-style value: anything finite within [`VALUE_LIMIT`].
+fn slider(p: &mut Vec<String>, path: &str, v: f32) {
+    range(p, path, v as f64, -VALUE_LIMIT as f64, VALUE_LIMIT as f64);
 }
 
 /// Value names: lowercase letters, digits and underscores.
@@ -650,7 +658,7 @@ fn part_settings(p: &mut Vec<String>, name: &str, part: &PartSettings) {
     catalog_values(p, &path, name, &part.values);
 }
 
-/// Values must be controls the part's catalog region knows, within that control's range.
+/// Values must be controls the part's catalog region knows (any value within [`VALUE_LIMIT`]).
 fn catalog_values(p: &mut Vec<String>, path: &str, part: &str, values: &BTreeMap<String, f32>) {
     let Some(region) = crate::catalog::region_for_part(part) else {
         p.push(format!("{path}: no such body part"));
@@ -658,7 +666,7 @@ fn catalog_values(p: &mut Vec<String>, path: &str, part: &str, values: &BTreeMap
     };
     for (k, v) in values {
         match region.control(k) {
-            Some(c) => range(p, &format!("{path}.values.{k}"), *v as f64, c.min as f64, 1.0),
+            Some(_) => slider(p, &format!("{path}.values.{k}"), *v),
             None => p.push(format!("{path}.values.{k}: \"{k}\" is not a {} control", region.label.to_lowercase())),
         }
     }
@@ -693,7 +701,7 @@ mod tests {
     #[test]
     fn out_of_range_values_are_listed_by_path() {
         let err = CharacterSpec::from_json(
-            r#"{ "global": { "height_cm": 9000, "muscle": 2 }, "regions": { "nose": { "values": { "bridge_hump": -3, "bridge_heigth": 0.2 } }, "head": { "values": { "shape_oval": -0.5 } } } }"#,
+            r#"{ "global": { "height_cm": 900000, "muscle": 200 }, "regions": { "nose": { "values": { "bridge_hump": -300, "bridge_heigth": 0.2 } }, "head": { "values": { "shape_oval": 101 } } } }"#,
         )
         .unwrap_err();
         let SpecError::Invalid(problems) = err else { panic!("{err:?}") };
@@ -702,8 +710,16 @@ mod tests {
         assert!(problems.iter().any(|m| m.starts_with("global.muscle")));
         assert!(problems.iter().any(|m| m.starts_with("regions.nose.values.bridge_hump")));
         assert!(problems.iter().any(|m| m.starts_with("regions.nose.values.bridge_heigth") && m.contains("not a nose control")));
-        // Single-target controls run 0..1.
         assert!(problems.iter().any(|m| m.starts_with("regions.head.values.shape_oval")));
+    }
+
+    #[test]
+    fn typed_values_may_go_past_the_sliders() {
+        let json = r#"{ "global": { "height_cm": 2500, "muscle": 2.5, "bust_size": 3, "body_fat": -0.4, "age_years": 600 },
+                        "frame": { "glutes": -4 }, "regions": { "head": { "values": { "shape_oval": -0.5 } } } }"#;
+        let (v, _) = CharacterSpec::from_json(json).unwrap();
+        assert_eq!(v.spec().global.bust_size, 3.0);
+        assert_eq!(v.spec().frame.glutes, -4.0);
     }
 
     #[test]

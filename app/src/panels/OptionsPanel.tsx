@@ -1,4 +1,5 @@
-import { ADULT_AGE_YEARS, catalog, type HeightUnit } from "../core";
+import { useEffect, useState } from "react";
+import { ADULT_AGE_YEARS, catalog, cupForDifference, differenceForCup, loadBodyModel, type BodyModel, type HeightUnit } from "../core";
 import { useEditor } from "../editor";
 import { HeightInput, Section, Slider } from "./controls";
 import { PresetPicker } from "./PresetPicker";
@@ -11,6 +12,54 @@ interface Props {
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const signed = (v: number) => (v > 0 ? "+" : "") + Math.round(v * 100);
 const title = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+/**
+ * Bust size, read out as a tape measure would give it: the cup (US sizing,
+ * from bust minus underbust) and the bust circumference. Type a cup ("DD",
+ * "34G") or a circumference ("96 cm", "38 in") and the size is found for it.
+ */
+function BustSlider({ heightUnit }: { heightUnit: HeightUnit }) {
+  const { spec, update } = useEditor();
+  const [model, setModel] = useState<BodyModel | null>(null);
+  const [measure, setMeasure] = useState<{ bust: number; underbust: number } | null>(null);
+  useEffect(() => {
+    loadBodyModel().then(setModel, () => setModel(null));
+  }, []);
+  useEffect(() => {
+    if (!model) return;
+    const t = setTimeout(() => setMeasure(model.measureBust(spec)), 120);
+    return () => clearTimeout(t);
+  }, [model, spec]);
+
+  const inches = heightUnit === "ft_in";
+  const girth = (cm: number) => (inches ? `${(cm / 2.54).toFixed(1)} in` : `${Math.round(cm)} cm`);
+  const display = measure ? `${cupForDifference(measure.bust - measure.underbust)} · ${girth(measure.bust)}` : `${Math.round(spec.global.bust_size * 100)}%`;
+
+  const parse = (text: string): number | null => {
+    if (!model) return null;
+    const t = text.trim().toLowerCase().replace(",", ".");
+    const num = t.match(/^(\d*\.?\d+)\s*(cm|in|"|inch|inches)?$/);
+    if (num) {
+      const n = Number(num[1]);
+      const unitIn = num[2] ? num[2] !== "cm" : inches;
+      return model.bustSizeFor(spec, "bust", unitIn ? n * 2.54 : n);
+    }
+    const diff = differenceForCup(t.replace(/\s*cup$/, ""));
+    return diff === null ? null : model.bustSizeFor(spec, "cup", diff);
+  };
+
+  return (
+    <Slider
+      label="Bust"
+      value={spec.global.bust_size}
+      min={0}
+      max={1.5}
+      display={display}
+      parse={parse}
+      onChange={(v) => update((d) => void (d.global.bust_size = v))}
+    />
+  );
+}
 
 export function OptionsPanel({ heightUnit, setHeightUnit }: Props) {
   const { spec, update } = useEditor();
@@ -29,13 +78,14 @@ export function OptionsPanel({ heightUnit, setHeightUnit }: Props) {
           min={1}
           max={120}
           step={1}
+          limits={[0, 100000]}
           format={(v) => `${Math.round(v)} years`}
           onChange={(v) => update((d) => void (d.global.age_years = v))}
         />
         <HeightInput cm={g.height_cm} unit={heightUnit} onUnitChange={setHeightUnit} onChange={(cm) => update((d) => void (d.global.height_cm = cm))} />
         <Slider label="Body fat" value={g.body_fat} min={0} max={1} format={pct} onChange={(v) => update((d) => void (d.global.body_fat = v))} />
         <Slider label="Muscles" value={g.muscle} min={0} max={1} format={pct} onChange={(v) => update((d) => void (d.global.muscle = v))} />
-        <Slider label="Bust size" value={g.bust_size} min={0} max={1} format={pct} onChange={(v) => update((d) => void (d.global.bust_size = v))} />
+        <BustSlider heightUnit={heightUnit} />
         <Slider label="Asymmetry" value={g.asymmetry} min={0} max={1} format={pct} onChange={(v) => update((d) => void (d.global.asymmetry = v))} />
       </Section>
 
@@ -47,6 +97,7 @@ export function OptionsPanel({ heightUnit, setHeightUnit }: Props) {
             value={g.ancestry[k] ?? 0}
             min={0}
             max={1}
+            limits={[0, 1]}
             format={pct}
             onChange={(v) =>
               update((d) => {

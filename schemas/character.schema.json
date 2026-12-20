@@ -409,7 +409,7 @@
           "default": 0.5
         },
         "bust_size": {
-          "description": "Bust size, 0..1. Applies to any sex; the default is set by the sex blend.",
+          "description": "Bust size, 0..1 (0.5 = average; the editor's slider goes to 1.5 and\nshows the cup and bust measured on the body). Applies to any sex: on\nmale bodies it works on chest size.",
           "type": "number",
           "format": "float",
           "default": 0.5

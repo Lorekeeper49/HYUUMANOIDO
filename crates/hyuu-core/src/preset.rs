@@ -342,7 +342,7 @@ mod tests {
     fn bad_preset_values_are_rejected() {
         let unknown = preset("frame", r#"{ "shoulder_wdith": 0.5 }"#);
         assert!(matches!(apply_preset(&base(), &unknown, Side::Both), Err(PresetError::Apply { .. })));
-        let out_of_range = preset("global", r#"{ "height_cm": 5000 }"#);
+        let out_of_range = preset("global", r#"{ "height_cm": 500000 }"#);
         assert!(matches!(apply_preset(&base(), &out_of_range, Side::Both), Err(PresetError::Apply { .. })));
     }
 

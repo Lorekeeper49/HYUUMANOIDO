@@ -435,7 +435,8 @@ pub fn control_targets(region: &Region, control: &Control, value: f32, side: Opt
                 }
             }
             Targets::Single(t) => {
-                if value > 0.0 {
+                // Negative (typed) values push the shape the other way.
+                if value != 0.0 {
                     out.push((fill(t), value));
                 }
             }
@@ -500,6 +501,9 @@ mod tests {
         let t = control_targets(hand, hand.control("size").unwrap(), -0.25, Some("r"));
         assert_eq!(t, vec![("armslegs/r-hand-scale-decr".to_string(), 0.25)]);
         let head = region_for_part("head").unwrap();
-        assert!(control_targets(head, head.control("shape_oval").unwrap(), -0.5, None).is_empty());
+        // One-way shapes run 0..1 on the slider; a typed negative pushes the shape the other way.
+        let t = control_targets(head, head.control("shape_oval").unwrap(), -0.5, None);
+        assert_eq!(t.len(), 1);
+        assert_eq!(t[0].1, -0.5);
     }
 }

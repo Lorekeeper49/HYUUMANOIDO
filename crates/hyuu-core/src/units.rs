@@ -6,10 +6,14 @@ use serde::{Deserialize, Serialize};
 pub const CM_PER_INCH: f64 = 2.54;
 pub const INCHES_PER_FOOT: f64 = 12.0;
 
-/// Smallest and largest height the program accepts, in cm. Wide on purpose so
-/// fantasy races (tiny folk, giants) fit.
-pub const MIN_HEIGHT_CM: f64 = 20.0;
-pub const MAX_HEIGHT_CM: f64 = 400.0;
+/// Smallest and largest height the program accepts, in cm (1 cm to 1 km).
+/// Wide on purpose so fantasy races (tiny folk, giants) fit; the editor's
+/// slider covers [`SLIDER_MIN_HEIGHT_CM`]..[`SLIDER_MAX_HEIGHT_CM`] and
+/// anything else can be typed.
+pub const MIN_HEIGHT_CM: f64 = 1.0;
+pub const MAX_HEIGHT_CM: f64 = 100_000.0;
+pub const SLIDER_MIN_HEIGHT_CM: f64 = 20.0;
+pub const SLIDER_MAX_HEIGHT_CM: f64 = 400.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -183,7 +187,7 @@ mod tests {
         assert_eq!(parse_height("", HeightUnit::Cm), Err(HeightParseError::Unreadable));
         assert_eq!(parse_height("tall", HeightUnit::Cm), Err(HeightParseError::Unreadable));
         assert_eq!(parse_height("5 ft 13 in", HeightUnit::Cm), Err(HeightParseError::Unreadable));
-        assert!(matches!(parse_height("5", HeightUnit::Cm), Err(HeightParseError::OutOfRange { .. })));
-        assert!(matches!(parse_height("900 cm", HeightUnit::Cm), Err(HeightParseError::OutOfRange { .. })));
+        assert!(matches!(parse_height("0.5", HeightUnit::Cm), Err(HeightParseError::OutOfRange { .. })));
+        assert!(matches!(parse_height("200000 cm", HeightUnit::Cm), Err(HeightParseError::OutOfRange { .. })));
     }
 }

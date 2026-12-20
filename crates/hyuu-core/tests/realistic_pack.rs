@@ -411,3 +411,41 @@ fn face_shapes_move_the_right_way() {
     assert!(eye_front("eyeLookOutLeft")[0] > 0.0005, "{:?}", eye_front("eyeLookOutLeft"));
     assert!(eye_front("eyeLookUpLeft")[1] > 0.0005);
 }
+
+#[test]
+fn bust_is_measured_like_a_tape_measure() {
+    use hyuu_core::measure::{cup_for_difference, difference_for_cup};
+    use hyuu_core::morph::BustTarget;
+    let m = model();
+    let measure = |bust: f32| {
+        let s = spec(|s| {
+            s.global.sex = 0.0;
+            s.global.bust_size = bust;
+        });
+        let body = m.evaluate(&s);
+        m.measure_bust(&s, &body.positions).expect("bust measures")
+    };
+    // An average adult woman at 1.70 m: underbust around 70-80 cm, a few inches more at the bust.
+    let avg = measure(0.5);
+    assert!((68.0..82.0).contains(&avg.underbust_cm), "{avg:?}");
+    assert!((2.0 * 2.54..7.0 * 2.54).contains(&avg.difference_cm()), "{avg:?}");
+    // Bigger values give bigger busts, past the slider too, over the same ribcage.
+    let mut last = measure(0.0);
+    for v in [0.25, 0.5, 0.75, 1.0, 1.5, 2.0] {
+        let now = measure(v);
+        assert!(now.bust_cm > last.bust_cm + 1.0, "{v}: {now:?} after {last:?}");
+        assert!((now.underbust_cm - avg.underbust_cm).abs() < 0.5, "{v}: {now:?}");
+        last = now;
+    }
+    // Typing a cup finds a size that measures as that cup.
+    let base = spec(|s| s.global.sex = 0.0);
+    for cup in ["B", "DD", "H", "L"] {
+        let v = m.bust_size_for(&base, BustTarget::DifferenceCm(difference_for_cup(cup).unwrap())).expect(cup);
+        assert_eq!(cup_for_difference(measure(v).difference_cm()), cup, "{cup} -> {v}");
+    }
+    let v = m.bust_size_for(&base, BustTarget::BustCm(100.0)).unwrap();
+    assert!((measure(v).bust_cm - 100.0).abs() < 0.5);
+    // A male chest has no cup to speak of.
+    let male = spec(|s| s.global.sex = 1.0);
+    assert!(m.bust_size_for(&male, BustTarget::DifferenceCm(difference_for_cup("G").unwrap())).is_none());
+}

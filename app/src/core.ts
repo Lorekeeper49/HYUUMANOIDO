@@ -103,6 +103,10 @@ export interface BodyModel {
   bakeEyes(spec: CharacterSpec, out: Uint8Array): void;
   /** Linear RGB multiplier for hair-tinted parts. */
   hairTint(spec: CharacterSpec, tintMean: number, eyelashes: boolean): [number, number, number];
+  /** Tape measurements of the bust in cm, or null. */
+  measureBust(spec: CharacterSpec): { bust: number; underbust: number } | null;
+  /** The bust size value reaching a cup (bust-underbust difference, cm) or a bust circumference (cm), or null. */
+  bustSizeFor(spec: CharacterSpec, kind: "cup" | "bust", cm: number): number | null;
 }
 
 async function createBodyModel(url: string): Promise<BodyModel> {
@@ -143,6 +147,11 @@ async function createBodyModel(url: string): Promise<BodyModel> {
       const t = preview.hairTint(json(spec), mean, lashes);
       return [t[0], t[1], t[2]];
     },
+    measureBust: (spec) => {
+      const m = preview.measureBust(json(spec));
+      return m.length === 2 ? { bust: m[0], underbust: m[1] } : null;
+    },
+    bustSizeFor: (spec, kind, cm) => preview.bustSizeFor(json(spec), kind, cm) ?? null,
   };
 }
 
@@ -179,4 +188,10 @@ export function decalThumbnail(id: string): string {
 
 export const MIN_HEIGHT_CM = () => wasm.minHeightCm();
 export const MAX_HEIGHT_CM = () => wasm.maxHeightCm();
+export const SLIDER_MIN_HEIGHT_CM = () => wasm.sliderMinHeightCm();
+export const SLIDER_MAX_HEIGHT_CM = () => wasm.sliderMaxHeightCm();
+/** How far past 0..1 / -1..1 a slider value may be typed (either way). */
+export const VALUE_LIMIT = () => wasm.valueLimit();
+export const cupForDifference = (cm: number): string => wasm.cupForDifference(cm);
+export const differenceForCup = (cup: string): number | null => wasm.differenceForCup(cup) ?? null;
 export const ADULT_AGE_YEARS = 18;

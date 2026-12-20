@@ -152,7 +152,7 @@ export function SurfacePanel() {
         <Slider label="Extra wrinkles" value={d.wrinkles} min={0} max={1} format={pct} onChange={(v) => update((x) => void (x.surface.details.wrinkles = v))} />
         <Slider label="Vitiligo" value={d.vitiligo} min={0} max={1} format={pct} onChange={(v) => update((x) => void (x.surface.details.vitiligo = v))} />
         <p className="hint">Wrinkles and age spots also come with age. Freckles gather on the face, shoulders and forearms. The pattern changes with the seed.</p>
-        <Slider label="Seed" value={spec.seed} min={0} max={9999} step={1} format={(v) => String(Math.round(v))} onChange={(v) => update((x) => void (x.seed = Math.round(v)))} />
+        <Slider label="Seed" value={spec.seed} min={0} max={9999} step={1} limits={[0, 4294967295]} format={(v) => String(Math.round(v))} onChange={(v) => update((x) => void (x.seed = Math.round(v)))} />
       </Section>
 
       <DecalsSection />

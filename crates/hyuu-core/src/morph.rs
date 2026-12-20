@@ -12,6 +12,7 @@ use std::sync::OnceLock;
 use crate::assets::{decode_target, AssetError, AssetPack, SparseTarget};
 use crate::catalog;
 use crate::constraints::ValidatedSpec;
+use crate::measure::{self, BustMeasure};
 use crate::mesh;
 use crate::spec::CharacterSpec;
 
@@ -53,8 +54,8 @@ pub fn age_weights(a: f32) -> [f32; 4] {
 }
 
 /// Weights of the min / average / max corners for a 0..1 value with 0.5 = average.
+/// Values past 0 or 1 (typed in) carry on past the end targets.
 pub fn three_weights(v: f32) -> [f32; 3] {
-    let v = v.clamp(0.0, 1.0);
     if v < 0.5 {
         [1.0 - 2.0 * v, 2.0 * v, 0.0]
     } else {
@@ -130,7 +131,7 @@ pub fn macro_and_shape_weights(spec: &CharacterSpec) -> Vec<(String, f32)> {
     for (gi, gname) in GENDERS.iter().enumerate() {
         for (ai, aname) in AGES.iter().enumerate() {
             let ga = gender[gi] * age[ai];
-            if ga < MIN_WEIGHT {
+            if ga.abs() < MIN_WEIGHT {
                 continue;
             }
             for (ri, (_, rname)) in RACES.iter().enumerate() {
@@ -139,7 +140,7 @@ pub fn macro_and_shape_weights(spec: &CharacterSpec) -> Vec<(String, f32)> {
             for (mi, mname) in MUSCLES.iter().enumerate() {
                 for (wi, wname) in BODY_WEIGHTS.iter().enumerate() {
                     let gamw = ga * muscle[mi] * weight[wi];
-                    if gamw < MIN_WEIGHT {
+                    if gamw.abs() < MIN_WEIGHT {
                         continue;
                     }
                     push(&mut out, format!("macrodetails/universal-{gname}-{aname}-{mname}-{wname}"), gamw);
@@ -211,6 +212,15 @@ fn signed_noise(seed: u32, i: u32) -> f32 {
     x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     x ^= x >> 31;
     (x >> 40) as f32 / (1u64 << 23) as f32 - 1.0
+}
+
+/// What a typed bust size asks for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BustTarget {
+    /// Bust minus underbust, as a cup size gives it.
+    DifferenceCm(f32),
+    /// Bust circumference.
+    BustCm(f32),
 }
 
 /// A loaded base mesh with its targets, ready to evaluate characters.
@@ -291,11 +301,16 @@ impl MorphModel {
 
     /// Builds the body for a character and fits it to the exact height.
     pub fn evaluate(&self, spec: &ValidatedSpec) -> Evaluated {
+        self.evaluate_filtered(spec, |_| true)
+    }
+
+    /// [`Self::evaluate`] using only the targets `keep` accepts.
+    fn evaluate_filtered(&self, spec: &ValidatedSpec, keep: impl Fn(&str) -> bool) -> Evaluated {
         let spec = spec.spec();
         let mut positions = self.pack.positions.clone();
         let mut applied = 0;
         let mut missing = Vec::new();
-        for (name, w) in self.weights(spec) {
+        for (name, w) in self.weights(spec).into_iter().filter(|(n, _)| keep(n)) {
             let Some(&i) = self.by_name.get(&name) else {
                 missing.push(name);
                 continue;
@@ -311,6 +326,61 @@ impl MorphModel {
         }
         let height_scale = mesh::fit_to_height(&mut positions, Some(&self.body_mask), spec.global.height_cm, &mut []).unwrap_or(1.0);
         Evaluated { positions, height_scale, targets_applied: applied, missing }
+    }
+
+    /// Tape measurements of the bust. `positions` is the body from
+    /// [`Self::evaluate`] for the same spec.
+    pub fn measure_bust(&self, spec: &ValidatedSpec, positions: &[[f32; 3]]) -> Option<BustMeasure> {
+        let reference = self.evaluate_filtered(spec, |n| !n.starts_with("breast/"));
+        measure::bust(&self.pack, positions, &reference.positions)
+    }
+
+    /// The bust size value giving a body this measurement, searching
+    /// outward from the spec's current value. `None` if this body can't
+    /// get within half an inch of it (for example a cup on a male chest).
+    pub fn bust_size_for(&self, spec: &ValidatedSpec, target: BustTarget) -> Option<f32> {
+        let error = |v: f32| -> Option<f32> {
+            let mut s = spec.spec().clone();
+            s.global.bust_size = v;
+            let s = s.validate().ok()?.0;
+            let body = self.evaluate(&s);
+            let m = self.measure_bust(&s, &body.positions)?;
+            Some(match target {
+                BustTarget::DifferenceCm(d) => m.difference_cm() - d,
+                BustTarget::BustCm(b) => m.bust_cm - b,
+            })
+        };
+        // Sample a wide stretch, then narrow down the crossing nearest the current value.
+        let current = spec.spec().global.bust_size;
+        let samples: Vec<(f32, f32)> = (0..=28).filter_map(|i| {
+            let v = -1.0 + i as f32 * 0.25;
+            error(v).map(|e| (v, e))
+        }).collect();
+        let mut best: Option<(f32, f32)> = None;
+        for w in samples.windows(2) {
+            let ((a, ea), (b, eb)) = (w[0], w[1]);
+            if ea == 0.0 || ea.signum() != eb.signum() {
+                let (mut lo, mut hi, mut elo) = (a, b, ea);
+                for _ in 0..14 {
+                    let mid = 0.5 * (lo + hi);
+                    let em = error(mid)?;
+                    if em.signum() == elo.signum() {
+                        (lo, elo) = (mid, em);
+                    } else {
+                        hi = mid;
+                    }
+                }
+                let v = 0.5 * (lo + hi);
+                if best.map_or(true, |(bv, _)| (v - current).abs() < (bv - current).abs()) {
+                    best = Some((v, 0.0));
+                }
+            }
+        }
+        if best.is_none() {
+            // No crossing: the closest the body gets, if close enough.
+            best = samples.iter().copied().map(|(v, e)| (v, e.abs())).min_by(|a, b| a.1.total_cmp(&b.1)).filter(|(_, e)| *e <= 1.27);
+        }
+        best.map(|(v, _)| (v * 1000.0).round() / 1000.0)
     }
 
     /// Writes render-vertex positions (x, y, z per render vertex) into `out`.

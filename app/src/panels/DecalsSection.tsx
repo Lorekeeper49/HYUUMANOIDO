@@ -108,8 +108,8 @@ export function DecalsSection() {
                     Remove
                   </button>
                 </div>
-                <Slider label="Size" value={d.scale * 100} min={1} max={60} step={0.5} format={(v) => `${v.toFixed(1)} cm`} onChange={(v) => edit(list, i, (x) => void (x.scale = v / 100))} />
-                <Slider label="Rotation" value={d.rotation_deg} min={-180} max={180} step={1} format={(v) => `${Math.round(v)}°`} onChange={(v) => edit(list, i, (x) => void (x.rotation_deg = v))} />
+                <Slider label="Size" value={d.scale * 100} min={1} max={60} step={0.5} limits={[0.01, 10000]} format={(v) => `${v.toFixed(1)} cm`} onChange={(v) => edit(list, i, (x) => void (x.scale = v / 100))} />
+                <Slider label="Rotation" value={d.rotation_deg} min={-180} max={180} step={1} limits={[-100000, 100000]} format={(v) => `${Math.round(v)}°`} onChange={(v) => edit(list, i, (x) => void (x.rotation_deg = v))} />
                 <Slider
                   label={kind === "tattoo" ? "Ink strength" : "Strength"}
                   value={d.opacity}
