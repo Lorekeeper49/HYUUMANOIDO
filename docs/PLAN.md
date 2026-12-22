@@ -113,6 +113,13 @@ Drop in or paste a picture of a humanoid (concept art, a full-body drawing, a tu
 
 **Accuracy is measured, not assumed:** a held-out set of synthetic renders, plus a small hand-checked set of real concept art (used only for testing), with per-option error reported in the test suite.
 
+**As built (phase 10):** `hyuu-vision` (reading, fitting, importing), `tools/render-training`, `tools/train-image-reader`, and the "From picture…" window. The reader is 20 MB, runs on the processor and was trained for 8 passes over 80,000 views (whole and close-up) of 20,000 random dressed characters.
+- *Measured on characters it never saw* (`crates/hyuu-vision/tests/accuracy.rs`, 60 front views): joints 0.35% of the picture off, facing 2° off; art style 58, hairstyle 52, bottoms 56 and tops 47 of 60 right. Share of the differences between characters it explains: skin tone 80%, hair colour 45%, sex 40%, age 23%, head size 20%, shoulders 19%, hips 17%.
+- *Parts few characters have* (4,000 harder pictures; noticed in the whole picture / in the close-up of the head): wings 90/67%, horns 56/80%, animal ears 41/71%, tails 41/51%, beards 29/68%, tusks 15/65%, crests 17/48%, fins 5/9%. It says one is there when it isn't in under 1%.
+- *Not readable:* body fat, muscle, bust size and most face values stay close to a guess. From no fat to the most, the waist only goes from 17% to 19% of the height, a few pixels at 256 x 256 and under clothes, and even exact joints and outlines don't tell them apart. The reader can't tell eye colour either, so it is taken from the picture's own pixels when the eyes are large enough (about a third less error). Unusual skin (red, blue...) is also taken straight from the picture. A second training run with a larger body part of the network did no better and was dropped.
+- *A picture into a character:* over 30 pictures the error in fat, proportions, shoulders and hips together fell from 1.76 (default character) to 1.60 (read) and 1.54 (fitted).
+- *Not done:* matching the built-in suits and other ready-made clothes (a suit becomes a bodysuit in its colour), patterns on clothes, the hand-checked set of real concept art, so results on outside pictures aren't measured; running on the graphics card; body-shape models as downloaded readers (pose models only).
+
 ## Clothing
 Characters can be dressed instead of naked. Clothing is an optional layer: none (naked, the default), or one or more garments worn in layers. Every garment follows the body through every morph, every art style and the procedural generator, and exports rigged with the body.
 

@@ -125,7 +125,13 @@ Add category names or ids at the end (`-- nose outfit`) to redraw only those.
 
 The result is an ordinary character. Privates are never turned on by a picture, and are turned off if the figure looks under 18.
 
-Hidden things are guesses: the body under loose clothes, the back of the head, the height. Expect a close starting point, not a copy.
+Hidden things are guesses: the body under loose clothes, the back of the head, the height. Expect a close starting point, not a copy. What to expect, measured on characters the program drew itself:
+
+- **Reliable:** joints, which way the figure faces, art style, skin colour, wings, and the hairstyle and hat when the head is clear.
+- **Often right, worth a look:** kind and length of clothes, sex, hair colour, horns, beards, animal ears, tails.
+- **Rough or not read, set these yourself:** age and proportions (rough); body fat, muscle, bust size, face shape and features, eyebrows, fins (close to guesses).
+
+How well it reads drawings and photos made elsewhere hasn't been measured.
 
 **Readers…** adds a pose model of your own (ONNX, 17 COCO joints: MoveNet, HRNet, ViTPose, SimpleBaseline or RTMPose) for finding the joints. None come with the program; you see and accept its licence before a download.
 

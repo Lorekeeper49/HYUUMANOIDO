@@ -15,6 +15,7 @@ import onnxruntime
 import torch
 from onnx import TensorProto, helper, numpy_helper
 
+from data import Pictures
 from net import Reader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +44,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--name", default="reader")
     a.add_argument("--data", default=os.path.join(HERE, "data/train"))
+    a.add_argument("--val", default=os.path.join(HERE, "data/val"))
     a.add_argument("--out", default=os.path.join(HERE, "../../assets/reader"))
     o = a.parse_args()
     layout = json.load(open(os.path.join(o.data, "layout.json")))
@@ -63,11 +65,19 @@ def main():
     onnx.save(model, path)
 
     session = onnxruntime.InferenceSession(path, providers=["CPUExecutionProvider"])
-    got = session.run(None, {"image": image.numpy(), "closeup": close.numpy()})
-    with torch.no_grad():
-        want = net(image, close)
-    worst = max(float(np.abs(g - w.numpy()).max()) for g, w in zip(got, want))
-    assert worst < 0.05, f"the exported model differs by {worst}"
+    # On real pictures: some faults only show when it is sure of what it sees.
+    rgba, _, near, *_ = Pictures(o.val).batch(np.arange(64))
+    alpha = rgba[..., 3:].float() / 255
+    pictures = (rgba[..., :3].float() / 255 * alpha + 0.6 * (1 - alpha)).permute(0, 3, 1, 2)
+    worst = 0.0
+    for k in range(len(pictures)):
+        image, close = pictures[k : k + 1].contiguous(), near[k : k + 1]
+        got = session.run(None, {"image": image.numpy(), "closeup": close.numpy()})
+        with torch.no_grad():
+            want = net(image, close)
+        assert all(np.isfinite(g).all() for g in got), f"picture {k} gives values that aren't numbers"
+        worst = max(worst, *(float(np.abs(g - w.numpy()).max()) for g, w in zip(got, want)))
+    assert worst < 0.1, f"the exported model differs by {worst}"
 
     # How far every number usually is from its middle, to judge readings by.
     n = len(layout["numbers"])

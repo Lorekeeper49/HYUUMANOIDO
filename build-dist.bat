@@ -16,6 +16,8 @@ call npm ci || call npm install || (popd & goto :fail)
 echo [HYUUMANOIDO] Running tests...
 popd
 cargo test --workspace --quiet || goto :fail
+rem How well pictures are read; too slow without optimisation.
+cargo test --release -p hyuu-vision --features onnx --test accuracy --quiet || goto :fail
 
 echo [HYUUMANOIDO] Building installers - this takes a few minutes...
 pushd app

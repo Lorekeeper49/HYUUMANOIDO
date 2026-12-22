@@ -76,7 +76,9 @@ class Reader(nn.Module):
         xs = (torch.arange(w, device=heat.device, dtype=torch.float32) + 0.5) / w
         gx, gy = xs.repeat(h), xs.repeat_interleave(w)
         px, py = (p * gx).sum(2), (p * gy).sum(2)
-        spread = torch.sqrt((p * (gx * gx + gy * gy)).sum(2) - px * px - py * py + 1e-6)
+        # Summed from the middle: the difference of two big sums can come out
+        # below zero on a CPU, and its root would spoil everything after it.
+        spread = torch.sqrt((p * ((gx - px.unsqueeze(2)) ** 2 + (gy - py.unsqueeze(2)) ** 2)).sum(2) + 1e-6)
         points = torch.stack([px, py, spread], 2)
         mask = self.mask(self.last(torch.cat([F.interpolate(z, scale_factor=2.0, mode="nearest"), fine], 1)))
         top = feats[-1]

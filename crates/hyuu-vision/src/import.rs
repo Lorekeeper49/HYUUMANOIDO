@@ -146,6 +146,51 @@ pub fn sample(img: &Image, mask: &Mask, part: Part) -> Option<[f32; 3]> {
     }))
 }
 
+/// The colour of the irises in a close-up: what is neither the white of the
+/// eye nor pupil, lashes or outline. `None` if the eyes are too small to tell.
+pub fn iris(img: &Image, mask: &Mask) -> Option<[f32; 3]> {
+    let (w, h, eyes) = (mask.width as f32, mask.height as f32, Part::Eyes as u8);
+    let mut colors: Vec<[f32; 3]> = Vec::new();
+    // Every pixel of the picture, not of the coarse mask.
+    let range = |o: f32, s: f32, n: u32| (o.max(0.0) as u32, (o + s).clamp(0.0, n as f32) as u32);
+    let ((x0, x1), (y0, y1)) = (range(mask.area.x, mask.area.w, img.width), range(mask.area.y, mask.area.h, img.height));
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let mx = ((x as f32 + 0.5 - mask.area.x) / mask.area.w * w) as usize;
+            let my = ((y as f32 + 0.5 - mask.area.y) / mask.area.h * h) as usize;
+            // Not at the lids: the mask is coarse and would let skin in.
+            let inside = |x: usize, y: usize| x < mask.width && y < mask.height && mask.parts[y * mask.width + x] == eyes;
+            if my == 0 || !inside(mx, my) || !inside(mx, my - 1) || !inside(mx, my + 1) {
+                continue;
+            }
+            let q = &img.rgba[((y * img.width + x) * 4) as usize..][..4];
+            if q[3] > 200 {
+                colors.push([q[0], q[1], q[2]].map(|v| v as f32 / 255.0));
+            }
+        }
+    }
+    if colors.len() < 60 {
+        return None;
+    }
+    colors.sort_by(|a, b| light(*a).total_cmp(&light(*b)));
+    let white = colors[colors.len() * 95 / 100];
+    let strength = |c: [f32; 3]| c.iter().copied().fold(0.0, f32::max) - c.iter().copied().fold(1.0, f32::min);
+    // Like the white, only shaded: about the same mix of colours.
+    let whitish = |c: [f32; 3]| light(c) > 0.55 * light(white) && (0..3).all(|k| (c[k] / light(c).max(0.01) - white[k] / light(white).max(0.01)).abs() < 0.16);
+    let mut left: Vec<[f32; 3]> = colors.iter().copied().filter(|c| !whitish(*c) && light(*c) > 0.12 * light(white)).collect();
+    if left.len() < 20 || left.len() * 12 < colors.len() {
+        return None;
+    }
+    // The clearer half of the colours; lashes and shadows are dull.
+    left.sort_by(|a, b| strength(*b).total_cmp(&strength(*a)));
+    left.truncate((left.len() / 2).max(10));
+    Some(std::array::from_fn(|k| {
+        let mut v: Vec<f32> = left.iter().map(|c| c[k]).collect();
+        v.sort_by(f32::total_cmp);
+        v[v.len() / 2]
+    }))
+}
+
 fn rgb(c: [f32; 3]) -> Rgb {
     Rgb(c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8))
 }
@@ -167,20 +212,41 @@ pub fn natural(tone: [f32; 3]) -> (f32, f32) {
     (best.1, best.2)
 }
 
+/// Whether no natural skin looks like this, also in shadow or warm light.
+fn is_unnatural(tone: [f32; 3]) -> bool {
+    light(tone) > 0.08 && unnatural_by(tone) > 0.12
+}
+
+/// How far the mix of colours is from any natural skin's that could be this
+/// bright: light only makes a dark skin a little brighter. Drawn natural
+/// skins stay under 0.03; the rest up to the limit is room for coloured light.
+fn unnatural_by(tone: [f32; 3]) -> f32 {
+    let mix = |c: [f32; 3]| c.map(|v| v / c.iter().sum::<f32>().max(0.05));
+    let t = mix(tone);
+    let skins = (0..=20).flat_map(|m| (0..=4).map(move |h| natural_tone(m as f32 / 20.0, h as f32 / 4.0)));
+    skins.filter(|n| light(*n) > 0.75 * light(tone)).map(|n| (0..3).map(|k| (mix(n)[k] - t[k]).abs()).sum::<f32>()).fold(f32::MAX, f32::min)
+}
+
 struct Colors<'a> {
     views: &'a [(Image, Reading)],
     numbers: &'a [Estimate],
 }
 
 impl Colors<'_> {
-    /// Average over the views that show it; close-ups first.
+    /// Average over the views that show it. The close-up of the head comes first
+    /// for what is on the head; of clothes it only shows the collar.
     fn seen(&self, part: Part) -> Option<[f32; 3]> {
+        let clothes = matches!(part, Part::Top | Part::Over | Part::Bottom | Part::OnePiece | Part::Feet | Part::Hands);
         let all: Vec<[f32; 3]> = self
             .views
             .iter()
             // Without a reader the outline says nothing about parts.
             .filter(|(_, r)| !r.choices.is_empty())
-            .filter_map(|(img, r)| r.head.as_ref().and_then(|m| sample(img, m, part)).or_else(|| sample(img, &r.mask, part)))
+            .filter_map(|(img, r)| {
+                let near = || r.head.as_ref().and_then(|m| sample(img, m, part));
+                let whole = || sample(img, &r.mask, part);
+                if clothes { whole().or_else(near) } else { near().or_else(whole) }
+            })
             .collect();
         (!all.is_empty()).then(|| std::array::from_fn(|k| all.iter().map(|c| c[k]).sum::<f32>() / all.len() as f32))
     }
@@ -329,7 +395,13 @@ pub fn import(model: &MorphModel, base: &ValidatedSpec, views: &[(Image, Reading
         if let Some(tone) = colors.both("tone", Part::Skin, 0.4) {
             let sk = &mut s.surface.skin;
             let used = take("skin");
-            if kind == "custom" {
+            // Unusual colours are taken as they are in the picture: mixing in
+            // the reader's guess turns red into brown.
+            let seen = colors.seen(Part::Skin);
+            let missed = kind != "custom" && seen.is_some_and(is_unnatural);
+            let custom = kind == "custom" || missed;
+            let (tone, p) = (if custom { seen.unwrap_or(tone) } else { tone }, if missed { 0.7 } else { p });
+            if custom {
                 if used {
                     sk.custom_color = Some(rgb(tone));
                 }
@@ -343,8 +415,10 @@ pub fn import(model: &MorphModel, base: &ValidatedSpec, views: &[(Image, Reading
             tell(&mut found, "skin", "Skin colour".into(), rgb(tone).to_hex(), p * 0.9, p < 0.6, used);
         }
     }
-    if let Some(c) = colors.thought("eyes") {
-        let confidence = ["eyes.r", "eyes.g", "eyes.b"].map(|k| sure(index(k))).iter().sum::<f32>() / 3.0;
+    // From the picture where the eyes are large enough, else the reader's guess.
+    let irises = views.iter().filter(|(_, r)| !r.choices.is_empty()).find_map(|(img, r)| iris(img, r.head.as_ref()?));
+    if let Some(c) = irises.or_else(|| colors.thought("eyes")) {
+        let confidence = if irises.is_some() { 0.75 } else { ["eyes.r", "eyes.g", "eyes.b"].map(|k| sure(index(k))).iter().sum::<f32>() / 3.0 };
         let used = take("eyes") && confidence > 0.05;
         if used {
             s.surface.eye_color = rgb(c);
@@ -368,7 +442,7 @@ pub fn import(model: &MorphModel, base: &ValidatedSpec, views: &[(Image, Reading
         tell(&mut found, key, label.into(), pretty(id), p, p < 0.5, used);
     }
     if !chances.is_empty() {
-        if let Some(c) = colors.both("hair", Part::Hair, 0.45) {
+        if let Some(c) = colors.both("hair", Part::Hair, 0.6) {
             let shown = colors.seen(Part::Hair).is_some();
             if take("hair") {
                 s.surface.hair_color = rgb(c);
@@ -557,4 +631,24 @@ type GarmentsRef<'a> = dyn Fn(&str) -> Option<Arc<GarmentFile>> + 'a;
 pub fn is_safe(base: &CharacterSpec, o: &Outcome) -> bool {
     let p = &o.spec.spec().privates;
     !p.enabled || (base.privates.enabled && o.spec.is_adult())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_impossible_skin_is_unnatural() {
+        for m in 0..=10 {
+            for light in [[0.6, 0.6, 0.6], [1.0, 1.0, 1.0], [1.0, 0.95, 0.88]] {
+                let n = natural_tone(m as f32 / 10.0, 0.5);
+                let seen = [0, 1, 2].map(|k| n[k] * light[k]);
+                assert!(!is_unnatural(seen), "{m} {light:?} {}", unnatural_by(seen));
+            }
+        }
+        for c in [[0.62, 0.23, 0.2], [0.8, 0.2, 0.15], [0.3, 0.45, 0.8], [0.35, 0.65, 0.3], [0.6, 0.35, 0.75]] {
+            println!("{c:?} {:.3}", unnatural_by(c));
+            assert!(is_unnatural(c), "{c:?} {}", unnatural_by(c));
+        }
+    }
 }

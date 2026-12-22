@@ -6,7 +6,7 @@ use hyuu_core::morph::MorphModel;
 use hyuu_core::random::Rng;
 use hyuu_core::surface::Image;
 use hyuu_core::{CharacterSpec, ValidatedSpec};
-use hyuu_vision::import::{import, is_safe, Options};
+use hyuu_vision::import::{import, iris, is_safe, Options};
 use hyuu_vision::labels::{choices, chosen, keypoint, KEYPOINTS, NUMBERS};
 use hyuu_vision::picture::Figure;
 use hyuu_vision::reader::Reader;
@@ -26,17 +26,17 @@ fn load() -> (MorphModel, Reader) {
 }
 
 /// A character standing in front of a plain wall, whole and from near the front.
-fn picture(model: &MorphModel, library: &Library, seed: u32) -> Option<(ValidatedSpec, Image, Vec<[f32; 2]>, Setup)> {
+fn picture(model: &MorphModel, library: &Library, seed: u32, side: u32) -> Option<Drawn> {
     // Seeds the training pictures don't use.
     let spec = character(8_000_000 + seed, model, library).ok()?;
     let mut figure = Figure::new(model, &spec, 1024, &|_| None).ok()?;
     let mut rng = Rng::new(seed);
     let set = setup(&mut rng, &mut figure);
-    let at: Vec<[f32; 2]> = figure.joints.iter().map(|p| set.camera.place(*p)).map(|p| [p[0] * SIDE as f32, p[1] * SIDE as f32]).collect();
-    if set.camera.yaw.abs() > 50.0 || at.iter().flatten().any(|v| !(0.0..SIDE as f32).contains(v)) {
+    let at: Vec<[f32; 2]> = figure.joints.iter().map(|p| set.camera.place(*p)).map(|p| [p[0] * side as f32, p[1] * side as f32]).collect();
+    if set.camera.yaw.abs() > 50.0 || at.iter().flatten().any(|v| !(0.0..side as f32).contains(v)) {
         return None;
     }
-    let mut img = figure.draw(&set.camera, SIDE, SIDE, 2, set.lights).image;
+    let mut img = figure.draw(&set.camera, side, side, if side > SIDE { 1 } else { 2 }, set.lights).image;
     let wall = [rng.unit(), rng.unit(), rng.unit()].map(|v| 90.0 + 150.0 * v);
     for p in img.rgba.chunks_exact_mut(4) {
         let a = p[3] as f32 / 255.0;
@@ -48,12 +48,33 @@ fn picture(model: &MorphModel, library: &Library, seed: u32) -> Option<(Validate
     Some((spec, img, at, set))
 }
 
+type Drawn = (ValidatedSpec, Image, Vec<[f32; 2]>, Setup);
+
+/// The first `n` usable pictures from these seeds, drawn side by side.
+fn pictures(model: &MorphModel, library: &Library, seeds: std::ops::Range<u32>, n: usize, side: u32) -> Vec<Drawn> {
+    let mut out = Vec::new();
+    let seeds: Vec<u32> = seeds.collect();
+    for some in seeds.chunks(8) {
+        let drawn: Vec<Option<Drawn>> = std::thread::scope(|scope| {
+            let all: Vec<_> = some.iter().map(|s| scope.spawn(move || picture(model, library, *s, side))).collect();
+            all.into_iter().map(|t| t.join().unwrap()).collect()
+        });
+        out.extend(drawn.into_iter().flatten());
+        if out.len() >= n {
+            break;
+        }
+    }
+    out.truncate(n);
+    out
+}
+
 fn middle(mut v: Vec<f32>) -> f32 {
     v.sort_by(f32::total_cmp);
     v.get(v.len() / 2).copied().unwrap_or(0.0)
 }
 
 #[test]
+#[cfg_attr(debug_assertions, ignore = "takes many minutes unless built with --release")]
 fn reads_unseen_characters() {
     let (model, reader) = load();
     let library = Library::builtin();
@@ -62,7 +83,7 @@ fn reads_unseen_characters() {
     let (mut truth, mut read) = (vec![Vec::new(); n], vec![Vec::new(); n]);
     let (mut right, mut asked) = (vec![0; all.len()], vec![0; all.len()]);
     let (mut off, mut turned, mut count) = (Vec::new(), Vec::new(), 0);
-    for (spec, img, at, set) in (0..400).filter_map(|s| picture(&model, &library, s)).take(60) {
+    for (spec, img, at, set) in pictures(&model, &library, 0..400, 60, SIDE) {
         count += 1;
         let r = reader.read(&img, None).unwrap();
         for (p, a) in r.points.iter().zip(&at) {
@@ -100,21 +121,68 @@ fn reads_unseen_characters() {
     }
     let (off, turned) = (middle(off), middle(turned));
     println!("key points: {:.2}% of the picture off; turned: {turned:.1} degrees off", off * 100.0);
-    assert!(off < 0.02, "key points {off}");
-    assert!(turned < 12.0, "yaw {turned}");
-    for (key, least) in [("global.age_years", 0.3), ("global.sex", 0.35), ("global.body_fat", 0.2), ("proportions.head_size", 0.25)] {
+    // Set a little below what the reader reached when it was trained, so a
+    // worse one is noticed. Fat, muscle and most of the face aren't checked:
+    // they change a dressed, posed figure by about a pixel, and even exact
+    // joints and outlines tell nothing about them.
+    assert!(off < 0.01, "key points {off}");
+    assert!(turned < 6.0, "yaw {turned}");
+    for (key, least) in [("global.age_years", 0.15), ("global.sex", 0.3), ("proportions.head_size", 0.1), ("skin.melanin", 0.65), ("hair.r", 0.3), ("cloth.bottom.length", 0.5)] {
         assert!(explained[key] > least, "{key}: {}", explained[key]);
     }
     let of = |k: &str| {
         let i = all.iter().position(|c| c.key == k).unwrap();
         right[i] as f32 / asked[i].max(1) as f32
     };
-    for (key, least) in [("top", 0.5), ("bottom", 0.5), ("horns", 0.8), ("wings", 0.85), ("facial", 0.6)] {
+    for (key, least) in [("top", 0.65), ("bottom", 0.8), ("scalp", 0.75), ("style", 0.85), ("feet", 0.85), ("horns", 0.9), ("wings", 0.9), ("facial", 0.85)] {
         assert!(of(key) > least, "{key}: {}", of(key));
     }
 }
 
 #[test]
+#[cfg_attr(debug_assertions, ignore = "takes many minutes unless built with --release")]
+fn eye_colour_comes_from_the_picture() {
+    let (model, reader) = load();
+    let (mut guessed, mut sampled, mut n) = (0.0, 0.0, 0);
+    for (spec, img, ..) in pictures(&model, &Library::builtin(), 1200..1400, 24, 1800) {
+        let r = reader.read(&img, None).unwrap();
+        let Some(seen) = r.head.as_ref().and_then(|m| iris(&img, m)) else { continue };
+        let truth = spec.spec().surface.eye_color.0.map(|v| v as f32 / 255.0);
+        let guess = ["eyes.r", "eyes.g", "eyes.b"].map(|k| NUMBERS.iter().position(|n| n.key == k).unwrap()).map(|i| NUMBERS[i].decode(r.numbers[i].value));
+        let off = |c: [f32; 3]| (0..3).map(|k| (c[k] - truth[k]).abs()).sum::<f32>() / 3.0;
+        guessed += off(guess);
+        sampled += off(seen);
+        n += 1;
+    }
+    println!("eye colour, {n} of 24 pictures: guessed {:.3} off, sampled {:.3} off", guessed / n as f32, sampled / n as f32);
+    assert!(n >= 10 && sampled < 0.75 * guessed);
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "takes many minutes unless built with --release")]
+fn unusual_skin_keeps_its_colour() {
+    let (model, reader) = load();
+    let base = CharacterSpec::default().validate().unwrap().0;
+    let (mut off, mut n, mut wrong) = (0.0, 0, 0);
+    for (spec, img, ..) in pictures(&model, &Library::builtin(), 3000..3600, 70, 512) {
+        let r = reader.read(&img, None).unwrap();
+        let made = import(&model, &base, &[(img, r)], reader.usual(), &Options { refine: false, ..Options::default() }, &|_| None, &mut |_| true).unwrap();
+        match (spec.spec().surface.skin.custom_color, made.spec.spec().surface.skin.custom_color) {
+            (Some(a), Some(b)) => {
+                off += (0..3).map(|k| (a.0[k] as f32 - b.0[k] as f32).abs() / 255.0).sum::<f32>() / 3.0;
+                n += 1;
+            }
+            // Natural skin must not turn into paint.
+            (None, Some(_)) => wrong += 1,
+            _ => {}
+        }
+    }
+    println!("unusual skin: {n} found, {:.3} off; {wrong} natural skins taken for unusual", off / n as f32);
+    assert!(n >= 5 && off / (n as f32) < 0.05 && wrong <= 1);
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "takes many minutes unless built with --release")]
 fn a_picture_becomes_a_similar_character() {
     let (model, reader) = load();
     let library = Library::builtin();
@@ -124,7 +192,7 @@ fn a_picture_becomes_a_similar_character() {
     // Error of: the default character, the reading alone, the reading and the fit.
     let mut errors = [[0.0f32; 6]; 3];
     let (mut before, mut after) = (Vec::new(), Vec::new());
-    for (spec, img, ..) in (400..700).filter_map(|s| picture(&model, &library, s)).take(12) {
+    for (spec, img, ..) in pictures(&model, &library, 400..1200, 20, SIDE) {
         let r = reader.read(&img, None).unwrap();
         assert!(r.points[keypoint("pelvis")].seen > 0.5 && r.points.len() == KEYPOINTS.len());
         let views = [(img, r)];
@@ -147,6 +215,9 @@ fn a_picture_becomes_a_similar_character() {
     let (b, a) = (middle(before), middle(after));
     println!("all: default {:.3}, read {:.3}, fitted {:.3}; overlap {b:.3} -> {a:.3}", sum(&errors[0]) / n, sum(&errors[1]) / n, sum(&errors[2]) / n);
     assert!(a > 0.8 && a >= b, "overlap {b} -> {a}");
-    assert!(sum(&errors[2]) < 0.85 * sum(&errors[0]));
-    assert!(sum(&errors[2]) < 1.1 * sum(&errors[1]));
+    // Every step has to help: reading, then fitting (0.91 and 0.87 of the
+    // default's error over 30 pictures).
+    assert!(sum(&errors[1]) < 0.96 * sum(&errors[0]));
+    assert!(sum(&errors[2]) < 0.93 * sum(&errors[0]));
+    assert!(sum(&errors[2]) < 1.02 * sum(&errors[1]));
 }

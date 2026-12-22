@@ -132,7 +132,12 @@ impl Reader {
         let out = session.run(ort::inputs!["image" => input, "closeup" => flag]).map_err(|e| format!("the reader failed: {e}"))?;
         let get = |n: &str| -> Result<Vec<f32>, String> {
             let v = out.get(n).ok_or_else(|| format!("the reader gave no {n}"))?;
-            Ok(v.try_extract_tensor::<f32>().map_err(|e| e.to_string())?.1.to_vec())
+            let v = v.try_extract_tensor::<f32>().map_err(|e| e.to_string())?.1.to_vec();
+            // Better no character than one made of nonsense.
+            if v.iter().any(|x| !x.is_finite()) {
+                return Err(format!("the reader failed on this picture ({n})"));
+            }
+            Ok(v)
         };
         let mask = get("mask")?;
         let cells = MASK * MASK;
