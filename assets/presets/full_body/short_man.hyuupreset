@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:short_man",
+  "name": "Short, stocky man",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Short, wide and strong.",
+  "tags": [
+    "stocky",
+    "small",
+    "adult",
+    "masculine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 41,
+      "height_cm": 162,
+      "body_fat": 0.6,
+      "muscle": 0.75,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.1,
+        "asian": 0.6,
+        "european": 0.3
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.42,
+        "hemoglobin": 0.5
+      },
+      "hair_color": "#14100E",
+      "eye_color": "#2E1D12"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      },
+      "facial": {
+        "style": "builtin:mustache",
+        "density": 0.9,
+        "length": 0.4
+      }
+    },
+    "frame": {
+      "shoulder_width": 0.5,
+      "neck_thickness": 0.6,
+      "neck_length": -0.4
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "asset",
+          "asset": "builtin:male_worksuit01"
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.35,
+            "sole_cm": 3.5
+          },
+          "fabric": {
+            "color": "#5A3B22"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_wide_set",
+  "name": "Wide-set",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "Far apart.",
+  "tags": [
+    "wide"
+  ],
+  "values": {
+    "values": {
+      "spacing": 0.8
+    }
+  }
+}

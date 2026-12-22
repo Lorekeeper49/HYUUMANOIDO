@@ -252,3 +252,142 @@ fn fantasy_parts_export_skinned_with_tail_bones() {
     assert!(report.files.contains(&dir.join("demon.vrm")), "{report:?}");
     let _ = std::fs::copy(dir.join("demon.glb"), std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("fantasy_check.glb"));
 }
+
+/// An everyday outfit, plus armour with a tinted pattern and a modelled garment.
+fn outfit() -> Vec<hyuu_core::clothing::Garment> {
+    use hyuu_core::clothing::*;
+    let mut shirt = Garment::designed(GarmentKind::Shirt);
+    shirt.fabric.pattern = Pattern::Plaid;
+    let mut skirt = Garment::designed(GarmentKind::Skirt);
+    skirt.fabric.material = Some(FabricKind::ChainMail);
+    let mut hat = Garment { kind: GarmentKind::Asset, asset: Some("builtin:fedora01".into()), layer: Some(Layer::Accessory), ..Garment::default() };
+    hat.fabric.color = Some(hyuu_core::color::Rgb::new(200, 60, 60));
+    vec![shirt, Garment::designed(GarmentKind::Leggings), skirt, Garment::designed(GarmentKind::Hoodie), Garment::designed(GarmentKind::Hoodie), Garment::designed(GarmentKind::Boots), hat]
+}
+
+#[test]
+fn clothes_export_in_every_text_format() {
+    let sp = spec(|s| {
+        s.output.lod_count = 1;
+        s.clothing.garments = outfit();
+    });
+    let bare = spec(|_| {});
+    let opts = ExportOptions::from_spec(&sp);
+    let scene = build_scene(model(), &sp, &opts).unwrap();
+    let naked = build_scene(model(), &bare, &opts).unwrap();
+    assert!(scene.notes.is_empty(), "{:?}", scene.notes);
+    let bones = scene.skeleton.as_ref().unwrap().bones.len();
+    let cloth: Vec<_> = scene.meshes.iter().filter(|m| scene.materials[m.material].is_cloth).collect();
+    assert_eq!(cloth.len(), 7);
+    for m in &cloth {
+        assert_eq!((m.normals.len(), m.uvs.len(), m.skin.len()), (m.positions.len(), m.positions.len(), m.positions.len()), "{}", m.name);
+        assert!(m.skin.iter().flatten().all(|w| (w.0 as usize) < bones));
+        assert!(m.normals.iter().all(|n| ((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt() - 1.0).abs() < 1e-3), "{} normals", m.name);
+    }
+    let names: std::collections::HashSet<_> = scene.meshes.iter().map(|m| m.name.as_str()).collect();
+    assert_eq!(names.len(), scene.meshes.len(), "unique mesh names");
+    // The two hoodies look the same, so they share textures.
+    let hoodies: Vec<_> = cloth.iter().filter(|m| m.name.starts_with("Hoodie")).map(|m| scene.materials[m.material].base_color).collect();
+    assert_eq!(hoodies.len(), 2);
+    assert_eq!(hoodies[0], hoodies[1]);
+    // Covered skin is left out; the boots lift the rest, skeleton included.
+    let (left, all) = (scene.meshes[0].indices.len(), naked.meshes[0].indices.len());
+    assert!(left < all * 3 / 4, "{left} of {all} (head and hands hold most triangles)");
+    let head = |s: &hyuu_export::Scene| s.skeleton.as_ref().map(|k| k.bones[k.index("head").unwrap()].head[1]).unwrap();
+    let top = |s: &hyuu_export::Scene| s.meshes[0].positions.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
+    let lift = head(&scene) - head(&naked);
+    assert!((0.02..0.06).contains(&lift) && (top(&scene) - top(&naked) - lift).abs() < 1e-4, "lift {lift}");
+
+    let dir = out_dir("clothes");
+    hyuu_export::export(model(), &sp, &dir, "worn", &[ExportFormat::Glb, ExportFormat::Gltf, ExportFormat::Obj, ExportFormat::Usd, ExportFormat::Vrm], None).unwrap();
+    let doc = glb_json(&std::fs::read(dir.join("worn.glb")).unwrap());
+    let mats = doc["materials"].as_array().unwrap();
+    let mail = mats.iter().find(|m| m["name"] == "Clothing_Skirt").unwrap();
+    assert_eq!(mail["pbrMetallicRoughness"]["metallicFactor"], 1.0);
+    assert!(mail["pbrMetallicRoughness"]["metallicRoughnessTexture"].is_object());
+    assert_eq!(mats.iter().find(|m| m["name"] == "Skin").unwrap()["pbrMetallicRoughness"]["metallicFactor"], 0.0);
+    assert_eq!(doc["extensionsUsed"], serde_json::json!(["KHR_materials_sheen"]));
+    for f in ["worn_LOD1.glb", "worn.obj", "worn.mtl", "worn.usda", "worn.vrm", "worn_cloth_shirt_color.png"] {
+        assert!(dir.join(f).is_file(), "{f} missing");
+    }
+    std::fs::copy(dir.join("worn.glb"), std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("clothes_check.glb")).unwrap();
+    std::fs::copy(dir.join("worn.vrm"), std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("clothes_check.vrm")).unwrap();
+}
+
+#[test]
+fn missing_garments_are_reported_and_toon_clothes_get_mtoon() {
+    use hyuu_core::clothing::*;
+    let sp = spec(|s| {
+        s.style = hyuu_core::style::builtin(hyuu_core::style::ANIME_PRESET).unwrap();
+        s.output.lod_count = 0;
+        s.clothing.garments = vec![Garment::designed(GarmentKind::Dress), Garment { kind: GarmentKind::Asset, asset: Some("user:gone".into()), ..Garment::default() }];
+    });
+    let dir = out_dir("clothes_toon");
+    let report = hyuu_export::export(model(), &sp, &dir, "toon", &[ExportFormat::Vrm], None).unwrap();
+    assert!(report.notes.iter().any(|n| n.contains("user:gone")), "{report:?}");
+    let doc = glb_json(&std::fs::read(dir.join("toon.vrm")).unwrap());
+    let dress = doc["materials"].as_array().unwrap().iter().find(|m| m["name"] == "Clothing_Dress").unwrap();
+    assert!(dress["extensions"]["VRMC_materials_mtoon"]["outlineWidthFactor"].as_f64().unwrap() > 0.0);
+    assert!(dress["extensions"]["KHR_materials_sheen"].is_null());
+}
+
+/// Needs Blender: cargo test -p hyuu-export --test real_export -- --ignored --nocapture
+#[test]
+#[ignore]
+fn clothes_through_blender() {
+    let blender = hyuu_export::blender::find_blender().expect("Blender installed");
+    let sp = spec(|s| {
+        s.output.lod_count = 0;
+        s.clothing.garments = outfit();
+    });
+    let dir = out_dir("blender_clothes");
+    let report = hyuu_export::export(model(), &sp, &dir, "worn", &[ExportFormat::Fbx, ExportFormat::Blend], Some(&blender)).unwrap();
+    let check = hyuu_export::blender::run_bridge(&blender, &[], &[dir.join("worn.fbx"), dir.join("worn.blend")], &dir.join("work")).unwrap();
+    println!("{report:#?}\n{}", serde_json::to_string_pretty(&check).unwrap());
+    for r in &check {
+        assert_eq!(r["ok"], true, "{r}");
+        let meshes: Vec<&str> = r["reimported"]["meshes"].as_array().unwrap().iter().map(|m| m.as_str().unwrap()).collect();
+        for n in ["Body", "Shirt", "Skirt", "Hoodie", "Hoodie_2", "Boots", "Fedora"] {
+            assert!(meshes.contains(&n), "{n} missing from {meshes:?}");
+        }
+        assert!(r["reimported"]["materials"].as_array().unwrap().iter().any(|m| m == "Clothing_Shirt"), "{r}");
+    }
+}
+
+/// Needs Blender. A garment exported as FBX comes back as a mesh that can be fitted.
+#[test]
+#[ignore]
+fn fbx_garments_convert_and_bind() {
+    use hyuu_core::clothing::*;
+    let blender = hyuu_export::blender::find_blender().expect("Blender installed");
+    let sp = spec(|s| {
+        s.output.lod_count = 0;
+        s.output.rig = false;
+        s.output.face_blendshapes = false;
+        s.clothing.garments = vec![Garment::designed(GarmentKind::TShirt)];
+    });
+    // Only the T-shirt, as if modelled in another program.
+    let mut scene = build_scene(model(), &sp, &ExportOptions::from_spec(&sp)).unwrap();
+    scene.meshes.retain(|m| scene.materials[m.material].is_cloth);
+    let shirt = scene.meshes[0].clone();
+    let dir = out_dir("fbx_garment");
+    let glb = dir.join("in.glb");
+    std::fs::write(&glb, gltf::to_glb(&scene)).unwrap();
+    let fbx = dir.join("shirt.fbx");
+    let job = hyuu_export::blender::BridgeJob { glb, out: fbx.clone(), format: "fbx", normal_dx: Default::default(), toon: None };
+    hyuu_export::blender::run_bridge(&blender, &[job], &[], &dir.join("work")).unwrap();
+    let t = std::time::Instant::now();
+    let bytes = hyuu_export::blender::fbx_to_glb(&blender, &fbx).unwrap();
+    println!("converted in {:?}", t.elapsed());
+    let body = model().evaluate(&sp).positions;
+    let t = std::time::Instant::now();
+    let (file, notes) = hyuu_core::garment::import(model(), &body, &bytes, "glb", "My shirt", Layer::Base, false).unwrap();
+    println!("fitted {} vertices in {:?} {notes:?}", file.positions.len(), t.elapsed());
+    let range = |it: &mut dyn Iterator<Item = f32>| it.fold([f32::MAX, f32::MIN], |a, v| [a[0].min(v), a[1].max(v)]);
+    for k in 0..3 {
+        let want = range(&mut shirt.positions.iter().map(|p| p[k]));
+        let got = range(&mut file.positions.iter().map(|p| p[k]));
+        assert!((want[0] - got[0]).abs() < 0.005 && (want[1] - got[1]).abs() < 0.005, "axis {k}: {want:?} {got:?}");
+    }
+    assert!(file.texture.is_some(), "keeps its colour texture");
+}

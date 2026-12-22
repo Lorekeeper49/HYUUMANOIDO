@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:leg_bow_legs",
+  "name": "Bow-legged",
+  "category": "leg",
+  "author": "HYUUMANOIDO",
+  "description": "Knees that point outwards.",
+  "tags": [
+    "bowed"
+  ],
+  "values": {
+    "values": {
+      "knock_knees": -0.8
+    }
+  }
+}

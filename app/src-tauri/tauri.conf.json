@@ -7,6 +7,7 @@
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
+    "beforeBundleCommand": "node scripts/installer-size.mjs",
     "frontendDist": "../dist"
   },
   "app": {
@@ -33,6 +34,18 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installerHooks": "installer/hooks.nsh"
+      },
+      "wix": {
+        "fragmentPaths": ["installer/space.wxs"],
+        "componentGroupRefs": ["SpaceAvailableText"],
+        "language": {
+          "en-US": { "localePath": "../../target/installer/en-US.wxl" }
+        }
+      }
+    }
   }
 }

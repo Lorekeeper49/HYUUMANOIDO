@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:global_proportions_child",
+  "name": "Childlike proportions",
+  "category": "global",
+  "author": "HYUUMANOIDO",
+  "description": "A larger head and shorter limbs. Changes the shape only, not the age.",
+  "tags": [
+    "proportions",
+    "young"
+  ],
+  "values": {
+    "proportions": {
+      "head_size": 1.1,
+      "torso_length": 0.1,
+      "arm_length": -0.3,
+      "leg_length": -0.5
+    }
+  }
+}

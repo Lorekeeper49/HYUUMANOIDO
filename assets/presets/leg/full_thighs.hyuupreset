@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:leg_full_thighs",
+  "name": "Full thighs",
+  "category": "leg",
+  "author": "HYUUMANOIDO",
+  "description": "Fuller thighs over average calves.",
+  "tags": [
+    "curvy",
+    "full"
+  ],
+  "values": {
+    "values": {
+      "upper_fat": 0.9,
+      "upper_width": 0.3
+    }
+  }
+}

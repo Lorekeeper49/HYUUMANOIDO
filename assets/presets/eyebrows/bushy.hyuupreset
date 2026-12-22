@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_bushy",
+  "name": "Bushy",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "Full and untrimmed.",
+  "tags": [
+    "thick"
+  ],
+  "values": {
+    "style": "builtin:eyebrow008",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

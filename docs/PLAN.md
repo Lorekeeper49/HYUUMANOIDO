@@ -114,8 +114,8 @@ Characters can be dressed instead of naked. Clothing is an optional layer: none 
 **Where garments come from:**
 - **Built-in garments** from the MakeHuman CC0 assets (casual and work suits, shirts, trousers, shoes, hats...), converted by the import tool the same way hair is.
 - **Garment designer (made in the program):** parametric clothes built on the body surface: tops (t-shirt, shirt, tank top, hoodie, jacket, coat), bottoms (trousers, shorts, skirt), dresses, underwear and swimwear, socks, shoes and boots, gloves, hats. Each has sliders such as sleeve length, neckline, hem length, fit (skin-tight to loose), thickness, cuffs and slits. Because they are generated from the body, they fit any body, fantasy ones included.
-- **Your own clothes:** import a garment modelled around the neutral base body (OBJ or glTF/GLB, FBX through the Blender bridge). The program binds it to the body automatically (each vertex pinned to the nearest body triangles, like MakeHuman's `.mhclo`), so it then fits every character. An optional painted mask picks which body areas it hides.
-- Garments are saved as `.hyuugarment` files (mesh, binding, material and settings), can be shared in preset packs, and whole outfits are saved as presets.
+- **Your own clothes:** import a garment modelled around the neutral base body (OBJ or glTF/GLB, FBX through the Blender bridge). The program binds it to the body automatically (each vertex pinned to the nearest body triangles, like MakeHuman's `.mhclo`), so it then fits every character. The skin it covers closely is hidden automatically (a switch per garment turns that off).
+- Imported garments are saved as `.hyuugarment` files (mesh, binding, texture) that can be shared as they are; designed garments are only settings, so they travel inside characters and outfit presets.
 
 **Materials:** a colour per garment, fabric presets (cotton, denim, knit, leather, silk/satin, latex, metal and chain mail for armour), patterns or a picture of the user's own (stripes, plaid, logos), roughness and sheen, and toon/MToon versions for toon styles.
 
@@ -125,7 +125,7 @@ Characters can be dressed instead of naked. Clothing is an optional layer: none 
 - Shoes don't change the entered height (it is still measured barefoot); the ruler can also show the height in shoes.
 - Clothing never changes the privates rule: privates stay locked off on bodies under 18 whether clothed or not.
 
-**Export:** each garment is its own mesh, skinned to the same skeleton (weights taken from the body under it), with the body's blendshapes carried over where they move it, plus LODs and materials. VRM gets MToon garments, and long skirts and coats can get spring bones.
+**Export:** each garment is its own mesh, skinned to the same skeleton (weights taken from the body under it), with the body's blendshapes carried over where they move it, plus LODs and materials. VRM gets MToon garments. Skirts and long coats follow the thighs; spring bones that make them swing are not done yet.
 
 ## Built-in preset library
 The app ships with a full set of premade presets, so every category's picker is useful on first launch. They use the same `.hyuupreset` format users get, live in `assets/presets/<category>/`, are compiled into the program and show up as the "Built-in" pack. Each phase adds a few presets for the options it brings; one phase is set aside to fill out the whole library.
@@ -140,7 +140,7 @@ The app ships with a full set of premade presets, so every category's picker is 
 - **Skin:** tones across the whole real-world range (light to deep, with warm/neutral/cool undertones) plus fantasy tones (green, grey, blue, red, pale undead); skin details such as clear, freckled, weathered, aged, battle-scarred and tattooed.
 - **Hair:** hairstyle + colour combinations, facial hair (stubble, short beard, full beard, goatee, moustache), eyebrows, eyelashes, body hair levels.
 - **Privates:** a few adult-only presets. The core refuses them on bodies under 18, as everywhere else.
-- **Outfits (about 20):** casual, formal, work, athletic, swimwear, sleepwear, plus fantasy adventurer, armour and robes, and anime school/idol-style looks (our own designs).
+- **Outfits (about 20; the first 14 came with phase 8):** casual, formal, work, athletic, swimwear, sleepwear, plus fantasy adventurer, armour and robes, and anime school/idol-style looks (our own designs).
 - **Art styles:** Realistic, Anime, plus a few more (for example semi-realistic, chibi, western cartoon, painterly toon).
 - **Output:** Unreal Engine, Blender, Unity/Godot, web/three.js (small textures, LODs), static mesh (OBJ).
 
@@ -151,6 +151,14 @@ The app ships with a full set of premade presets, so every category's picker is 
 - Checked by tests: every preset passes schema validation and the constraints, applies cleanly to several different characters, actually changes something, has a unique id and thumbnail, and every category meets its minimum count.
 
 **Preset browser upgrade:** pickers show the thumbnails, with search and tag filters (build, age, style, fantasy), and the randomizer can draw from presets as well as from sliders.
+
+**As built (phase 9):** 293 presets in 31 categories; the minimum per category is in `crates/hyuu-core/tests/preset_library.rs`.
+- *Applying:* a preset replaces its own section, so trying one after another never piles up. A whole-body preset starts a new character (the name and export settings stay, and the art style unless the preset has one). A fantasy race remembers what it changed, so removing it puts that back.
+- *Thumbnails:* drawn in software by `crates/hyuu-export/src/thumbnail.rs` on a neutral adult who is always clothed. `cargo run --release -p render-thumbnails` redraws them into `app/public/thumbnails` (about 50 s, 2.4 MB). Presets of the user and of packs are drawn by the desktop app when first shown, and cached. Privates and export settings have no picture.
+- *Browser:* a drawer beside the options, so the character stays in view; search, tags, source, "Put back" to undo what was tried.
+- *Randomizer:* can start from presets (built-in, own and packs) and pick an outfit. Old seeds give the same characters when both are off.
+- *Also done on the way:* the posture slider now bends the spine; hair goes under hats and hoods; dresses hang over leggings; giants and tiny characters get clothes in proportion; loose tops hang from the chest instead of following it, and skin can't show through.
+- *Not done:* no fairy wings, and no long beards (facial hair is painted on the skin, so "length" only makes it denser).
 
 ## Build phases
 1. **Scaffold:** git init, Cargo workspace, Tauri + React app, schemas, `hyuu-core` spec and constraints module, with unit tests (including the privates age lock).

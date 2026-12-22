@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:average_woman",
+  "name": "Average woman",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "An everyday build in casual clothes.",
+  "tags": [
+    "average",
+    "adult",
+    "feminine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 0,
+      "age_years": 30,
+      "height_cm": 165,
+      "body_fat": 0.5,
+      "muscle": 0.45,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.1,
+        "asian": 0.1,
+        "european": 0.8
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.2,
+        "hemoglobin": 0.55
+      },
+      "hair_color": "#6A4A30",
+      "eye_color": "#5E7A4A"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:bob02"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "bra"
+        },
+        {
+          "kind": "shirt",
+          "fabric": {
+            "color": "#F3EFE6"
+          }
+        },
+        {
+          "kind": "leggings",
+          "fabric": {
+            "color": "#26262B"
+          }
+        },
+        {
+          "kind": "skirt",
+          "layer": "outer",
+          "design": {
+            "length": 0.55,
+            "flare": 0.35
+          },
+          "fabric": {
+            "material": "wool",
+            "color": "#7B3F2A",
+            "pattern": "plaid",
+            "pattern_color": "#E3C27A",
+            "pattern_scale_cm": 9.0
+          }
+        },
+        {
+          "kind": "sweater",
+          "design": {
+            "length": 0.27
+          },
+          "fabric": {
+            "color": "#C98F3C"
+          }
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.6
+          },
+          "fabric": {
+            "color": "#3B2417"
+          }
+        }
+      ]
+    }
+  }
+}

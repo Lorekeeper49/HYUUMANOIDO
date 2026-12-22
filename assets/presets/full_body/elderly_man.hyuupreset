@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:elderly_man",
+  "name": "Elderly man",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Grey, stooped and thin.",
+  "tags": [
+    "elderly",
+    "slim",
+    "masculine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 82,
+      "height_cm": 170,
+      "body_fat": 0.35,
+      "muscle": 0.25,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.7,
+        "asian": 0.1,
+        "european": 0.2
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.8,
+        "hemoglobin": 0.45
+      },
+      "hair_color": "#B5B0AA",
+      "eye_color": "#3B2414"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:buzz"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      },
+      "facial": {
+        "style": "builtin:full_beard",
+        "density": 0.7,
+        "length": 0.3
+      }
+    },
+    "frame": {
+      "posture": 0.8
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks",
+          "fabric": {
+            "color": "#1D1F26"
+          }
+        },
+        {
+          "kind": "shirt",
+          "design": {
+            "neckline": 0.05,
+            "v_neck": 0.6
+          },
+          "fabric": {
+            "color": "#EEF2F8",
+            "pattern": "vertical_stripes",
+            "pattern_color": "#8FA3C4",
+            "pattern_scale_cm": 2.0
+          }
+        },
+        {
+          "kind": "trousers",
+          "design": {
+            "fit": 0.25
+          },
+          "fabric": {
+            "material": "wool",
+            "color": "#2B2E38"
+          }
+        },
+        {
+          "kind": "shoes",
+          "fabric": {
+            "color": "#4A2C1C"
+          }
+        }
+      ]
+    }
+  }
+}

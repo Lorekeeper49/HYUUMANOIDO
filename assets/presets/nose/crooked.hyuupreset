@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_crooked",
+  "name": "Broken",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "A pronounced bump with a flattened middle, like an old break.",
+  "tags": [
+    "strong",
+    "rugged"
+  ],
+  "values": {
+    "values": {
+      "bridge_hump": 0.8,
+      "width_middle": 0.8,
+      "compression": -0.4
+    }
+  }
+}

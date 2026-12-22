@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_smart",
+  "name": "Smart shirt and trousers",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A striped shirt, wool trousers and leather shoes.",
+  "tags": [
+    "clothes",
+    "formal",
+    "office"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "socks",
+        "fabric": {
+          "color": "#1D1F26"
+        }
+      },
+      {
+        "kind": "shirt",
+        "design": {
+          "neckline": 0.05,
+          "v_neck": 0.6
+        },
+        "fabric": {
+          "color": "#EEF2F8",
+          "pattern": "vertical_stripes",
+          "pattern_color": "#8FA3C4",
+          "pattern_scale_cm": 2.0
+        }
+      },
+      {
+        "kind": "trousers",
+        "design": {
+          "fit": 0.25
+        },
+        "fabric": {
+          "material": "wool",
+          "color": "#2B2E38"
+        }
+      },
+      {
+        "kind": "shoes",
+        "fabric": {
+          "color": "#4A2C1C"
+        }
+      }
+    ]
+  }
+}

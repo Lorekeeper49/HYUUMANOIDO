@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_stocky",
+  "name": "Stocky",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "A short, thick neck, wide shoulders and wide hips.",
+  "tags": [
+    "stocky",
+    "heavy"
+  ],
+  "values": {
+    "neck_length": -0.9,
+    "neck_thickness": 1.1,
+    "shoulder_width": 0.9,
+    "hip_width": 1.0,
+    "glutes": 0.4,
+    "posture": 0
+  }
+}

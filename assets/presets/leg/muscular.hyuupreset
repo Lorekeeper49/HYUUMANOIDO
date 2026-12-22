@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:leg_muscular",
+  "name": "Muscular",
+  "category": "leg",
+  "author": "HYUUMANOIDO",
+  "description": "Large thighs and calves.",
+  "tags": [
+    "muscular",
+    "athletic"
+  ],
+  "values": {
+    "values": {
+      "upper_muscle": 1.0,
+      "lower_muscle": 1.0
+    }
+  }
+}

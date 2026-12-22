@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_light_golden",
+  "name": "Light, golden",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Light with little pink.",
+  "tags": [
+    "natural",
+    "light",
+    "warm"
+  ],
+  "values": {
+    "melanin": 0.24,
+    "hemoglobin": 0.25
+  }
+}

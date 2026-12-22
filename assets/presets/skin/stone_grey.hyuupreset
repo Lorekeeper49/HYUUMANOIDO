@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_stone_grey",
+  "name": "Stone grey",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Plain grey.",
+  "tags": [
+    "fantasy",
+    "grey"
+  ],
+  "values": {
+    "melanin": 0.35,
+    "hemoglobin": 0.5,
+    "custom_color": "#8A8C8E"
+  }
+}

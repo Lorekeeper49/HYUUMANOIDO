@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:torso_long",
+  "name": "Long",
+  "category": "torso",
+  "author": "HYUUMANOIDO",
+  "description": "A longer torso.",
+  "tags": [
+    "tall"
+  ],
+  "values": {
+    "values": {
+      "height": 0.7
+    }
+  }
+}

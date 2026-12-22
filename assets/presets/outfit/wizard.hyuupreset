@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_wizard",
+  "name": "Wizard's robes",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A long hooded robe with wide sleeves over a tunic.",
+  "tags": [
+    "clothes",
+    "fantasy",
+    "magic"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "shirt",
+        "design": {
+          "length": 0.45
+        },
+        "fabric": {
+          "color": "#D8CDB4"
+        }
+      },
+      {
+        "kind": "trousers",
+        "fabric": {
+          "material": "cotton",
+          "color": "#3A3550"
+        }
+      },
+      {
+        "kind": "robe",
+        "design": {
+          "hood": true,
+          "open_front": 0.0,
+          "neckline": 0.08
+        },
+        "fabric": {
+          "color": "#2E2A5A"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.4
+        },
+        "fabric": {
+          "color": "#2A1C14"
+        }
+      }
+    ]
+  }
+}

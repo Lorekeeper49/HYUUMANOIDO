@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:leg_slim",
+  "name": "Slim",
+  "category": "leg",
+  "author": "HYUUMANOIDO",
+  "description": "Thin thighs and calves.",
+  "tags": [
+    "slim"
+  ],
+  "values": {
+    "values": {
+      "upper_width": -0.5,
+      "upper_depth": -0.4,
+      "lower_width": -0.4,
+      "lower_depth": -0.3
+    }
+  }
+}

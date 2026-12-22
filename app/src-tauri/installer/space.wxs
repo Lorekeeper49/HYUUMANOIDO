@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Extra text for the .msi installer: free space on the drive of the install
+     folder, for the first page (see app/scripts/installer-size.mjs). If the
+     script can't run, the line is simply left out. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <!-- Referenced from tauri.conf.json, which pulls this fragment in. -->
+    <ComponentGroup Id="SpaceAvailableText" />
+    <Property Id="SPACEAVAILABLELINE" Value=" " />
+    <CustomAction Id="ReadSpaceAvailable" Script="jscript" Execute="immediate" Return="ignore"><![CDATA[
+      var fso = new ActiveXObject("Scripting.FileSystemObject");
+      var folder = Session.Property("INSTALLDIR") || Session.Property("ProgramFiles64Folder");
+      var drive = fso.GetDrive(fso.GetDriveName(folder));
+      var mb = drive.AvailableSpace / 1048576;
+      var text = mb >= 1024 ? (Math.floor(mb / 102.4) / 10) + " GB" : Math.floor(mb) + " MB";
+      Session.Property("SPACEAVAILABLELINE") = "Disk space available: " + text + " on drive " + drive.DriveLetter + ":";
+    ]]></CustomAction>
+    <InstallUISequence>
+      <Custom Action="ReadSpaceAvailable" After="CostFinalize">NOT Installed</Custom>
+    </InstallUISequence>
+  </Fragment>
+</Wix>

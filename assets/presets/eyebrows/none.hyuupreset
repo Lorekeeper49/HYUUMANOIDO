@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_none",
+  "name": "None",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "No eyebrows.",
+  "tags": [
+    "none"
+  ],
+  "values": {
+    "style": null,
+    "density": 1.0,
+    "length": 0.3
+  }
+}

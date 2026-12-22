@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:arm_soft",
+  "name": "Soft",
+  "category": "arm",
+  "author": "HYUUMANOIDO",
+  "description": "Fuller arms without much muscle.",
+  "tags": [
+    "soft",
+    "heavy"
+  ],
+  "values": {
+    "values": {
+      "upper_fat": 0.9,
+      "fore_fat": 0.7,
+      "upper_muscle": -0.4
+    }
+  }
+}

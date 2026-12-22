@@ -1,0 +1,117 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:bodybuilder_man",
+  "name": "Bodybuilder, man",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Heavily muscled with little fat.",
+  "tags": [
+    "muscular",
+    "athletic",
+    "adult",
+    "masculine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 35,
+      "height_cm": 180,
+      "body_fat": 0.15,
+      "muscle": 1.3,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.5,
+        "asian": 0,
+        "european": 0.5
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.55,
+        "hemoglobin": 0.55
+      },
+      "hair_color": "#14100E",
+      "eye_color": "#3B2414"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:buzz"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "frame": {
+      "neck_thickness": 0.6,
+      "shoulder_width": 0.6
+    },
+    "regions": {
+      "arm_l": {
+        "values": {
+          "upper_muscle": 0.8,
+          "shoulder_muscle": 0.8
+        }
+      },
+      "torso": {
+        "values": {
+          "pectorals": 0.6,
+          "lats": 0.6
+        }
+      },
+      "arm_r": {
+        "values": {
+          "upper_muscle": 0.8,
+          "shoulder_muscle": 0.8
+        }
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks",
+          "design": {
+            "length": 0.25
+          },
+          "fabric": {
+            "color": "#FFFFFF"
+          }
+        },
+        {
+          "kind": "tank_top",
+          "design": {
+            "fit": 0.25
+          },
+          "fabric": {
+            "material": "knit",
+            "color": "#1F7A8C"
+          }
+        },
+        {
+          "kind": "shorts",
+          "design": {
+            "length": 0.2,
+            "fit": 0.45
+          },
+          "fabric": {
+            "material": "silk",
+            "color": "#15202B"
+          }
+        },
+        {
+          "kind": "shoes",
+          "design": {
+            "sole_cm": 3.5
+          },
+          "fabric": {
+            "color": "#E4572E"
+          }
+        }
+      ]
+    }
+  }
+}

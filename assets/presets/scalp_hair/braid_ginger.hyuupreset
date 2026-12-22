@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_braid_ginger",
+  "name": "Braid, ginger",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "One long braid.",
+  "tags": [
+    "long",
+    "tied",
+    "red"
+  ],
+  "values": {
+    "style": "builtin:braid01",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#B5582A"
+  }
+}

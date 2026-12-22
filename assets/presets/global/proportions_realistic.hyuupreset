@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:global_proportions_realistic",
+  "name": "Realistic (7.5 heads)",
+  "category": "global",
+  "author": "HYUUMANOIDO",
+  "description": "Average adult proportions.",
+  "tags": [
+    "proportions",
+    "realistic"
+  ],
+  "values": {
+    "proportions": {
+      "head_size": 0,
+      "torso_length": 0,
+      "arm_length": 0,
+      "leg_length": 0
+    }
+  }
+}

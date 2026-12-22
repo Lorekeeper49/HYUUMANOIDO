@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:privates_off",
+  "name": "Off",
+  "category": "privates",
+  "author": "HYUUMANOIDO",
+  "description": "Leaves privates out of the model.",
+  "tags": [
+    "adult"
+  ],
+  "values": {
+    "enabled": false,
+    "kind": null,
+    "values": {
+      "length": null,
+      "girth": null,
+      "testicles": null
+    }
+  }
+}

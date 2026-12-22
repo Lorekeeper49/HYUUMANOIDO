@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:torso_slim",
+  "name": "Slim",
+  "category": "torso",
+  "author": "HYUUMANOIDO",
+  "description": "Narrow and shallow.",
+  "tags": [
+    "slim"
+  ],
+  "values": {
+    "values": {
+      "width": -0.5,
+      "depth": -0.4
+    }
+  }
+}

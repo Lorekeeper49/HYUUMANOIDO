@@ -2,6 +2,9 @@
 //!
 //! A preset is data only: a category plus a partial set of option values for
 //! that category, merged onto the character with JSON Merge Patch (RFC 7386).
+//! Categories that describe one thing completely (a nose, a frame, a skin
+//! tone, a whole body) start from the defaults, so nothing is left over from
+//! the preset used before; a race puts back what the previous race changed.
 //! Applying one always goes back through [`CharacterSpec::validate`], so a
 //! preset can never break a constraint (a privates preset does nothing on a
 //! minor's body) or slip in an unknown or out-of-range value.
@@ -54,7 +57,27 @@ pub enum PresetCategory {
     Procedural,
     /// A set of fantasy parts (`fantasy` section); parts it doesn't have are removed.
     FantasyParts,
+    /// Everything the character wears.
+    Outfit,
     Output,
+}
+
+impl PresetCategory {
+    pub const ALL: [PresetCategory; 31] = {
+        use PresetCategory::*;
+        [
+            FullBody, Global, FantasyRace, Frame, Head, Eyes, Ears, Nose, Mouth, Jaw, Cheeks, Torso, Chest, Abdomen, Arm, Hand, Leg, Foot, Skin, SkinDetails, ScalpHair, FacialHair, Eyebrows,
+            Eyelashes, BodyHair, Privates, Style, Procedural, FantasyParts, Outfit, Output,
+        ]
+    };
+
+    /// The name used in files and folders (`full_body`).
+    pub fn key(self) -> String {
+        match serde_json::to_value(self) {
+            Ok(Value::String(s)) => s,
+            _ => unreachable!("a category is written as its name"),
+        }
+    }
 }
 
 /// Which side a left/right preset (arm, hand, leg, foot) goes on.
@@ -173,8 +196,41 @@ fn target_paths(category: PresetCategory, side: Side, spec: &CharacterSpec) -> V
         Style => vec![vec!["style"]],
         Procedural => vec![vec!["procedural"]],
         FantasyParts => vec![vec!["fantasy"]],
+        Outfit => vec![vec!["clothing"]],
         Output => vec![vec!["output"]],
     }
+}
+
+/// Categories whose section is reset before the preset's values go in.
+fn replaces_section(c: PresetCategory) -> bool {
+    use PresetCategory::*;
+    is_part_category(c) || matches!(c, Frame | Skin | Procedural | FantasyParts | Outfit)
+}
+
+/// What `patch` is about to change in `doc`: the same shape, holding the
+/// values `doc` has now (null where it has none).
+fn snapshot(doc: &Value, patch: &Value) -> Value {
+    match patch {
+        Value::Object(p) if doc.is_object() => Value::Object(p.iter().map(|(k, v)| (k.clone(), snapshot(doc.get(k).unwrap_or(&Value::Null), v))).collect()),
+        _ => doc.clone(),
+    }
+}
+
+/// Puts back what the character had before its fantasy race was applied.
+fn restore_race(doc: &mut Value) {
+    let Some(race) = doc["global"].as_object_mut().and_then(|g| g.insert("fantasy_race".into(), Value::Null)) else { return };
+    if let Some(before @ Value::Object(_)) = race.get("before") {
+        merge_patch(doc, before);
+    }
+}
+
+/// The character without its fantasy race: everything the race changed goes
+/// back to what it was.
+pub fn remove_race(base: &ValidatedSpec) -> Result<(ValidatedSpec, Vec<Adjustment>), SpecError> {
+    let mut doc = serde_json::to_value(base.spec()).expect("spec serializes");
+    restore_race(&mut doc);
+    let spec: CharacterSpec = serde_json::from_value(doc).map_err(|e| SpecError::Parse(e.to_string()))?;
+    spec.validate()
 }
 
 fn is_part_category(c: PresetCategory) -> bool {
@@ -212,12 +268,54 @@ pub fn apply_preset(base: &ValidatedSpec, preset: &Preset, side: Side) -> Result
         }
     }
 
+    let mut hair_color = None;
+    match preset.category {
+        PresetCategory::FullBody => {
+            // A new character: only its name, export settings and art style
+            // stay, unless the preset brings its own.
+            let mut fresh = serde_json::to_value(CharacterSpec::default()).expect("spec serializes");
+            for k in ["name", "output", "style"] {
+                fresh[k] = doc[k].take();
+            }
+            if patch.get("style").is_some() {
+                fresh["style"] = serde_json::to_value(crate::style::StyleOptions::default()).expect("style serializes");
+            }
+            doc = fresh;
+        }
+        PresetCategory::FantasyRace => {
+            restore_race(&mut doc);
+            // Privates never belong to a race, so they aren't remembered either.
+            if let Value::Object(obj) = &mut patch {
+                obj.remove("privates");
+            }
+        }
+        PresetCategory::ScalpHair => {
+            // A hairstyle may bring its colour, which lives with the skin.
+            if let Value::Object(obj) = &mut patch {
+                hair_color = obj.remove("color");
+            }
+        }
+        _ => {}
+    }
+    let before = (preset.category == PresetCategory::FantasyRace).then(|| {
+        let mut b = snapshot(&doc, &patch);
+        crate::library::tidy_numbers(&mut b);
+        b
+    });
+    let defaults = replaces_section(preset.category).then(|| serde_json::to_value(CharacterSpec::default()).expect("spec serializes"));
+
     for path in target_paths(preset.category, side, base.spec()) {
         let target = path.iter().fold(&mut doc, |node, key| {
             let obj = node.as_object_mut().expect("spec sections are objects");
             obj.entry(*key).or_insert_with(|| Value::Object(Map::new()))
         });
+        if let Some(d) = &defaults {
+            *target = path.iter().fold(d, |node, key| &node[*key]).clone();
+        }
         merge_patch(target, &patch);
+    }
+    if let Some(c) = hair_color {
+        doc["surface"]["hair_color"] = c;
     }
 
     if preset.category == PresetCategory::Procedural {
@@ -226,7 +324,7 @@ pub fn apply_preset(base: &ValidatedSpec, preset: &Preset, side: Side) -> Result
     }
 
     if preset.category == PresetCategory::FantasyRace {
-        doc["global"]["fantasy_race"] = serde_json::json!({ "preset": preset.id, "strength": 1.0 });
+        doc["global"]["fantasy_race"] = serde_json::json!({ "preset": preset.id, "strength": 1.0, "before": before });
     }
 
     let spec: CharacterSpec = serde_json::from_value(doc)
@@ -398,6 +496,51 @@ mod tests {
         let (v, _) = apply_preset(&base(), &p, Side::Both).unwrap();
         assert_eq!(v.spec().global.fantasy_race.as_ref().unwrap().preset, "test:p");
         assert_eq!(v.spec().regions.ears.values["point"], 1.0);
+    }
+
+    #[test]
+    fn presets_leave_nothing_over_from_the_one_before() {
+        let (v, _) = apply_preset(&base(), &preset("nose", r#"{ "values": { "bridge_hump": 0.4 } }"#), Side::Both).unwrap();
+        let (v, _) = apply_preset(&v, &preset("nose", r#"{ "values": { "width": 0.2 } }"#), Side::Both).unwrap();
+        assert_eq!(v.spec().regions.nose.values.len(), 1);
+        let (v, _) = apply_preset(&v, &preset("skin", r##"{ "custom_color": "#5B7F4A" }"##), Side::Both).unwrap();
+        let (v, _) = apply_preset(&v, &preset("skin", r#"{ "melanin": 0.7 }"#), Side::Both).unwrap();
+        assert_eq!(v.spec().surface.skin.custom_color, None);
+
+        // A whole body is a new character, but keeps the name, style and export settings.
+        let (v, _) = v.edit(|s| { s.name = "Ada".into(); s.style.look.blush = 0.3; s.output.lod_count = 1; s.privates.enabled = true; }).unwrap();
+        let (v, _) = apply_preset(&v, &preset("full_body", r#"{ "global": { "sex": 1.0 } }"#), Side::Both).unwrap();
+        let s = v.spec();
+        assert!(s.regions.nose.values.is_empty() && !s.privates.enabled);
+        assert_eq!((s.name.as_str(), s.style.look.blush, s.output.lod_count, s.global.sex), ("Ada", 0.3, 1, 1.0));
+    }
+
+    #[test]
+    fn another_race_puts_back_what_the_last_one_changed() {
+        let (start, _) = base().edit(|s| { s.global.height_cm = 185.0; s.global.muscle = 0.6; s.regions.jaw.values.insert("width".into(), 0.1); }).unwrap();
+        let dwarf = preset("fantasy_race", r##"{ "global": { "height_cm": 135, "muscle": 0.8 }, "surface": { "skin": { "custom_color": "#5B7F4A" } }, "regions": { "jaw": { "values": { "width": 0.7, "jawbone": 0.5 } } }, "fantasy": { "tusks": { "length": 1.0 } }, "privates": { "enabled": true } }"##);
+        let elf = preset("fantasy_race", r#"{ "regions": { "ears": { "values": { "point": 1.0 } } } }"#);
+        let (v, _) = apply_preset(&start, &dwarf, Side::Both).unwrap();
+        assert_eq!(v.spec().global.height_cm, 135.0);
+        assert!(!v.spec().privates.enabled);
+        // Applying the same race twice remembers the original, not the race.
+        let (v, _) = apply_preset(&v, &dwarf, Side::Both).unwrap();
+        let (saved, _) = CharacterSpec::from_json(&serde_json::to_string(v.spec()).unwrap()).unwrap();
+        let (v, _) = apply_preset(&saved, &elf, Side::Both).unwrap();
+        let s = v.spec();
+        assert_eq!((s.global.height_cm, s.global.muscle, s.surface.skin.custom_color), (185.0, 0.6, None));
+        assert_eq!(s.regions.jaw.values, start.spec().regions.jaw.values);
+        assert!(s.fantasy.tusks.is_none());
+        let (v, _) = remove_race(&v).unwrap();
+        assert_eq!(v.spec(), start.spec());
+    }
+
+    #[test]
+    fn a_hairstyle_can_bring_its_colour() {
+        let p = preset("scalp_hair", r##"{ "style": "builtin:bob01", "color": "#B0552A" }"##);
+        let (v, _) = apply_preset(&base(), &p, Side::Both).unwrap();
+        assert_eq!(v.spec().surface.hair_color.to_hex(), "#B0552A");
+        assert_eq!(v.spec().hair.scalp.style.as_deref(), Some("builtin:bob01"));
     }
 
     #[test]

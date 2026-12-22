@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_wedge",
+  "name": "Inverted triangle",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "Very wide shoulders over narrow hips.",
+  "tags": [
+    "athletic",
+    "broad"
+  ],
+  "values": {
+    "neck_length": 0,
+    "neck_thickness": 0.7,
+    "shoulder_width": 1.4,
+    "hip_width": -0.8,
+    "glutes": 0,
+    "posture": -0.2
+  }
+}

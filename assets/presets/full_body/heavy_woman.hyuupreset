@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:heavy_woman",
+  "name": "Heavy woman",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Large and soft, with curly hair.",
+  "tags": [
+    "heavy",
+    "adult",
+    "feminine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 0,
+      "age_years": 38,
+      "height_cm": 164,
+      "body_fat": 0.95,
+      "muscle": 0.45,
+      "bust_size": 0.8,
+      "ancestry": {
+        "african": 0.8,
+        "asian": 0,
+        "european": 0.2
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.7,
+        "hemoglobin": 0.6
+      },
+      "hair_color": "#14100E",
+      "eye_color": "#2E1D12"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:afro01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "bra",
+          "design": {
+            "straps": false
+          }
+        },
+        {
+          "kind": "dress",
+          "design": {
+            "sleeve_length": 0.12
+          },
+          "fabric": {
+            "color": "#F4E3C1",
+            "pattern": "polka_dots",
+            "pattern_color": "#B23A48",
+            "pattern_scale_cm": 4.0
+          }
+        },
+        {
+          "kind": "shoes",
+          "design": {
+            "sole_cm": 1.2
+          },
+          "fabric": {
+            "color": "#B23A48"
+          }
+        }
+      ]
+    }
+  }
+}

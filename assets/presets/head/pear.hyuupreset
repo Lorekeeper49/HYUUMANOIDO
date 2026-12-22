@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_pear",
+  "name": "Pear-shaped",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "Narrow at the top and wide at the jaw.",
+  "tags": [
+    "triangular"
+  ],
+  "values": {
+    "values": {
+      "shape_triangular": 0.9
+    }
+  }
+}

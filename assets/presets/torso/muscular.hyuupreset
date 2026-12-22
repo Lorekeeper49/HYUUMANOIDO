@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:torso_muscular",
+  "name": "Muscular",
+  "category": "torso",
+  "author": "HYUUMANOIDO",
+  "description": "Large chest and back muscles.",
+  "tags": [
+    "muscular",
+    "athletic"
+  ],
+  "values": {
+    "values": {
+      "pectorals": 0.8,
+      "lats": 0.8,
+      "v_shape": 0.5
+    }
+  }
+}

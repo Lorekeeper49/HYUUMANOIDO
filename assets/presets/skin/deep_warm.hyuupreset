@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_deep_warm",
+  "name": "Deep, warm",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Deep with red undertones.",
+  "tags": [
+    "natural",
+    "deep",
+    "warm"
+  ],
+  "values": {
+    "melanin": 0.78,
+    "hemoglobin": 0.85
+  }
+}

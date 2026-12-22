@@ -44,6 +44,20 @@ export async function saveUserPreset(
   }
 }
 
+const NO_PICTURE: PresetCategory[] = ["privates", "output"];
+const drawn = new Map<string, Promise<string | null>>();
+
+/** Address of a preset's picture. Built-in ones ship with the program; the desktop app draws the others. */
+export function presetThumbnail({ preset, source }: LibraryEntry): Promise<string | null> {
+  if (NO_PICTURE.includes(preset.category)) return Promise.resolve(null);
+  if (source.kind === "builtin") return Promise.resolve(`/thumbnails/${preset.id.replace(/^[^:]*:/, "")}.jpg`);
+  if (!inTauri) return Promise.resolve(null);
+  const json = JSON.stringify(preset);
+  let p = drawn.get(json);
+  if (!p) drawn.set(json, (p = invoke<string | null>("preset_thumbnail", { presetJson: json })));
+  return p;
+}
+
 export async function deleteUserPreset(preset: Preset): Promise<boolean> {
   if (!(await ask(`Delete your preset "${preset.name}"? This can't be undone.`, { title: "Delete preset", kind: "warning" }))) return false;
   await invoke("delete_user_preset", { id: preset.id });

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hand_thick",
+  "name": "Thick fingers",
+  "category": "hand",
+  "author": "HYUUMANOIDO",
+  "description": "Short, strong fingers.",
+  "tags": [
+    "strong",
+    "heavy"
+  ],
+  "values": {
+    "values": {
+      "finger_thickness": 0.9,
+      "finger_length": -0.4,
+      "size": 0.2
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_moustache",
+  "name": "Moustache",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "A moustache only.",
+  "tags": [
+    "moustache"
+  ],
+  "values": {
+    "style": "builtin:mustache",
+    "density": 0.95,
+    "length": 0.45
+  }
+}

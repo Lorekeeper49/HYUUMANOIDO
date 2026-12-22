@@ -7,6 +7,7 @@ description = "HYUUMANOIDO exporters: GLB/glTF, OBJ, USD, VRM, and FBX/.blend th
 
 [dependencies]
 hyuu-core.workspace = true
+jpeg-encoder = "0.7.1"
 meshopt = "0.7.0"
 serde.workspace = true
 serde_json.workspace = true

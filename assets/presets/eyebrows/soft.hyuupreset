@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_soft",
+  "name": "Soft",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "Light and soft.",
+  "tags": [
+    "soft"
+  ],
+  "values": {
+    "style": "builtin:eyebrow002",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

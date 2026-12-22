@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_slender",
+  "name": "Slender",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "Narrow shoulders and hips with a slim, longer neck.",
+  "tags": [
+    "slim"
+  ],
+  "values": {
+    "neck_length": 0.5,
+    "neck_thickness": -0.8,
+    "shoulder_width": -0.8,
+    "hip_width": -0.7,
+    "glutes": -0.3,
+    "posture": 0
+  }
+}

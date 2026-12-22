@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:jaw_underbite",
+  "name": "Underbite",
+  "category": "jaw",
+  "author": "HYUUMANOIDO",
+  "description": "The lower jaw sits in front of the upper.",
+  "tags": [
+    "strong"
+  ],
+  "values": {
+    "values": {
+      "underbite": 0.8,
+      "jawbone": 0.3
+    }
+  }
+}

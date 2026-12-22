@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:cheeks_full",
+  "name": "Full",
+  "category": "cheeks",
+  "author": "HYUUMANOIDO",
+  "description": "Round, full cheeks.",
+  "tags": [
+    "full",
+    "round",
+    "young"
+  ],
+  "values": {
+    "values": {
+      "volume": 0.8,
+      "inner": 0.3
+    }
+  }
+}

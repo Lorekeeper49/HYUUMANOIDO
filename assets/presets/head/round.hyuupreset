@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_round",
+  "name": "Round",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "A short, round head with full sides.",
+  "tags": [
+    "round",
+    "soft"
+  ],
+  "values": {
+    "values": {
+      "shape_round": 0.9,
+      "fat": 0.3
+    }
+  }
+}

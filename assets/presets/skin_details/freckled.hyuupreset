@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:details_freckled",
+  "name": "Freckled",
+  "category": "skin_details",
+  "author": "HYUUMANOIDO",
+  "description": "Freckles over the face, shoulders and forearms.",
+  "tags": [
+    "freckles",
+    "young"
+  ],
+  "values": {
+    "freckles": 0.9,
+    "moles": 0.15,
+    "wrinkles": 0,
+    "pores": 0.35,
+    "vitiligo": 0,
+    "scars": [],
+    "tattoos": []
+  }
+}

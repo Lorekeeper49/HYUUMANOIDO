@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:jaw_long",
+  "name": "Long chin",
+  "category": "jaw",
+  "author": "HYUUMANOIDO",
+  "description": "A tall chin.",
+  "tags": [
+    "long"
+  ],
+  "values": {
+    "values": {
+      "height": 0.9
+    }
+  }
+}

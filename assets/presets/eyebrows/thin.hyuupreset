@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_thin",
+  "name": "Thin",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "Narrow and neat.",
+  "tags": [
+    "thin"
+  ],
+  "values": {
+    "style": "builtin:eyebrow006",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:details_aged",
+  "name": "Aged",
+  "category": "skin_details",
+  "author": "HYUUMANOIDO",
+  "description": "Deep wrinkles and many moles.",
+  "tags": [
+    "elderly",
+    "wrinkles"
+  ],
+  "values": {
+    "freckles": 0.15,
+    "moles": 0.6,
+    "wrinkles": 1.0,
+    "pores": 0.7,
+    "vitiligo": 0,
+    "scars": [],
+    "tattoos": []
+  }
+}

@@ -20,7 +20,8 @@ pub const BUILTIN_NAMESPACE: &str = "builtin";
 
 /// Limits for a pack, so a broken or hostile file can't exhaust memory.
 pub const MAX_PACK_PRESETS: usize = 2000;
-pub const MAX_PRESET_BYTES: usize = 1 << 20;
+/// (Roomy, because fabric and tattoo pictures are stored inside.)
+pub const MAX_PRESET_BYTES: usize = 32 << 20;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -46,10 +47,15 @@ pub fn builtin_entries() -> Vec<Entry> {
     builtin_presets().into_iter().map(|preset| Entry { preset, source: Source::Builtin }).collect()
 }
 
+/// File name of a built-in preset's thumbnail in `app/public/thumbnails`.
+pub fn thumbnail_name(id: &str) -> String {
+    format!("{}.jpg", id.split_once(':').map_or(id, |(_, name)| name))
+}
+
 /// Checks a user preset file: it must parse and use the `user` namespace.
 pub fn load_user_preset(text: &str) -> Result<Preset, String> {
     if text.len() > MAX_PRESET_BYTES {
-        return Err("preset file is larger than 1 MB".into());
+        return Err(format!("preset file is larger than {} MB", MAX_PRESET_BYTES >> 20));
     }
     let p = Preset::from_json(text).map_err(|e| e.to_string())?;
     if p.namespace() != USER_NAMESPACE {
@@ -85,7 +91,7 @@ pub fn load_pack(manifest_json: &str, mut read: impl FnMut(&str) -> Option<Strin
             continue;
         };
         if text.len() > MAX_PRESET_BYTES {
-            warnings.push(format!("{path}: larger than 1 MB, skipped"));
+            warnings.push(format!("{path}: larger than {} MB, skipped", MAX_PRESET_BYTES >> 20));
             continue;
         }
         match Preset::from_json(&text) {
@@ -178,6 +184,7 @@ pub fn preset_from_spec(spec: &ValidatedSpec, category: PresetCategory, side: Si
         Style => vec!["style".into()],
         Procedural => vec!["procedural".into()],
         FantasyParts => vec!["fantasy".into()],
+        Outfit => vec!["clothing".into()],
         Output => vec!["output".into()],
     };
     let mut values = path.iter().fold(Some(&doc), |node, key| node.and_then(|n| n.get(key))).cloned().unwrap_or(Value::Null);
@@ -191,6 +198,8 @@ pub fn preset_from_spec(spec: &ValidatedSpec, category: PresetCategory, side: Si
                     if let Some(Value::Object(g)) = obj.get_mut("global") {
                         g.remove("fantasy_race");
                     }
+                } else if let Some(Value::Object(r)) = obj.get_mut("global").and_then(|g| g.get_mut("fantasy_race")) {
+                    r.remove("before");
                 }
             }
             Head | Eyes | Ears | Nose | Mouth | Jaw | Cheeks | Torso | Chest | Abdomen | Arm | Hand | Leg | Foot => {
@@ -199,6 +208,9 @@ pub fn preset_from_spec(spec: &ValidatedSpec, category: PresetCategory, side: Si
             Style => {
                 obj.remove("preset");
                 obj.remove("strength");
+            }
+            ScalpHair => {
+                obj.insert("color".into(), doc["surface"]["hair_color"].clone());
             }
             _ => {}
         }
@@ -223,7 +235,7 @@ pub fn preset_from_spec(spec: &ValidatedSpec, category: PresetCategory, side: Si
 
 /// Options are `f32`; through `serde_json::Value` they widen to f64 and print
 /// as `0.699999988079071`. Round to 6 decimals so saved files read `0.7`.
-fn tidy_numbers(v: &mut Value) {
+pub(crate) fn tidy_numbers(v: &mut Value) {
     match v {
         Value::Number(n) if n.is_f64() => {
             let x = n.as_f64().unwrap();

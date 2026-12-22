@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_sci_fi",
+  "name": "Pilot suit",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A fitted suit with boots and gloves in dark latex and white.",
+  "tags": [
+    "clothes",
+    "scifi"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "bodysuit",
+        "fabric": {
+          "material": "latex",
+          "color": "#E8ECEF"
+        }
+      },
+      {
+        "kind": "tank_top",
+        "design": {
+          "fit": 0.2
+        },
+        "fabric": {
+          "material": "latex",
+          "color": "#2A3440"
+        }
+      },
+      {
+        "kind": "gloves",
+        "design": {
+          "length": 0.5
+        },
+        "fabric": {
+          "material": "latex",
+          "color": "#2A3440"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.8
+        },
+        "fabric": {
+          "material": "latex",
+          "color": "#2A3440"
+        }
+      }
+    ]
+  }
+}

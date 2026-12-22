@@ -1,14 +1,17 @@
 //! The export scene: everything a character file holds, built once and then
 //! written by each format writer.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use hyuu_core::assets::{AlphaMode, Fit, PartAsset, PartKind, Tint};
+use hyuu_core::dress::{dress, garment_maps};
+use hyuu_core::garment::GarmentFile;
 use hyuu_core::morph::MorphModel;
 use hyuu_core::parts::{body_groups, fit_part, selected_parts};
 use hyuu_core::rig::{face_shapes, ue_skeleton, ue_weights, FaceShape, Skeleton};
 use hyuu_core::spec::TextureResolution;
-use hyuu_core::surface::{encode_png, hair_tint, linear_to_srgb, pack_texture_rgba, srgb_to_linear, stylize_hair, EyeBaker, Image, SkinBaker};
+use hyuu_core::surface::{decode_png_rgba, encode_png, hair_tint, linear_to_srgb, pack_texture_rgba, srgb_to_linear, stylize_hair, EyeBaker, Image, SkinBaker};
 use hyuu_core::ValidatedSpec;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -36,6 +39,9 @@ impl ExportOptions {
         }
     }
 }
+
+/// Finds the user's own garments by id (the part after `user:`).
+pub type GarmentLookup<'a> = dyn Fn(&str) -> Option<Arc<GarmentFile>> + 'a;
 
 /// Up to four (bone, weight) pairs per vertex.
 pub type Influences = [(u16, f32); 4];
@@ -82,10 +88,16 @@ pub struct SceneMaterial {
     /// Occlusion (R), roughness (G), metalness (B).
     pub orm: Option<usize>,
     pub roughness: f32,
+    /// Used when there is no `orm` map (or the format can't read it).
+    pub metalness: f32,
+    /// Strength of a soft cloth sheen, 0..1.
+    pub sheen: f32,
     pub alpha: Alpha,
     pub double_sided: bool,
     /// Skin: gets subsurface scattering where the format supports it.
     pub is_skin: bool,
+    /// A garment: outlined in toon styles, like the skin.
+    pub is_cloth: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -104,6 +116,8 @@ pub struct Scene {
     pub images: Vec<SceneImage>,
     /// Images only some formats use (not referenced by glTF materials).
     pub extra_images: Vec<SceneImage>,
+    /// Things the user should know (missing garments).
+    pub notes: Vec<String>,
     /// The character file, stored in the export so it can be reopened.
     pub spec_json: String,
 }
@@ -176,16 +190,31 @@ fn flip_green(img: &Image) -> Image {
     out
 }
 
+/// A garment's name as an object name every program accepts.
+fn object_name(s: &str) -> String {
+    let t: String = s.chars().take(40).map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    let t = t.trim_matches('_');
+    if t.is_empty() { "Garment".into() } else { t.to_string() }
+}
+
 fn slug(s: &str) -> String {
     let t: String = s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
     t.trim_matches('_').to_string()
 }
 
-/// Builds the full-detail scene for a character.
+/// [`build_scene_with`] for characters without imported garments.
 pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOptions) -> Result<Scene, String> {
+    build_scene_with(model, spec, opts, &|_| None)
+}
+
+/// Builds the full-detail scene for a character, dressed.
+pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOptions, garments: &GarmentLookup) -> Result<Scene, String> {
     let pack = model.pack();
     let s = spec.spec();
-    let e = model.evaluate(spec);
+    let mut e = model.evaluate(spec);
+    let dressed = dress(model, s, &e.positions, garments);
+    // Shoe soles raise the whole character: body, skeleton and everything on it.
+    dressed.lift_body(&mut e.positions);
     let base = &e.positions;
 
     let mut skeleton = opts.rig.then(|| ue_skeleton(pack, base)).filter(|sk| !sk.bones.is_empty());
@@ -216,6 +245,8 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
             tri_indices.extend_from_slice(ix);
         }
     }
+    // Skin under clothes is left out, so it can't poke through when posed.
+    let tri_indices = dressed.visible(&tri_indices, &r.source_vertex);
     let mut compact = vec![u32::MAX; r.source_vertex.len()];
     let mut used: Vec<u32> = Vec::new();
     let indices: Vec<u32> = tri_indices
@@ -267,9 +298,12 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
         normal_dx: Some(normal_dx),
         orm: Some(orm),
         roughness: 1.0,
+        metalness: 0.0,
+        sheen: 0.0,
         alpha: Alpha::Opaque,
         double_sided: false,
         is_skin: true,
+        is_cloth: false,
     });
     meshes.push(SceneMesh {
         name: "Body".into(),
@@ -286,7 +320,7 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
     let eye_baker = EyeBaker::new(pack)?;
     let look = hyuu_core::style::look(s);
     for part in selected_parts(pack, s) {
-        let fitted = fit_part(part, base);
+        let mut fitted = fit_part(part, base);
         let pr = &part.render;
         let mut normals = vec![0f32; pr.source_vertex.len() * 3];
         hyuu_core::parts::render_normals(part, &fitted, &mut normals);
@@ -318,6 +352,9 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
             if !deltas.is_empty() {
                 morphs.push(Morph { name: sh.name.clone(), deltas });
             }
+        }
+        if part.kind == PartKind::Hair {
+            dressed.tuck_hair(&mut fitted);
         }
         let skin = match &weights {
             Some(w) => {
@@ -352,6 +389,8 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
             normal_dx: None,
             orm: None,
             roughness: m.roughness,
+            metalness: 0.0,
+            sheen: 0.0,
             alpha: match m.alpha {
                 AlphaMode::Opaque => Alpha::Opaque,
                 AlphaMode::Clip => Alpha::Mask,
@@ -359,6 +398,7 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
             },
             double_sided: m.double_sided,
             is_skin: false,
+            is_cloth: false,
         });
         meshes.push(SceneMesh {
             name: format!("{:?}", part.kind),
@@ -401,9 +441,12 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
             normal_dx: None,
             orm: None,
             roughness: f.roughness,
+            metalness: 0.0,
+            sheen: 0.0,
             alpha: Alpha::Opaque,
             double_sided: false,
             is_skin: false,
+            is_cloth: false,
         });
         let skin = match &weights {
             Some(w) => (0..f.positions.len())
@@ -429,8 +472,84 @@ pub fn build_scene(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportOption
         });
     }
 
+    // ---- clothes. Mesh names are unique, and never one the writers treat specially.
+    let mut taken: HashSet<String> = meshes.iter().map(|m| m.name.to_lowercase()).collect();
+    taken.extend(["body", "eyes", "eyebrows", "eyelashes", "teeth", "tongue", "hair", "armature", "outline"].map(String::from));
+    // Fabric tiles, so it needs far fewer pixels than the skin.
+    let fabric_size = (opts.texture_size / 2).clamp(512, 1024);
+    let mut looks: HashMap<String, [Option<usize>; 4]> = HashMap::new();
+    for g in &dressed.garments {
+        let stem = object_name(&g.name);
+        let mut name = stem.clone();
+        let mut n = 2;
+        while !taken.insert(name.to_lowercase()) {
+            name = format!("{stem}_{n}");
+            n += 1;
+        }
+        let l = &g.look;
+        let [base_color, normal, normal_dx, orm] = match looks.get(&l.key) {
+            Some(maps) => *maps,
+            None => {
+                let maps = garment_maps(pack, l, fabric_size);
+                let file = format!("cloth_{}", slug(&name));
+                let dx = maps.normal.as_deref().and_then(|png| decode_png_rgba(png).ok()).map(|img| encode_png(&flip_green(&img), false));
+                let slots = [
+                    maps.color.map(|p| image(&mut images, &format!("{file}_color"), p)),
+                    maps.normal.map(|p| image(&mut images, &format!("{file}_normal"), p)),
+                    dx.map(|p| image(&mut extra_images, &format!("{file}_normal_dx"), p)),
+                    maps.orm.map(|p| image(&mut images, &format!("{file}_orm"), p)),
+                ];
+                looks.insert(l.key.clone(), slots);
+                slots
+            }
+        };
+        materials.push(SceneMaterial {
+            name: format!("Clothing_{name}"),
+            base_color,
+            base_factor: [srgb_to_linear(l.tint[0]), srgb_to_linear(l.tint[1]), srgb_to_linear(l.tint[2]), 1.0],
+            normal,
+            normal_dx,
+            orm,
+            roughness: l.roughness,
+            metalness: l.metalness,
+            sheen: l.sheen,
+            alpha: if l.cutout { Alpha::Mask } else { Alpha::Opaque },
+            double_sided: l.double_sided,
+            is_skin: false,
+            is_cloth: true,
+        });
+        // Collars and hoods follow the face shapes of the skin they sit on.
+        let morphs = shapes
+            .iter()
+            .zip(&dense)
+            .filter_map(|(sh, d)| {
+                let deltas: Vec<(u32, [f32; 3])> = g
+                    .sources
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, src)| {
+                        let off: [f32; 3] = std::array::from_fn(|k| src.iter().map(|&(v, w)| d[v as usize][k] * w).sum());
+                        off.iter().any(|x| x.abs() > 1e-5).then_some((i as u32, off))
+                    })
+                    .collect();
+                (!deltas.is_empty()).then(|| Morph { name: sh.name.clone(), deltas })
+            })
+            .collect();
+        meshes.push(SceneMesh {
+            name,
+            material: materials.len() - 1,
+            positions: g.positions.clone(),
+            normals: g.normals.clone(),
+            uvs: g.uvs.clone(),
+            indices: g.indices.clone(),
+            skin: if weights.is_some() { g.skin.clone() } else { Vec::new() },
+            morphs,
+        });
+    }
+    let notes = dressed.missing.iter().map(|id| format!("The garment \"{id}\" wasn't found, so the character was exported without it.")).collect();
+
     let name = if s.name.trim().is_empty() { "Character".to_string() } else { s.name.trim().to_string() };
-    Ok(Scene { name, skeleton, meshes, materials, images, extra_images, spec_json: serde_json::to_string_pretty(s).unwrap_or_default() })
+    Ok(Scene { name, skeleton, meshes, materials, images, extra_images, notes, spec_json: serde_json::to_string_pretty(s).unwrap_or_default() })
 }
 
 /// A lower-detail copy of a scene: each mesh simplified to about `ratio` of

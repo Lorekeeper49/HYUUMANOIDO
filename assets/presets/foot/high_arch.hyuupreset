@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:foot_high_arch",
+  "name": "High instep",
+  "category": "foot",
+  "author": "HYUUMANOIDO",
+  "description": "A tall middle of the foot.",
+  "tags": [
+    "high"
+  ],
+  "values": {
+    "values": {
+      "height": 0.8
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:anime_hero",
+  "name": "Anime hero",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Spiky blue hair and an adventurer's outfit.",
+  "tags": [
+    "anime",
+    "stylized",
+    "slim",
+    "athletic",
+    "adult",
+    "masculine"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 21,
+      "height_cm": 176,
+      "body_fat": 0.3,
+      "muscle": 0.6,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0.7,
+        "european": 0.3
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.15,
+        "hemoglobin": 0.5
+      },
+      "hair_color": "#3D6FC4",
+      "eye_color": "#3E6FB0"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short04"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks"
+        },
+        {
+          "kind": "shirt",
+          "design": {
+            "fit": 0.5,
+            "neckline": 0.2,
+            "cuffs": 0.8
+          },
+          "fabric": {
+            "color": "#E6DCC3"
+          }
+        },
+        {
+          "kind": "trousers",
+          "design": {
+            "fit": 0.25
+          },
+          "fabric": {
+            "material": "wool",
+            "color": "#4B4132"
+          }
+        },
+        {
+          "kind": "jacket",
+          "design": {
+            "sleeve_length": 0.0,
+            "length": 0.42,
+            "open_front": 0.15,
+            "flare": 0.15
+          },
+          "fabric": {
+            "color": "#5B3A21"
+          }
+        },
+        {
+          "kind": "gloves",
+          "design": {
+            "length": 0.35
+          },
+          "fabric": {
+            "color": "#3A2415"
+          }
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.95
+          },
+          "fabric": {
+            "color": "#3A2415"
+          }
+        }
+      ]
+    },
+    "style": {
+      "preset": "builtin:style_anime",
+      "shape": {
+        "proportions": {
+          "head_size": 0.3,
+          "leg_length": 0.5
+        },
+        "frame": {
+          "neck_thickness": -0.5
+        },
+        "regions": {
+          "head": {
+            "shape_inverted_triangular": 0.5,
+            "age": -0.5,
+            "forehead_height": 0.5,
+            "temples": -0.5,
+            "brow_height": 0.4
+          },
+          "eyes": {
+            "size": 2.4,
+            "lid_middle": 1.2,
+            "lid_inner": 0.6,
+            "lid_outer": 0.4,
+            "height": -0.35,
+            "spacing": 0.25,
+            "bags": -1.0,
+            "fold_height": 0.5,
+            "epicanthus": 0.3
+          },
+          "ears": {
+            "size": -0.4
+          },
+          "nose": {
+            "width": -0.8,
+            "length": -0.55,
+            "projection": -0.6,
+            "nostril_width": -0.8,
+            "tip_width": -0.8,
+            "nostril_flare": -0.8,
+            "volume": -0.6,
+            "position_height": 0.2
+          },
+          "mouth": {
+            "width": -0.55,
+            "depth": -0.4,
+            "upper_lip_volume": -0.8,
+            "lower_lip_volume": -0.7,
+            "philtrum": -0.6,
+            "laugh_lines": -0.6
+          },
+          "jaw": {
+            "width": -0.8,
+            "jawbone": -0.6,
+            "height": -0.3,
+            "prominence": -0.4
+          },
+          "cheeks": {
+            "bone_prominence": -0.8,
+            "inner": -0.5
+          }
+        }
+      },
+      "look": {
+        "shading": "toon",
+        "shadow_tone": 0.72,
+        "shadow_softness": 0.08,
+        "outline_mm": 1.6,
+        "outline_color": "#3A2622",
+        "skin_detail": 0.0,
+        "blush": 0.45,
+        "lip_tint": 0.5,
+        "eyes": "anime",
+        "iris_size": 1.0,
+        "eye_highlights": 1.0,
+        "hair_detail": 0.15
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_school_trousers",
+  "name": "School uniform with trousers",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A white shirt, dark blazer and grey trousers.",
+  "tags": [
+    "clothes",
+    "school",
+    "anime"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "shirt",
+        "fabric": {
+          "color": "#F4F4F0"
+        }
+      },
+      {
+        "kind": "trousers",
+        "fabric": {
+          "material": "wool",
+          "color": "#5C6068"
+        }
+      },
+      {
+        "kind": "jacket",
+        "design": {
+          "open_front": 0.2
+        },
+        "fabric": {
+          "material": "wool",
+          "color": "#1F2745"
+        }
+      },
+      {
+        "kind": "socks"
+      },
+      {
+        "kind": "shoes",
+        "fabric": {
+          "material": "leather",
+          "color": "#1D1512"
+        }
+      }
+    ]
+  }
+}

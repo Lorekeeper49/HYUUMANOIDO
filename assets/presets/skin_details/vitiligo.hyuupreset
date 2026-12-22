@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:details_vitiligo",
+  "name": "Vitiligo",
+  "category": "skin_details",
+  "author": "HYUUMANOIDO",
+  "description": "Pale patches without pigment.",
+  "tags": [
+    "patches"
+  ],
+  "values": {
+    "freckles": 0,
+    "moles": 0.1,
+    "wrinkles": 0,
+    "pores": 0.4,
+    "vitiligo": 0.7,
+    "scars": [],
+    "tattoos": []
+  }
+}

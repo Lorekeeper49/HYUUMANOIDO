@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_swept_blond",
+  "name": "Swept, blond",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Short hair swept to the side.",
+  "tags": [
+    "short",
+    "blond"
+  ],
+  "values": {
+    "style": "builtin:short03",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#D6B676"
+  }
+}

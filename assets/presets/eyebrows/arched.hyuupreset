@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_arched",
+  "name": "Arched",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "A clear arch.",
+  "tags": [
+    "arched"
+  ],
+  "values": {
+    "style": "builtin:eyebrow003",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:cheeks_low",
+  "name": "Low and soft",
+  "category": "cheeks",
+  "author": "HYUUMANOIDO",
+  "description": "Fullness low on the cheeks.",
+  "tags": [
+    "soft",
+    "aged"
+  ],
+  "values": {
+    "values": {
+      "height": -0.7,
+      "volume": 0.4
+    }
+  }
+}

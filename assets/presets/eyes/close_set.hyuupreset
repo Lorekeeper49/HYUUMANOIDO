@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_close_set",
+  "name": "Close-set",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "Close together.",
+  "tags": [
+    "close"
+  ],
+  "values": {
+    "values": {
+      "spacing": -0.7
+    }
+  }
+}

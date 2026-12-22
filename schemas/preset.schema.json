@@ -120,6 +120,11 @@
           "description": "A set of fantasy parts (`fantasy` section); parts it doesn't have are removed.",
           "type": "string",
           "const": "fantasy_parts"
+        },
+        {
+          "description": "Everything the character wears.",
+          "type": "string",
+          "const": "outfit"
         }
       ]
     }

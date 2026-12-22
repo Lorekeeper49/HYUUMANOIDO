@@ -27,6 +27,6 @@ The built-in scars, birthmarks and tattoos are drawn by our own code (`crates/hy
 - **Licence:** CC0 1.0 Universal. The importer checks the SHA-256, the pack manifest's licence field ("CC0") and the CC0 line in every `.mhclo` and `.mhmat` it uses, and refuses to run if any is missing.
 - **How they are changed:** part meshes are refitted to the body with our own fitting code. Hair, eyebrow and eyelash textures are turned into grey + alpha so any hair colour can be applied. The iris textures are turned grey so any eye colour can be applied. The skin textures are reduced to detail maps (each texel divided by a blurred copy), which keeps lips, nipples, nails and pores but removes the original skin tone; the tone comes from the skin options.
 
-## Built-in presets
+## Built-in presets and their thumbnails
 
-`assets/presets/**`: written for HYUUMANOIDO, same licence as the project.
+`assets/presets/**` and `app/public/thumbnails/**`: written and drawn for HYUUMANOIDO, released under CC0 1.0 Universal, so they can be changed and shared freely. The fantasy races, outfits and characters are our own designs. The thumbnails show only the CC0 assets listed above.

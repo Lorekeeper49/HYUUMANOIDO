@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_hourglass",
+  "name": "Wide hips",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "Narrower shoulders over wide, full hips.",
+  "tags": [
+    "curvy"
+  ],
+  "values": {
+    "neck_length": 0.1,
+    "neck_thickness": -0.3,
+    "shoulder_width": -0.4,
+    "hip_width": 1.2,
+    "glutes": 0.9,
+    "posture": -0.1
+  }
+}

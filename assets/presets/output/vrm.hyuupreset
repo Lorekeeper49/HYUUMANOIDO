@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:output_vrm",
+  "name": "VR avatar",
+  "category": "output",
+  "author": "HYUUMANOIDO",
+  "description": "VRM 1.0 for VTubing and VR.",
+  "tags": [
+    "vr",
+    "vtuber"
+  ],
+  "values": {
+    "rig": true,
+    "face_blendshapes": true,
+    "lod_count": 0,
+    "texture_resolution": "2k",
+    "formats": [
+      "vrm"
+    ]
+  }
+}

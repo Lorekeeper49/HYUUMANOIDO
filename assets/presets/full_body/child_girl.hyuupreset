@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:child_girl",
+  "name": "Girl",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Eight years old, in everyday clothes.",
+  "tags": [
+    "child",
+    "small",
+    "feminine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 0,
+      "age_years": 8,
+      "height_cm": 128,
+      "body_fat": 0.45,
+      "muscle": 0.4,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.8,
+        "asian": 0,
+        "european": 0.2
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.7,
+        "hemoglobin": 0.55
+      },
+      "hair_color": "#14100E",
+      "eye_color": "#2E1D12"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:afro01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "leggings",
+          "fabric": {
+            "color": "#4A4A52"
+          }
+        },
+        {
+          "kind": "sweater",
+          "design": {
+            "fit": 0.9,
+            "length": 0.38
+          },
+          "fabric": {
+            "material": "knit",
+            "color": "#C9B8A6"
+          }
+        },
+        {
+          "kind": "socks",
+          "fabric": {
+            "material": "knit",
+            "color": "#E9E2D8"
+          }
+        }
+      ]
+    }
+  }
+}

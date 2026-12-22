@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:output_web",
+  "name": "Web (three.js)",
+  "category": "output",
+  "author": "HYUUMANOIDO",
+  "description": "A small GLB: 1K textures and two LODs, without face shapes.",
+  "tags": [
+    "web",
+    "small"
+  ],
+  "values": {
+    "rig": true,
+    "face_blendshapes": false,
+    "lod_count": 2,
+    "texture_resolution": "1k",
+    "formats": [
+      "glb"
+    ]
+  }
+}

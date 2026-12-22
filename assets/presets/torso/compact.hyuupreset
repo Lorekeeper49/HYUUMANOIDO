@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:torso_compact",
+  "name": "Compact",
+  "category": "torso",
+  "author": "HYUUMANOIDO",
+  "description": "A shorter, slightly wider torso.",
+  "tags": [
+    "stocky"
+  ],
+  "values": {
+    "values": {
+      "height": -0.6,
+      "width": 0.2
+    }
+  }
+}

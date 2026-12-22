@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:details_weathered",
+  "name": "Weathered",
+  "category": "skin_details",
+  "author": "HYUUMANOIDO",
+  "description": "Rough skin after years outdoors.",
+  "tags": [
+    "rugged",
+    "outdoors"
+  ],
+  "values": {
+    "freckles": 0.25,
+    "moles": 0.4,
+    "wrinkles": 0.55,
+    "pores": 0.9,
+    "vitiligo": 0,
+    "scars": [],
+    "tattoos": []
+  }
+}

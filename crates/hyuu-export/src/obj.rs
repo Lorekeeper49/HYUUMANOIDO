@@ -40,8 +40,8 @@ pub fn write_obj(scene: &Scene, dir: &Path, stem: &str, tex_stem: &str, write_ma
         let _ = writeln!(mtl, "newmtl {}", material_name(&m.name, i));
         let _ = writeln!(mtl, "Kd {:.4} {:.4} {:.4}", m.base_factor[0], m.base_factor[1], m.base_factor[2]);
         let _ = writeln!(mtl, "Ks 0.04 0.04 0.04");
-        let _ = writeln!(mtl, "Pr {:.3}", if m.orm.is_some() { 0.5 } else { m.roughness });
-        let _ = writeln!(mtl, "Pm 0");
+        let _ = writeln!(mtl, "Pr {:.3}", if m.orm.is_some() && !m.is_cloth { 0.5 } else { m.roughness });
+        let _ = writeln!(mtl, "Pm {}", m.metalness);
         let _ = writeln!(mtl, "illum 2");
         if let Some(t) = m.base_color {
             let _ = writeln!(mtl, "map_Kd {}", file(t));

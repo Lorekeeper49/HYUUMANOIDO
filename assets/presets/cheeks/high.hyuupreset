@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:cheeks_high",
+  "name": "High cheekbones",
+  "category": "cheeks",
+  "author": "HYUUMANOIDO",
+  "description": "Raised, clear cheekbones.",
+  "tags": [
+    "high",
+    "angular"
+  ],
+  "values": {
+    "values": {
+      "bone_prominence": 0.8,
+      "height": 0.5
+    }
+  }
+}

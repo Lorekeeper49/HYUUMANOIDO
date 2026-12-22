@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_everyday",
+  "name": "Everyday",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A plain T-shirt, jeans and shoes.",
+  "tags": [
+    "clothes",
+    "casual"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "socks"
+      },
+      {
+        "kind": "t_shirt",
+        "design": {
+          "fit": 0.35
+        },
+        "fabric": {
+          "color": "#E8E4DA"
+        }
+      },
+      {
+        "kind": "trousers",
+        "fabric": {
+          "color": "#34486B"
+        }
+      },
+      {
+        "kind": "shoes",
+        "fabric": {
+          "color": "#F0EFEA"
+        }
+      }
+    ]
+  }
+}

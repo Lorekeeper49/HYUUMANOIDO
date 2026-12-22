@@ -226,9 +226,10 @@ impl Grid {
     }
 
     /// Searches outward from `p` until the best distance found is closer than the next ring.
-    fn nearest(&self, p: V3, mut dist: impl FnMut(u32) -> f32) -> Option<(u32, f32)> {
+    /// The nearest item, looking no further than about `limit`.
+    fn nearest(&self, p: V3, limit: f32, mut dist: impl FnMut(u32) -> f32) -> Option<(u32, f32)> {
         let mut best: Option<(u32, f32)> = None;
-        let max_ring = self.dims.iter().copied().max().unwrap_or(1);
+        let max_ring = self.dims.iter().copied().max().unwrap_or(1).min((limit / self.cell).ceil().max(0.0) as _);
         for ring in 0..=max_ring {
             self.shell(p, ring, |i| {
                 let d = dist(i);
@@ -315,7 +316,7 @@ pub struct BindBody<'a> {
 
 /// Binds an imported mesh to a body. Returns the bound file (with
 /// `name`/`id` filled in) and notes for the user.
-pub fn bind(mut mesh: ImportedMesh, body: &BindBody, name: &str, layer: Layer, footwear: bool) -> Result<GarmentFile, GarmentError> {
+pub fn bind(mut mesh: ImportedMesh, body: &BindBody, name: &str, layer: Layer, footwear: bool) -> Result<(GarmentFile, Vec<String>), GarmentError> {
     if mesh.positions.is_empty() || mesh.indices.is_empty() {
         return Err(GarmentError::Invalid("the file has no triangles".into()));
     }
@@ -347,7 +348,7 @@ pub fn bind(mut mesh: ImportedMesh, body: &BindBody, name: &str, layer: Layer, f
     let mut far = 0usize;
     for &p in &mesh.positions {
         let (ti, d2) = grid
-            .nearest(p, |ti| {
+            .nearest(p, f32::INFINITY, |ti| {
                 let t = body.tris[ti as usize].map(|i| body.positions[i as usize]);
                 let w = closest_on_triangle(p, t[0], t[1], t[2]);
                 let q = add(add(mul(t[0], w[0]), mul(t[1], w[1])), mul(t[2], w[2]));
@@ -385,7 +386,7 @@ pub fn bind(mut mesh: ImportedMesh, body: &BindBody, name: &str, layer: Layer, f
                 continue;
             }
             let p = body.positions[v];
-            if let Some((gi, d)) = ggrid.nearest(p, |gi| len(sub(mesh.positions[gi as usize], p))) {
+            if let Some((gi, d)) = ggrid.nearest(p, 0.03, |gi| len(sub(mesh.positions[gi as usize], p))) {
                 let out = dot(sub(mesh.positions[gi as usize], p), body.normals[v]);
                 covered[v] = d < 0.03 && out > -0.004;
             }
@@ -402,7 +403,7 @@ pub fn bind(mut mesh: ImportedMesh, body: &BindBody, name: &str, layer: Layer, f
     let hides: Vec<u32> = (0..n as u32).filter(|&v| covered[v as usize]).collect();
 
     let texture = mesh.texture_png.as_ref().map(|png| format!("{}{}", crate::decals::DATA_URI_PREFIX, base64_encode(png)));
-    Ok(GarmentFile {
+    let file = GarmentFile {
         format: GARMENT_FORMAT.into(),
         format_version: GARMENT_VERSION,
         id: crate::library::slug(name),
@@ -419,7 +420,20 @@ pub fn bind(mut mesh: ImportedMesh, body: &BindBody, name: &str, layer: Layer, f
         bind: binds,
         hides,
         texture,
-    })
+    };
+    Ok((file, mesh.notes))
+}
+
+/// Reads a garment file (`ext`: obj or glb) and binds it to `body`, the
+/// barefoot body it was modelled around. Also returns notes for the user.
+pub fn import(model: &crate::morph::MorphModel, body: &[V3], bytes: &[u8], ext: &str, name: &str, layer: Layer, footwear: bool) -> Result<(GarmentFile, Vec<String>), GarmentError> {
+    let mesh = match ext.to_ascii_lowercase().as_str() {
+        "obj" => read_obj(&String::from_utf8_lossy(bytes))?,
+        "glb" => read_glb(bytes)?,
+        other => return Err(GarmentError::Invalid(format!("can't read .{other} files; use OBJ or GLB"))),
+    };
+    let normals = crate::dress::body_normals(model, body);
+    bind(mesh, &crate::dress::bind_body(model, body, &normals), name, layer, footwear)
 }
 
 pub fn base64_encode(data: &[u8]) -> String {
@@ -724,7 +738,7 @@ mod tests {
         let neighbours = vec![vec![1, 2], vec![0, 2], vec![0, 1]];
         let mesh = ImportedMesh { positions: vec![[0.2, 0.2, 0.05]], uvs: vec![[0.0; 2]], indices: vec![0, 0, 0], ..Default::default() };
         let bb = BindBody { positions: &body, normals: &normals, tris: &tris, neighbours: &neighbours, height: 1.0 };
-        let g = bind(mesh, &bb, "Test", Layer::Base, false).unwrap();
+        let (g, _) = bind(mesh, &bb, "Test", Layer::Base, false).unwrap();
         let p = place(&g.bind[0], &body, &normals);
         assert!(len(sub(p, [0.2, 0.2, 0.05])) < 1e-5, "{p:?}");
         // Moved body: the point moves with it.

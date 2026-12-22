@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_long",
+  "name": "Long",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "Tall and narrow.",
+  "tags": [
+    "long",
+    "narrow"
+  ],
+  "values": {
+    "values": {
+      "shape_rectangular": 0.7,
+      "height": 0.4,
+      "width": -0.3
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_olive",
+  "name": "Olive",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Medium with little red.",
+  "tags": [
+    "natural",
+    "medium",
+    "cool"
+  ],
+  "values": {
+    "melanin": 0.42,
+    "hemoglobin": 0.15
+  }
+}

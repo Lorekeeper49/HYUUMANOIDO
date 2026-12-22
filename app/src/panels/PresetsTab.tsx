@@ -3,6 +3,7 @@ import { useEditor } from "../editor";
 import type { Listing, PackDetails } from "../library";
 import type { LibraryEntry, PackInfo } from "../types";
 import { Modal } from "../Modal";
+import { categoryLabel } from "../presetCategories";
 import { Section } from "./controls";
 import { PresetPicker } from "./PresetPicker";
 
@@ -14,38 +15,36 @@ interface Props {
   onExportPack: (details: PackDetails, ids: string[]) => Promise<boolean>;
 }
 
-const CATEGORY_LABEL: Record<string, string> = {
-  full_body: "Whole body",
-  fantasy_race: "Fantasy race",
-  global: "Body",
-  frame: "Frame",
-  skin: "Skin",
-  procedural: "Procedural shape",
-  fantasy_parts: "Fantasy parts",
-};
-const categoryLabel = (c: string) => CATEGORY_LABEL[c] ?? c.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase());
-
 export function PresetsTab({ listing, onImportPack, onRemovePack, onDeletePreset, onExportPack }: Props) {
-  const { spec, update, canSave } = useEditor();
+  const { spec, library, canSave, browse, removeRace } = useEditor();
+  const race = spec.global.fantasy_race;
+  const raceName = race && (library.find((e) => e.preset.id === race.preset)?.preset.name ?? race.preset);
   const mine = listing.entries.filter((e) => e.source.kind === "user");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [exporting, setExporting] = useState(false);
 
   return (
     <div className="options">
-      <Section title="Whole body">
+      <Section title="All presets">
+        <button className="small" onClick={() => browse({ category: null, side: "both" })}>
+          Browse all {library.length} presets…
+        </button>
+        <p className="hint">Every section also has its own presets button.</p>
+      </Section>
+
+      <Section title="Whole characters">
         <PresetPicker category="full_body" saveLabel="Character" />
-        <p className="hint">A whole-body preset replaces every option it contains.</p>
+        <p className="hint">Starts a new character: everything is replaced except the name and export settings, and the art style unless the preset has its own.</p>
       </Section>
 
       <Section title="Fantasy race">
         <PresetPicker category="fantasy_race" saveLabel="Race" />
         <p className="hint">
-          {spec.global.fantasy_race ? (
+          {race ? (
             <>
-              Current race: <strong>{spec.global.fantasy_race.preset}</strong>{" "}
-              <button className="link" onClick={() => update((d) => void (d.global.fantasy_race = null))}>
-                forget
+              Current race: <strong>{raceName}</strong>{" "}
+              <button className="link" onClick={removeRace} title="Puts back what the race changed">
+                remove
               </button>
             </>
           ) : (
@@ -56,7 +55,7 @@ export function PresetsTab({ listing, onImportPack, onRemovePack, onDeletePreset
 
       <Section title={`My presets (${mine.length})`}>
         {!canSave && <p className="hint">Saving your own presets needs the desktop app.</p>}
-        {canSave && mine.length === 0 && <p className="hint">Use "Save…" next to any preset menu to save your own.</p>}
+        {canSave && mine.length === 0 && <p className="hint">Use "Save…" next to any presets button to save your own.</p>}
         {mine.length > 0 && (
           <ul className="preset-list">
             {mine.map((e) => (

@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_angled",
+  "name": "Angled",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "Rising sharply outwards.",
+  "tags": [
+    "arched",
+    "strong"
+  ],
+  "values": {
+    "style": "builtin:eyebrow010",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

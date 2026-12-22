@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:office_worker",
+  "name": "Office worker",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Middle-aged, in a shirt and trousers.",
+  "tags": [
+    "average",
+    "adult",
+    "androgynous",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 0.6,
+      "age_years": 48,
+      "height_cm": 173,
+      "body_fat": 0.6,
+      "muscle": 0.4,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0.8,
+        "european": 0.2
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.3,
+        "hemoglobin": 0.4
+      },
+      "hair_color": "#4A4440",
+      "eye_color": "#2E1D12"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short02"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks",
+          "fabric": {
+            "color": "#1D1F26"
+          }
+        },
+        {
+          "kind": "shirt",
+          "design": {
+            "neckline": 0.05,
+            "v_neck": 0.6
+          },
+          "fabric": {
+            "color": "#EEF2F8",
+            "pattern": "vertical_stripes",
+            "pattern_color": "#8FA3C4",
+            "pattern_scale_cm": 2.0
+          }
+        },
+        {
+          "kind": "trousers",
+          "design": {
+            "fit": 0.25
+          },
+          "fabric": {
+            "material": "wool",
+            "color": "#2B2E38"
+          }
+        },
+        {
+          "kind": "shoes",
+          "fabric": {
+            "color": "#4A2C1C"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_short_grey",
+  "name": "Short, grey",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Short and grey.",
+  "tags": [
+    "short",
+    "grey",
+    "elderly"
+  ],
+  "values": {
+    "style": "builtin:short02",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#8E8C88"
+  }
+}

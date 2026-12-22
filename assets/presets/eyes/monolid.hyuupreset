@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_monolid",
+  "name": "Smooth lid",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "A smooth upper lid with an inner corner fold.",
+  "tags": [
+    "smooth",
+    "fold"
+  ],
+  "values": {
+    "values": {
+      "epicanthus": -0.8,
+      "fold_height": -0.5,
+      "fold_shape": 0.8,
+      "corner_outer": 0.2
+    }
+  }
+}

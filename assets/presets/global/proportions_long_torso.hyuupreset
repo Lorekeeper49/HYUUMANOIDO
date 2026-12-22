@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:global_proportions_long_torso",
+  "name": "Long torso",
+  "category": "global",
+  "author": "HYUUMANOIDO",
+  "description": "A long torso over shorter legs.",
+  "tags": [
+    "proportions"
+  ],
+  "values": {
+    "proportions": {
+      "head_size": 0,
+      "torso_length": 0.7,
+      "arm_length": 0,
+      "leg_length": -0.6
+    }
+  }
+}

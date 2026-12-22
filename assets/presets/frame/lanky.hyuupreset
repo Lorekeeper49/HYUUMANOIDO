@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_lanky",
+  "name": "Lanky",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "A long neck, narrow hips and a slight slouch.",
+  "tags": [
+    "slim",
+    "tall"
+  ],
+  "values": {
+    "neck_length": 1.1,
+    "neck_thickness": -0.6,
+    "shoulder_width": -0.3,
+    "hip_width": -0.8,
+    "glutes": -0.4,
+    "posture": 0.35
+  }
+}

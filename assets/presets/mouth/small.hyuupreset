@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:mouth_small",
+  "name": "Small",
+  "category": "mouth",
+  "author": "HYUUMANOIDO",
+  "description": "A small, narrow mouth.",
+  "tags": [
+    "small",
+    "cute"
+  ],
+  "values": {
+    "values": {
+      "width": -0.7,
+      "upper_lip_volume": 0.2,
+      "lower_lip_volume": 0.2
+    }
+  }
+}

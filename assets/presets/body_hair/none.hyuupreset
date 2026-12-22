@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:bodyhair_none",
+  "name": "None",
+  "category": "body_hair",
+  "author": "HYUUMANOIDO",
+  "description": "No body hair.",
+  "tags": [
+    "none"
+  ],
+  "values": {
+    "style": null,
+    "density": 1.0,
+    "length": 0.3
+  }
+}

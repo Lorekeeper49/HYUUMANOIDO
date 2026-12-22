@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:arm_slim",
+  "name": "Slim",
+  "category": "arm",
+  "author": "HYUUMANOIDO",
+  "description": "Thin arms.",
+  "tags": [
+    "slim"
+  ],
+  "values": {
+    "values": {
+      "upper_width": -0.4,
+      "upper_depth": -0.4,
+      "fore_width": -0.4,
+      "fore_depth": -0.4,
+      "upper_muscle": -0.3
+    }
+  }
+}

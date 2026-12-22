@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:foot_narrow",
+  "name": "Long and narrow",
+  "category": "foot",
+  "author": "HYUUMANOIDO",
+  "description": "Longer, slimmer feet.",
+  "tags": [
+    "slim",
+    "long"
+  ],
+  "values": {
+    "values": {
+      "length": 0.5,
+      "width": -0.7
+    }
+  }
+}

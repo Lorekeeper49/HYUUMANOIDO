@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:global_proportions_heroic",
+  "name": "Heroic (8 heads)",
+  "category": "global",
+  "author": "HYUUMANOIDO",
+  "description": "A smaller head and longer legs, as in comics and statues.",
+  "tags": [
+    "proportions",
+    "heroic",
+    "stylized"
+  ],
+  "values": {
+    "proportions": {
+      "head_size": -0.6,
+      "torso_length": 0,
+      "arm_length": 0.1,
+      "leg_length": 0.5
+    }
+  }
+}

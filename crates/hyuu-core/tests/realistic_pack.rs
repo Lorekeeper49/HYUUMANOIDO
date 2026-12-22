@@ -543,3 +543,24 @@ fn fantasy_parts_sit_on_the_body() {
         assert!((h - 1.70).abs() < 0.001);
     }
 }
+
+/// Hunching moves the head forward and the shoulders with it, keeps the feet
+/// where they are, and still reaches the exact height.
+#[test]
+fn posture_bends_the_spine_and_keeps_the_height() {
+    use hyuu_core::rig::ue_skeleton;
+    let m = model();
+    let head = |p: f32| {
+        let e = m.evaluate(&spec(|s| s.frame.posture = p));
+        let h = measure_height_m(&e.positions, Some(m.body_mask())).unwrap();
+        assert!((h - 1.70).abs() < 1e-3, "posture {p}: {h}");
+        let sk = ue_skeleton(m.pack(), &e.positions);
+        let at = |n: &str| sk.bones[sk.index(n).unwrap()].head;
+        (at("head")[2] - at("foot_l")[2], at("spine_05")[2] - at("pelvis")[2])
+    };
+    let (up, mid, down) = (head(-1.0), head(0.0), head(1.0));
+    assert!(down.0 > mid.0 + 0.05 && down.1 > mid.1, "hunched {down:?}, average {mid:?}");
+    assert!(up.0 < mid.0 && up.1 < mid.1, "upright {up:?}, average {mid:?}");
+    // Typed far past the slider: still a finite body of the right height.
+    head(100.0);
+}

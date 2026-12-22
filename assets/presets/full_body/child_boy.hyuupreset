@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:child_boy",
+  "name": "Boy",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Seven years old, in everyday clothes.",
+  "tags": [
+    "child",
+    "small",
+    "masculine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 7,
+      "height_cm": 122,
+      "body_fat": 0.45,
+      "muscle": 0.4,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0,
+        "european": 1
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.1,
+        "hemoglobin": 0.7
+      },
+      "hair_color": "#C9A26B",
+      "eye_color": "#6E8FAE",
+      "details": {
+        "freckles": 0.6
+      }
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short03"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks"
+        },
+        {
+          "kind": "t_shirt",
+          "design": {
+            "fit": 0.35
+          },
+          "fabric": {
+            "color": "#E8E4DA"
+          }
+        },
+        {
+          "kind": "trousers",
+          "fabric": {
+            "color": "#34486B"
+          }
+        },
+        {
+          "kind": "shoes",
+          "fabric": {
+            "color": "#F0EFEA"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hiker",
+  "name": "Hiker",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Weathered and fit, dressed for the mountains.",
+  "tags": [
+    "athletic",
+    "adult",
+    "masculine",
+    "realistic",
+    "outdoors"
+  ],
+  "values": {
+    "global": {
+      "sex": 0.95,
+      "age_years": 52,
+      "height_cm": 179,
+      "body_fat": 0.4,
+      "muscle": 0.65,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0.1,
+        "european": 0.9
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.38,
+        "hemoglobin": 0.7
+      },
+      "hair_color": "#8E8C88",
+      "eye_color": "#4F6B8A",
+      "details": {
+        "wrinkles": 0.4,
+        "pores": 0.8,
+        "freckles": 0.2
+      }
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short04"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      },
+      "facial": {
+        "style": "builtin:full_beard",
+        "density": 0.8,
+        "length": 0.35
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "t_shirt",
+          "fabric": {
+            "color": "#D8D4C8"
+          }
+        },
+        {
+          "kind": "trousers",
+          "fabric": {
+            "material": "denim",
+            "color": "#5B5540"
+          }
+        },
+        {
+          "kind": "jacket",
+          "design": {
+            "open_front": 0.5
+          },
+          "fabric": {
+            "color": "#7A3B26"
+          }
+        },
+        {
+          "kind": "beanie",
+          "fabric": {
+            "color": "#35503E"
+          }
+        },
+        {
+          "kind": "socks",
+          "fabric": {
+            "color": "#7B7468"
+          }
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.4
+          },
+          "fabric": {
+            "material": "leather",
+            "color": "#5A3C22"
+          }
+        }
+      ]
+    }
+  }
+}

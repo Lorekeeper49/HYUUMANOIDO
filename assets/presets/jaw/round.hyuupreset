@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:jaw_round",
+  "name": "Round",
+  "category": "jaw",
+  "author": "HYUUMANOIDO",
+  "description": "Soft, without corners.",
+  "tags": [
+    "round",
+    "soft"
+  ],
+  "values": {
+    "values": {
+      "jawbone": -0.7,
+      "width": 0.3,
+      "prominence": -0.2
+    }
+  }
+}

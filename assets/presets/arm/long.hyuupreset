@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:arm_long",
+  "name": "Long",
+  "category": "arm",
+  "author": "HYUUMANOIDO",
+  "description": "Longer upper arms and forearms.",
+  "tags": [
+    "long",
+    "tall"
+  ],
+  "values": {
+    "values": {
+      "upper_length": 0.7,
+      "fore_length": 0.7
+    }
+  }
+}

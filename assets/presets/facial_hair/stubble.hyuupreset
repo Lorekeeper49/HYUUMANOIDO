@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_stubble",
+  "name": "Stubble",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "A few days without shaving.",
+  "tags": [
+    "short"
+  ],
+  "values": {
+    "style": "builtin:stubble",
+    "density": 0.6,
+    "length": 0.15
+  }
+}

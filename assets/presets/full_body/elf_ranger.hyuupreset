@@ -1,0 +1,130 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:elf_ranger",
+  "name": "Elf ranger",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "A slender elf in a hooded cloak.",
+  "tags": [
+    "fantasy",
+    "slim",
+    "adult",
+    "feminine",
+    "elf"
+  ],
+  "values": {
+    "global": {
+      "sex": 0.1,
+      "age_years": 28,
+      "height_cm": 176,
+      "body_fat": 0.3,
+      "muscle": 0.55,
+      "bust_size": 0.35,
+      "ancestry": {
+        "african": 0,
+        "asian": 0.2,
+        "european": 0.8
+      },
+      "proportions": {
+        "leg_length": 0.3
+      },
+      "fantasy_race": {
+        "preset": "builtin:elf",
+        "strength": 1.0
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.1,
+        "hemoglobin": 0.45
+      },
+      "hair_color": "#E2C895",
+      "eye_color": "#5E7A4A"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:ponytail01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "frame": {
+      "neck_length": 0.3,
+      "shoulder_width": -0.2
+    },
+    "regions": {
+      "ears": {
+        "values": {
+          "point": 1.0,
+          "height": 0.8,
+          "position_height": 0.2
+        }
+      },
+      "cheeks": {
+        "values": {
+          "bone_prominence": 0.6
+        }
+      },
+      "jaw": {
+        "values": {
+          "triangle": 0.4
+        }
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "shirt",
+          "design": {
+            "length": 0.42
+          },
+          "fabric": {
+            "color": "#B9AD8C"
+          }
+        },
+        {
+          "kind": "trousers",
+          "fabric": {
+            "material": "leather",
+            "color": "#4A3B28"
+          }
+        },
+        {
+          "kind": "robe",
+          "design": {
+            "hood": true,
+            "open_front": 0.4,
+            "length": 0.8,
+            "sleeve_flare": 0.2
+          },
+          "fabric": {
+            "material": "wool",
+            "color": "#3C5237"
+          }
+        },
+        {
+          "kind": "gloves",
+          "design": {
+            "length": 0.4
+          },
+          "fabric": {
+            "material": "leather",
+            "color": "#4A3220"
+          }
+        },
+        {
+          "kind": "boots",
+          "fabric": {
+            "material": "leather",
+            "color": "#3A2718"
+          }
+        }
+      ]
+    }
+  }
+}

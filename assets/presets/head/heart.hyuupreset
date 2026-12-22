@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_heart",
+  "name": "Heart-shaped",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "A wide forehead tapering to the chin.",
+  "tags": [
+    "heart",
+    "soft"
+  ],
+  "values": {
+    "values": {
+      "shape_inverted_triangular": 0.8,
+      "temples": 0.3
+    }
+  }
+}

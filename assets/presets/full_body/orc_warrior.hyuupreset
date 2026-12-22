@@ -1,0 +1,152 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:orc_warrior",
+  "name": "Orc warrior",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "A powerful orc in mail and plate.",
+  "tags": [
+    "fantasy",
+    "muscular",
+    "adult",
+    "masculine",
+    "orc"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 32,
+      "height_cm": 205,
+      "body_fat": 0.55,
+      "muscle": 0.85,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.4,
+        "asian": 0.3,
+        "european": 0.3
+      },
+      "fantasy_race": {
+        "preset": "builtin:orc",
+        "strength": 1.0
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.4,
+        "hemoglobin": 0.5,
+        "custom_color": "#5B7F4A"
+      },
+      "hair_color": "#14100E",
+      "eye_color": "#A0702A"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:ponytail01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow012"
+      }
+    },
+    "frame": {
+      "shoulder_width": 0.6,
+      "neck_thickness": 0.7
+    },
+    "regions": {
+      "jaw": {
+        "values": {
+          "width": 0.7,
+          "jawbone": 0.8,
+          "underbite": 0.5
+        }
+      },
+      "head": {
+        "values": {
+          "brow_ridge": 0.8,
+          "shape_square": 0.5
+        }
+      },
+      "nose": {
+        "values": {
+          "width": 0.6,
+          "nostril_flare": 0.5
+        }
+      }
+    },
+    "fantasy": {
+      "tusks": {
+        "length": 1.0,
+        "curve": 0.3
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "leggings",
+          "design": {
+            "thickness_mm": 1.2
+          },
+          "fabric": {
+            "material": "chain_mail",
+            "color": "#8C9096"
+          }
+        },
+        {
+          "kind": "shirt",
+          "design": {
+            "length": 0.45,
+            "neckline": 0.0,
+            "v_neck": 0.0,
+            "fit": 0.3,
+            "thickness_mm": 2.0
+          },
+          "fabric": {
+            "material": "chain_mail",
+            "color": "#8C9096"
+          }
+        },
+        {
+          "kind": "tank_top",
+          "layer": "outer",
+          "design": {
+            "length": 0.2,
+            "neckline": 0.05,
+            "neck_width": 0.35,
+            "fit": 0.4,
+            "thickness_mm": 3.0
+          },
+          "fabric": {
+            "material": "metal",
+            "color": "#C3C7CC"
+          }
+        },
+        {
+          "kind": "gloves",
+          "design": {
+            "length": 0.55,
+            "fit": 0.4,
+            "thickness_mm": 2.5
+          },
+          "fabric": {
+            "material": "metal",
+            "color": "#B4B9BF"
+          }
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.95,
+            "thickness_mm": 3.0
+          },
+          "fabric": {
+            "material": "metal",
+            "color": "#B4B9BF"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hand_small",
+  "name": "Small",
+  "category": "hand",
+  "author": "HYUUMANOIDO",
+  "description": "Small hands.",
+  "tags": [
+    "small"
+  ],
+  "values": {
+    "values": {
+      "size": -0.7
+    }
+  }
+}

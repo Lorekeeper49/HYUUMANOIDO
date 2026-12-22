@@ -195,6 +195,7 @@ const RANDOM_GROUPS: [keyof RandomizeOptions, string][] = [
   ["skin", "Skin & eyes"],
   ["hair", "Hair"],
   ["fantasy", "Fantasy parts"],
+  ["outfit", "Outfit"],
 ];
 const KEEPS: [keyof RandomizeOptions, string][] = [
   ["keep_sex", "Sex"],
@@ -204,7 +205,7 @@ const KEEPS: [keyof RandomizeOptions, string][] = [
 
 /** The procedural generator's segments, and the seeded randomizer. */
 export function GeneratePanel() {
-  const { spec, update } = useEditor();
+  const { spec, update, library } = useEditor();
   const procedural = spec.generator === "procedural";
   const [model, setModel] = useState<BodyModel | null>(null);
   useEffect(() => void loadBodyModel().then(setModel, () => setModel(null)), []);
@@ -215,6 +216,8 @@ export function GeneratePanel() {
     skin: true,
     hair: true,
     fantasy: false,
+    outfit: false,
+    from_presets: true,
     keep_sex: false,
     keep_age: false,
     keep_height: false,
@@ -223,9 +226,10 @@ export function GeneratePanel() {
   const run = (seed: number) => {
     if (!model) return;
     const o = { ...opts, seed };
+    const extra = library.filter((e) => e.source.kind !== "builtin").map((e) => e.preset);
     setOpts(o);
     update((d) => {
-      const next: CharacterSpec = model.randomize(d, o);
+      const next: CharacterSpec = model.randomize(d, o, extra);
       for (const k of Object.keys(d)) delete (d as unknown as Record<string, unknown>)[k];
       Object.assign(d, next);
     });
@@ -268,6 +272,9 @@ export function GeneratePanel() {
             </label>
           ))}
         </div>
+        <label className="inline" title="Off: every slider gets its own random value">
+          <input type="checkbox" checked={opts.from_presets} onChange={(e) => setOpts({ ...opts, from_presets: e.target.checked })} /> Build from presets, yours included
+        </label>
         <Slider label="Variety" value={opts.amount} min={0} max={2} limits={[0, 100]} ends={["Average", "Wild"]} format={pct} onChange={(v) => setOpts({ ...opts, amount: v })} />
         <p className="hint">Random ages are adults. Privates are never changed, and the adult-only rule still applies.</p>
       </Section>

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_swimwear",
+  "name": "Swimming costume",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A one-piece sports swimming costume.",
+  "tags": [
+    "clothes",
+    "sport",
+    "beach"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "swimsuit",
+        "design": {
+          "neckline": 0.12,
+          "neck_width": 0.5,
+          "length": 0.05
+        },
+        "fabric": {
+          "color": "#16324F"
+        }
+      }
+    ]
+  }
+}

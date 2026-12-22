@@ -110,7 +110,11 @@ pub fn write_usd(scene: &Scene, dir: &Path, stem: &str, tex_stem: &str, write_im
         let _ = writeln!(o, "        def Material \"{mname}\"\n        {{");
         let _ = writeln!(o, "            token outputs:surface.connect = <{path}/Surface.outputs:surface>");
         let _ = writeln!(o, "            def Shader \"Surface\"\n            {{\n                uniform token info:id = \"UsdPreviewSurface\"");
-        let _ = writeln!(o, "                float inputs:metallic = 0");
+        if m.is_cloth && m.orm.is_some() {
+            let _ = writeln!(o, "                float inputs:metallic.connect = <{path}/Orm.outputs:b>");
+        } else {
+            let _ = writeln!(o, "                float inputs:metallic = {}", m.metalness);
+        }
         match m.base_color {
             Some(_) => {
                 let _ = writeln!(o, "                color3f inputs:diffuseColor.connect = <{path}/Color.outputs:rgb>");
@@ -142,12 +146,14 @@ pub fn write_usd(scene: &Scene, dir: &Path, stem: &str, tex_stem: &str, write_im
         let tex = |o: &mut String, shader: &str, img: usize, color_space: &str, extra: &str| {
             let _ = writeln!(
                 o,
-                "            def Shader \"{shader}\"\n            {{\n                uniform token info:id = \"UsdUVTexture\"\n                asset inputs:file = @{}@\n                token inputs:sourceColorSpace = \"{color_space}\"\n                float2 inputs:st.connect = <{path}/St.outputs:result>\n                token inputs:wrapS = \"repeat\"\n                token inputs:wrapT = \"repeat\"\n{extra}                float3 outputs:rgb\n                float outputs:a\n                float outputs:r\n                float outputs:g\n            }}",
+                "            def Shader \"{shader}\"\n            {{\n                uniform token info:id = \"UsdUVTexture\"\n                asset inputs:file = @{}@\n                token inputs:sourceColorSpace = \"{color_space}\"\n                float2 inputs:st.connect = <{path}/St.outputs:result>\n                token inputs:wrapS = \"repeat\"\n                token inputs:wrapT = \"repeat\"\n{extra}                float3 outputs:rgb\n                float outputs:a\n                float outputs:r\n                float outputs:g\n                float outputs:b\n            }}",
                 file(img)
             );
         };
         if let Some(t) = m.base_color {
-            tex(&mut o, "Color", t, "sRGB", "");
+            let f = m.base_factor;
+            let tint = if f == [1.0; 4] { String::new() } else { format!("                float4 inputs:scale = ({}, {}, {}, {})\n", f[0], f[1], f[2], f[3]) };
+            tex(&mut o, "Color", t, "sRGB", &tint);
         }
         if let Some(t) = m.orm {
             tex(&mut o, "Orm", t, "raw", "");

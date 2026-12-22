@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:slim_man",
+  "name": "Slim man",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Tall and lean.",
+  "tags": [
+    "slim",
+    "tall",
+    "adult",
+    "masculine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 27,
+      "height_cm": 186,
+      "body_fat": 0.2,
+      "muscle": 0.4,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.8,
+        "asian": 0.1,
+        "european": 0.1
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.75,
+        "hemoglobin": 0.5
+      },
+      "hair_color": "#14100E",
+      "eye_color": "#2E1D12"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:buzz"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks"
+        },
+        {
+          "kind": "t_shirt",
+          "fabric": {
+            "color": "#F2F2F2"
+          }
+        },
+        {
+          "kind": "trousers",
+          "design": {
+            "cuffs": 0.9,
+            "fit": 0.55
+          },
+          "fabric": {
+            "material": "cotton",
+            "color": "#4A4C52"
+          }
+        },
+        {
+          "kind": "hoodie",
+          "design": {
+            "hood": false
+          },
+          "fabric": {
+            "color": "#7A2F36"
+          }
+        },
+        {
+          "kind": "shoes",
+          "design": {
+            "sole_cm": 3.2
+          },
+          "fabric": {
+            "color": "#23252A"
+          }
+        }
+      ]
+    }
+  }
+}

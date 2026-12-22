@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ogre",
+  "name": "Ogre",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "A huge belly, a thick neck, grey-brown skin and an underbite.",
+  "tags": [
+    "fantasy",
+    "tall",
+    "heavy"
+  ],
+  "values": {
+    "global": {
+      "height_cm": 250,
+      "body_fat": 0.95,
+      "muscle": 0.7,
+      "proportions": {
+        "head_size": -0.2,
+        "arm_length": 0.4,
+        "leg_length": -0.4
+      }
+    },
+    "frame": {
+      "neck_thickness": 1.2,
+      "neck_length": -0.8,
+      "shoulder_width": 0.7,
+      "posture": 0.4
+    },
+    "surface": {
+      "skin": {
+        "custom_color": "#8F8268"
+      }
+    },
+    "hair": {
+      "scalp": {
+        "style": null
+      }
+    },
+    "fantasy": {
+      "tusks": {
+        "length": 0.6,
+        "thickness": 1.2
+      }
+    },
+    "regions": {
+      "abdomen": {
+        "values": {
+          "belly": 0.6
+        }
+      },
+      "nose": {
+        "values": {
+          "volume": 0.8,
+          "width": 0.8
+        }
+      },
+      "jaw": {
+        "values": {
+          "underbite": 0.9,
+          "width": 0.6,
+          "double_chin": 0.6
+        }
+      },
+      "ears": {
+        "values": {
+          "size": 0.3,
+          "point": 0.4
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GarmentFile",
+  "description": "A bound garment, as stored in a `.hyuugarment` file (JSON).",
+  "type": "object",
+  "properties": {
+    "author": {
+      "type": "string",
+      "default": ""
+    },
+    "bind": {
+      "description": "One per render vertex.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Bind"
+      }
+    },
+    "description": {
+      "type": "string",
+      "default": ""
+    },
+    "footwear": {
+      "description": "Shoes: lift the character so the soles stand on the ground.",
+      "type": "boolean",
+      "default": false
+    },
+    "format": {
+      "description": "Always `\"hyuugarment\"`.",
+      "type": "string"
+    },
+    "format_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "hides": {
+      "description": "Base-mesh vertices this garment hides.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "integer",
+        "format": "uint32",
+        "minimum": 0
+      }
+    },
+    "id": {
+      "description": "Id part of `user:<id>`: lower-case letters, digits, `_` and `-`.",
+      "type": "string"
+    },
+    "indices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "uint32",
+        "minimum": 0
+      }
+    },
+    "layer": {
+      "$ref": "#/$defs/Layer",
+      "default": "base"
+    },
+    "license": {
+      "type": "string",
+      "default": ""
+    },
+    "name": {
+      "type": "string"
+    },
+    "positions": {
+      "description": "Render vertices as modelled (metres, Y up, +Z front).",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "format": "float"
+        },
+        "maxItems": 3,
+        "minItems": 3
+      }
+    },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "texture": {
+      "description": "Colour texture (embedded PNG data URI), if the garment brought one.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "uvs": {
+      "description": "One per render vertex, v up.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "format": "float"
+        },
+        "maxItems": 2,
+        "minItems": 2
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "format_version",
+    "id",
+    "name",
+    "positions",
+    "uvs",
+    "indices",
+    "bind"
+  ],
+  "$defs": {
+    "Bind": {
+      "description": "Where a garment vertex sits: a point of base triangle `v` (weights `w`)\nplus `d` = offset along the triangle's normal, first edge and the\ndirection across, scaled by how much the triangle grew from `size`.",
+      "type": "object",
+      "properties": {
+        "d": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "size": {
+          "description": "Square root of the triangle's area when bound, metres.",
+          "type": "number",
+          "format": "float"
+        },
+        "v": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "w": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "w",
+        "d",
+        "size"
+      ]
+    },
+    "Layer": {
+      "description": "What goes over what. Each layer sits just outside the ones under it.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "underwear",
+            "base",
+            "outer",
+            "coat"
+          ]
+        },
+        {
+          "description": "Shoes, gloves, hats.",
+          "type": "string",
+          "const": "accessory"
+        }
+      ]
+    }
+  }
+}

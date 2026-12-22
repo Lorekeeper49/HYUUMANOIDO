@@ -10,6 +10,7 @@ use crate::assets::AssetPack;
 use crate::catalog::{Sidedness, REGIONS};
 use crate::color::Rgb;
 use crate::fantasy::{AnimalEars, Crest, CrestStyle, EarStyle, FantasyParts, Fins, HornStyle, Horns, Tail, TailStyle, Tusks};
+use crate::preset::{apply_preset, Preset, PresetCategory, Side};
 use crate::spec::{CharacterSpec, Generator};
 
 /// What to randomize.
@@ -27,6 +28,10 @@ pub struct RandomizeOptions {
     pub hair: bool,
     /// Add, change or remove fantasy parts.
     pub fantasy: bool,
+    /// Dress the character in an outfit preset.
+    pub outfit: bool,
+    /// Draw shapes, skin, hair and fantasy parts from the presets given.
+    pub from_presets: bool,
     pub keep_sex: bool,
     pub keep_age: bool,
     pub keep_height: bool,
@@ -36,7 +41,7 @@ pub struct RandomizeOptions {
 
 impl Default for RandomizeOptions {
     fn default() -> Self {
-        Self { seed: 1, body: true, face: true, skin: true, hair: true, fantasy: false, keep_sex: false, keep_age: false, keep_height: false, amount: 1.0 }
+        Self { seed: 1, body: true, face: true, skin: true, hair: true, fantasy: false, outfit: false, from_presets: false, keep_sex: false, keep_age: false, keep_height: false, amount: 1.0 }
     }
 }
 
@@ -93,8 +98,9 @@ fn hex(c: u32) -> Rgb {
     Rgb([(c >> 16) as u8, (c >> 8) as u8, c as u8])
 }
 
-/// A new character from `base` with the chosen parts randomized.
-pub fn randomize(base: &CharacterSpec, o: &RandomizeOptions, pack: Option<&AssetPack>) -> CharacterSpec {
+/// A new character from `base` with the chosen parts randomized. `presets`
+/// are what [`RandomizeOptions::outfit`] and `from_presets` choose from.
+pub fn randomize(base: &CharacterSpec, o: &RandomizeOptions, pack: Option<&AssetPack>, presets: &[Preset]) -> CharacterSpec {
     let mut s = base.clone();
     let mut rng = Rng::new(o.seed);
     let k = o.amount.max(0.0);
@@ -204,7 +210,95 @@ pub fn randomize(base: &CharacterSpec, o: &RandomizeOptions, pack: Option<&Asset
     if o.fantasy {
         s.fantasy = random_fantasy(&mut rng, k);
     }
+    // After everything above, so seeds without presets keep their characters.
+    if o.from_presets {
+        draw_from_presets(&mut s, o, &mut rng, k, presets);
+    }
+    if o.outfit {
+        draw(&mut s, &mut rng, presets, PresetCategory::Outfit, |p| !tagged(p, "beach"));
+    }
     s
+}
+
+fn tagged(p: &Preset, tag: &str) -> bool {
+    p.tags.iter().any(|t| t == tag)
+}
+
+/// Applies a random preset of a category; leaves the character alone if there is none.
+fn draw(s: &mut CharacterSpec, rng: &mut Rng, presets: &[Preset], category: PresetCategory, fits: impl Fn(&Preset) -> bool) {
+    let of: Vec<&Preset> = presets.iter().filter(|p| p.category == category && fits(p)).collect();
+    let Some(&p) = rng.pick(&of) else { return };
+    let applied = s.clone().validate().ok().and_then(|(v, _)| apply_preset(&v, p, Side::Both).ok());
+    if let Some((v, _)) = applied {
+        *s = v.spec().clone();
+    }
+}
+
+fn draw_from_presets(s: &mut CharacterSpec, o: &RandomizeOptions, rng: &mut Rng, k: f32, presets: &[Preset]) {
+    use PresetCategory as C;
+    // Presets show a feature clearly; people have it to some degree, on top
+    // of a little of everything else.
+    let degree = |rng: &mut Rng| rng.range(0.35, 1.0) * k.min(2.0);
+    let round = |v: f32| (v * 100.0).round() / 100.0;
+    if o.body && rng.chance(0.75) {
+        let was = s.frame.clone();
+        draw(s, rng, presets, C::Frame, |p| !tagged(p, "elderly"));
+        let d = degree(rng);
+        let f = &mut s.frame;
+        for (v, w) in [
+            (&mut f.neck_length, was.neck_length), (&mut f.neck_thickness, was.neck_thickness), (&mut f.shoulder_width, was.shoulder_width),
+            (&mut f.hip_width, was.hip_width), (&mut f.glutes, was.glutes), (&mut f.posture, was.posture),
+        ] {
+            *v = round(*v * d + w * 0.4);
+        }
+    }
+    let regions: &[(C, &str, bool)] = &[
+        (C::Head, "head", true), (C::Eyes, "eyes", true), (C::Ears, "ears", true), (C::Nose, "nose", true), (C::Mouth, "mouth", true), (C::Jaw, "jaw", true), (C::Cheeks, "cheeks", true),
+        (C::Torso, "torso", false), (C::Chest, "chest", false), (C::Abdomen, "abdomen", false), (C::Arm, "arm", false), (C::Hand, "hand", false), (C::Leg, "leg", false), (C::Foot, "foot", false),
+    ];
+    for &(category, key, face) in regions {
+        if (if face { !o.face } else { !o.body }) || !rng.chance(if face { 0.8 } else { 0.55 }) {
+            continue;
+        }
+        let sided = matches!(category, C::Arm | C::Hand | C::Leg | C::Foot);
+        let names: Vec<String> = if sided { vec![format!("{key}_l"), format!("{key}_r")] } else { vec![key.to_string()] };
+        let was = s.regions.part_mut(&names[0]).map(|p| p.values.clone()).unwrap_or_default();
+        draw(s, rng, presets, category, |p| o.fantasy || !tagged(p, "fantasy"));
+        let d = degree(rng);
+        let mut values = s.regions.part_mut(&names[0]).map(|p| p.values.clone()).unwrap_or_default();
+        values.values_mut().for_each(|v| *v *= d);
+        for (control, w) in was {
+            *values.entry(control).or_insert(0.0) += w * 0.4;
+        }
+        values.values_mut().for_each(|v| *v = round(*v));
+        values.retain(|_, v| v.abs() > 0.02);
+        for n in &names {
+            if let Some(part) = s.regions.part_mut(n) {
+                part.preset = None;
+                part.values = values.clone();
+            }
+        }
+    }
+    let old = s.global.age_years > 55.0;
+    if o.skin {
+        draw(s, rng, presets, C::Skin, |p| o.fantasy || !tagged(p, "fantasy"));
+        if rng.chance(0.5) {
+            draw(s, rng, presets, C::SkinDetails, |p| !tagged(p, "patches") && if old { !tagged(p, "young") } else { !tagged(p, "elderly") });
+        }
+    }
+    if o.hair {
+        let wild = o.fantasy;
+        draw(s, rng, presets, C::ScalpHair, |p| (old || !tagged(p, "grey")) && (wild || !(tagged(p, "colorful") || tagged(p, "fantasy"))));
+        draw(s, rng, presets, C::Eyebrows, |p| !tagged(p, "none"));
+        let bearded = s.global.sex > 0.6 && rng.chance(0.4);
+        draw(s, rng, presets, C::FacialHair, |p| tagged(p, "none") != bearded);
+        if crate::constraints::is_adult(&s.global) {
+            draw(s, rng, presets, C::BodyHair, |p| wild || !tagged(p, "fantasy"));
+        }
+    }
+    if o.fantasy && rng.chance(0.7) {
+        draw(s, rng, presets, C::FantasyParts, |_| true);
+    }
 }
 
 fn random_fantasy(rng: &mut Rng, k: f32) -> FantasyParts {
@@ -276,11 +370,11 @@ mod tests {
     fn same_seed_same_character_and_always_valid() {
         let base = CharacterSpec::default();
         let o = RandomizeOptions { fantasy: true, ..Default::default() };
-        assert_eq!(randomize(&base, &o, None), randomize(&base, &o, None));
+        assert_eq!(randomize(&base, &o, None, &[]), randomize(&base, &o, None, &[]));
         let other = RandomizeOptions { seed: 2, ..o.clone() };
-        assert_ne!(randomize(&base, &o, None), randomize(&base, &other, None));
+        assert_ne!(randomize(&base, &o, None, &[]), randomize(&base, &other, None, &[]));
         for seed in 0..300 {
-            let s = randomize(&base, &RandomizeOptions { seed, fantasy: true, amount: 1.5, ..Default::default() }, None);
+            let s = randomize(&base, &RandomizeOptions { seed, fantasy: true, amount: 1.5, ..Default::default() }, None, &[]);
             s.validate().unwrap_or_else(|e| panic!("seed {seed}: {e}"));
         }
     }
@@ -291,13 +385,39 @@ mod tests {
         base.global.height_cm = 201.0;
         base.global.age_years = 40.0;
         base.privates.enabled = true;
-        let s = randomize(&base, &RandomizeOptions { seed: 9, keep_height: true, keep_age: true, ..Default::default() }, None);
+        let s = randomize(&base, &RandomizeOptions { seed: 9, keep_height: true, keep_age: true, ..Default::default() }, None, &[]);
         assert_eq!(s.global.height_cm, 201.0);
         assert_eq!(s.global.age_years, 40.0);
         assert_eq!(s.privates, base.privates);
-        let s = randomize(&base, &RandomizeOptions { seed: 9, body: false, face: false, skin: false, hair: false, ..Default::default() }, None);
+        let s = randomize(&base, &RandomizeOptions { seed: 9, body: false, face: false, skin: false, hair: false, ..Default::default() }, None, &[]);
         assert_eq!(s.global, base.global);
         assert_eq!(s.regions, base.regions);
+    }
+
+    #[test]
+    fn drawing_from_presets_is_repeatable_valid_and_leaves_privates_alone() {
+        let presets = crate::library::builtin_presets();
+        let mut base = CharacterSpec::default();
+        base.privates.enabled = true;
+        let mut outfits = std::collections::HashSet::new();
+        for seed in 0..60 {
+            let o = RandomizeOptions { seed, from_presets: true, outfit: true, fantasy: seed % 2 == 0, amount: 1.5, ..Default::default() };
+            let s = randomize(&base, &o, None, &presets);
+            assert_eq!(s, randomize(&base, &o, None, &presets), "seed {seed}");
+            assert_eq!(s.privates, base.privates);
+            assert!(!s.clothing.garments.is_empty());
+            outfits.insert(serde_json::to_string(&s.clothing).unwrap());
+            if !o.fantasy {
+                assert_eq!(s.surface.skin.custom_color, None, "seed {seed}: natural skin only");
+            }
+            s.validate().unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+        }
+        assert!(outfits.len() > 8, "{}", outfits.len());
+        // Without presets nothing is lost: the plain random character.
+        let o = RandomizeOptions { seed: 3, ..Default::default() };
+        let with = RandomizeOptions { from_presets: true, ..o.clone() };
+        assert_ne!(randomize(&base, &o, None, &presets), randomize(&base, &with, None, &presets));
+        assert_eq!(randomize(&base, &o, None, &presets), randomize(&base, &o, None, &[]));
     }
 
     #[test]

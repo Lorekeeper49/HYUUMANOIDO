@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_narrow",
+  "name": "Narrow",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "Slim from bridge to nostrils.",
+  "tags": [
+    "narrow"
+  ],
+  "values": {
+    "values": {
+      "width": -0.6,
+      "width_top": -0.4,
+      "width_middle": -0.4,
+      "nostril_width": -0.4
+    }
+  }
+}

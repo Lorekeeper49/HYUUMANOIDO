@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { applyPreset as coreApplyPreset, catalog, defaultSpec, validate, type HeightUnit } from "./core";
-import { EditorContext, type Editor, type Placing, type Side } from "./editor";
+import { applyPreset as coreApplyPreset, catalog, defaultSpec, removeRace as coreRemoveRace, validate, type HeightUnit } from "./core";
+import { EditorContext, type Browsing, type Editor, type Placing, type Side } from "./editor";
 import { ExportModal } from "./ExportModal";
 import {
   deleteUserPreset,
@@ -16,9 +16,11 @@ import {
   type Listing,
 } from "./library";
 import { Modal } from "./Modal";
+import { PresetBrowser } from "./PresetBrowser";
 import { OptionsPanel } from "./panels/OptionsPanel";
 import { PresetsTab } from "./panels/PresetsTab";
 import { StylePanel, StyleSwitch } from "./panels/StylePanel";
+import { ClothingPanel } from "./panels/ClothingPanel";
 import { FantasyPanel, GeneratePanel } from "./panels/FantasyPanel";
 import { RegionSection } from "./panels/RegionSection";
 import { SurfacePanel } from "./panels/SurfacePanel";
@@ -31,7 +33,7 @@ interface BlenderStatus {
   version: string | null;
 }
 
-type Tab = "body" | "face" | "limbs" | "surface" | "fantasy" | "style" | "generate" | "presets";
+type Tab = "body" | "face" | "limbs" | "surface" | "clothing" | "fantasy" | "style" | "generate" | "presets";
 const FACE = ["head", "eyes", "ears", "nose", "mouth", "jaw", "cheeks"];
 const LIMBS = ["torso", "chest", "abdomen", "arm", "hand", "leg", "foot"];
 
@@ -46,6 +48,7 @@ export function App() {
   const [saving, setSaving] = useState<{ category: PresetCategory; side: Side; label: string } | null>(null);
   const [placing, setPlacing] = useState<Placing | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [browsing, setBrowsing] = useState<Browsing | null>(null);
 
   useEffect(() => localStorage.setItem("heightUnit", heightUnit), [heightUnit]);
   useEffect(() => {
@@ -87,14 +90,26 @@ export function App() {
       canSave: inTauri,
       applyPreset: (entry, side) => {
         const out = coreApplyPreset(specRef.current, JSON.stringify(entry.preset), side);
-        if (!out.ok || !out.spec) return setError(out.error ?? "Could not apply preset");
-        accept(out.spec, [`Applied "${entry.preset.name}".`, ...out.notes]);
+        if (!out.ok || !out.spec) {
+          setError(out.error ?? "Could not apply preset");
+          return false;
+        }
+        accept(out.spec, out.notes);
+        return true;
       },
+      removeRace: () => {
+        const out = coreRemoveRace(specRef.current);
+        if (!out.ok || !out.spec) return setError(out.error ?? "Could not remove the race");
+        accept(out.spec, ["Fantasy race removed.", ...out.notes]);
+      },
+      restore: (s) => accept(s, []),
+      browsing,
+      browse: setBrowsing,
       requestSavePreset: (category, side, label) => setSaving({ category, side, label }),
       placing,
       startPlacing: setPlacing,
     }),
-    [spec, update, listing.entries, accept, placing],
+    [spec, update, listing.entries, accept, placing, browsing],
   );
 
   const regions = catalog().regions;
@@ -183,13 +198,14 @@ export function App() {
                 ["face", "Face"],
                 ["limbs", "Torso & limbs"],
                 ["surface", "Skin & hair"],
+                ["clothing", "Clothing"],
                 ["fantasy", "Fantasy"],
                 ["style", "Style"],
                 ["generate", "Generate"],
                 ["presets", "Presets"],
               ] as const
             ).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => (setTab(id), setBrowsing(null))}>
                 {label}
               </button>
             ))}
@@ -208,6 +224,7 @@ export function App() {
             )}
             {tab === "surface" && <SurfacePanel />}
             {tab === "style" && <StylePanel />}
+            {tab === "clothing" && <ClothingPanel onNote={note} onError={fail} canConvertFbx={!!blender?.found} />}
             {tab === "fantasy" && <FantasyPanel />}
             {tab === "generate" && <GeneratePanel />}
             {tab === "presets" && (
@@ -250,6 +267,8 @@ export function App() {
           </div>
         </aside>
 
+        <div className="stage-with-browser">
+        {browsing && <PresetBrowser category={browsing.category} side={browsing.side} />}
         <main className="stage">
           <Viewport spec={spec} heightUnit={heightUnit} placing={placing} onPlace={place} onCancelPlacing={() => setPlacing(null)} />
           <div className="messages" aria-live="polite">
@@ -265,6 +284,7 @@ export function App() {
             ))}
           </div>
         </main>
+        </div>
 
         {exporting && <ExportModal spec={spec} update={update} blender={blender} onClose={() => setExporting(false)} onDone={(n) => note(...n)} />}
 

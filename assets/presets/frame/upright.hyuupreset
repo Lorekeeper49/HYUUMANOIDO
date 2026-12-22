@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_upright",
+  "name": "Upright",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "Shoulders back and a very straight stance.",
+  "tags": [
+    "posture",
+    "athletic"
+  ],
+  "values": {
+    "neck_length": 0.15,
+    "neck_thickness": 0,
+    "shoulder_width": 0.1,
+    "hip_width": 0,
+    "glutes": 0.1,
+    "posture": -0.9
+  }
+}

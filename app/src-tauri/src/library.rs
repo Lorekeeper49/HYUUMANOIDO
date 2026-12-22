@@ -16,14 +16,16 @@ use tauri::{AppHandle, Manager};
 
 /// A pack file larger than this is refused outright.
 const MAX_PACK_FILE_BYTES: u64 = 64 << 20;
+/// Unpacked size a pack may reach in all (small zips can unpack to huge ones).
+const MAX_PACK_UNPACKED_BYTES: u64 = 256 << 20;
 
-fn data_dir(app: &AppHandle, sub: &str) -> Result<PathBuf, String> {
+pub fn data_dir<R: tauri::Runtime>(app: &AppHandle<R>, sub: &str) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join(sub);
     fs::create_dir_all(&dir).map_err(|e| format!("can't create {}: {e}", dir.display()))?;
     Ok(dir)
 }
 
-fn require_ext(path: &Path, ext: &str) -> Result<(), String> {
+pub fn require_ext(path: &Path, ext: &str) -> Result<(), String> {
     if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case(ext)) {
         Ok(())
     } else {
@@ -77,13 +79,16 @@ fn read_pack(path: &Path) -> Result<LoadedPack, String> {
     }
     let file = fs::File::open(path).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("not a valid pack (zip): {e}"))?;
+    let mut budget = MAX_PACK_UNPACKED_BYTES;
     let mut read = |name: &str| -> Option<String> {
         let entry = zip.by_name(name).ok()?;
-        if entry.size() > library::MAX_PRESET_BYTES as u64 {
+        let limit = (library::MAX_PRESET_BYTES as u64).min(budget);
+        if entry.size() > limit {
             return None;
         }
         let mut text = String::new();
-        entry.take(library::MAX_PRESET_BYTES as u64 + 1).read_to_string(&mut text).ok()?;
+        entry.take(limit + 1).read_to_string(&mut text).ok()?;
+        budget = budget.saturating_sub(text.len() as u64);
         Some(text)
     };
     let manifest = read("manifest.json").ok_or("pack has no manifest.json")?;
@@ -149,7 +154,10 @@ pub fn save_user_preset(
     if path.exists() && !overwrite {
         return Err(format!("EXISTS:a preset called \"{}\" already exists", preset.name));
     }
-    fs::write(&path, serde_json::to_string_pretty(&preset).unwrap()).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string_pretty(&preset).unwrap();
+    // Never write something that couldn't be loaded again.
+    library::load_user_preset(&text)?;
+    fs::write(&path, text).map_err(|e| e.to_string())?;
     Ok(preset)
 }
 
@@ -277,8 +285,9 @@ mod tests {
 pub fn open_character(path: String) -> Result<serde_json::Value, String> {
     let src = PathBuf::from(&path);
     require_ext(&src, "hyuu")?;
-    if fs::metadata(&src).map_err(|e| e.to_string())?.len() > 4 << 20 {
-        return Err("file is larger than 4 MB; not a character file".into());
+    // Tattoo and fabric pictures are stored inside the character.
+    if fs::metadata(&src).map_err(|e| e.to_string())?.len() > 64 << 20 {
+        return Err("file is larger than 64 MB; not a character file".into());
     }
     let text = fs::read_to_string(&src).map_err(|e| e.to_string())?;
     let (spec, adjustments) = CharacterSpec::from_json(&text).map_err(|e| e.to_string())?;

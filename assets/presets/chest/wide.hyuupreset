@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:chest_wide",
+  "name": "Wide-set",
+  "category": "chest",
+  "author": "HYUUMANOIDO",
+  "description": "Further apart.",
+  "tags": [
+    "wide"
+  ],
+  "values": {
+    "values": {
+      "spacing": 0.7
+    }
+  }
+}

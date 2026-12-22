@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:bodyhair_light",
+  "name": "Light",
+  "category": "body_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Sparse and short.",
+  "tags": [
+    "light"
+  ],
+  "values": {
+    "style": "builtin:natural",
+    "density": 0.2,
+    "length": 0.2
+  }
+}

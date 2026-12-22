@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:output_unity_godot",
+  "name": "Unity and Godot",
+  "category": "output",
+  "author": "HYUUMANOIDO",
+  "description": "GLB with skeleton, face shapes, LODs and 2K textures.",
+  "tags": [
+    "game",
+    "unity",
+    "godot"
+  ],
+  "values": {
+    "rig": true,
+    "face_blendshapes": true,
+    "lod_count": 3,
+    "texture_resolution": "2k",
+    "formats": [
+      "glb"
+    ]
+  }
+}

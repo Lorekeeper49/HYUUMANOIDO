@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_business_suit",
+  "name": "Business suit",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "MakeHuman's modelled suit with tie, and dress shoes.",
+  "tags": [
+    "clothes",
+    "formal",
+    "office"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "asset",
+        "asset": "builtin:male_elegantsuit01"
+      },
+      {
+        "kind": "asset",
+        "asset": "builtin:shoes04",
+        "layer": "accessory"
+      }
+    ]
+  }
+}

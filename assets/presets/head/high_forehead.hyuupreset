@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_high_forehead",
+  "name": "High forehead",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "A tall, rounded forehead.",
+  "tags": [
+    "forehead"
+  ],
+  "values": {
+    "values": {
+      "forehead_height": 0.8,
+      "forehead_bulge": 0.4
+    }
+  }
+}

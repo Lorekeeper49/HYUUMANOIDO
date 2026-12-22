@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_broad",
+  "name": "Broad",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "Wide with round nostrils.",
+  "tags": [
+    "wide"
+  ],
+  "values": {
+    "values": {
+      "width": 0.7,
+      "nostril_width": 0.5,
+      "width_bottom": 0.4
+    }
+  }
+}

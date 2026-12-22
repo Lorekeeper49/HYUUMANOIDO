@@ -13,12 +13,26 @@ export interface Placing {
   decal: Decal;
 }
 
+/** What the preset browser shows (category null = everything). */
+export interface Browsing {
+  category: PresetCategory | null;
+  side: Side;
+}
+
 /** Shared editor state and actions, so panels don't need long prop chains. */
 export interface Editor {
   spec: CharacterSpec;
   update: (change: (draft: CharacterSpec) => void) => void;
   library: LibraryEntry[];
-  applyPreset: (entry: LibraryEntry, side: Side) => void;
+  /** Returns whether it could be applied. */
+  applyPreset: (entry: LibraryEntry, side: Side) => boolean;
+  /** Takes the fantasy race off and puts back what it changed. */
+  removeRace: () => void;
+  /** Puts an earlier version of the character back. */
+  restore: (spec: CharacterSpec) => void;
+  /** The open preset browser, or null. */
+  browsing: Browsing | null;
+  browse: (b: Browsing | null) => void;
   /** Opens the "save preset" dialog for a category (desktop app only). */
   requestSavePreset: (category: PresetCategory, side: Side, label: string) => void;
   canSave: boolean;

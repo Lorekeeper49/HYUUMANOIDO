@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:cheeks_hollow",
+  "name": "Hollow",
+  "category": "cheeks",
+  "author": "HYUUMANOIDO",
+  "description": "Sunken cheeks under clear bones.",
+  "tags": [
+    "thin",
+    "angular"
+  ],
+  "values": {
+    "values": {
+      "volume": -0.9,
+      "bone_prominence": 0.5,
+      "inner": -0.4
+    }
+  }
+}

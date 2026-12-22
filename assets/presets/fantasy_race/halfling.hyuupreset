@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:halfling",
+  "name": "Halfling",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Small and well fed, with round cheeks, big feet and curly hair.",
+  "tags": [
+    "fantasy",
+    "small",
+    "friendly"
+  ],
+  "values": {
+    "global": {
+      "height_cm": 105,
+      "body_fat": 0.62,
+      "muscle": 0.4,
+      "proportions": {
+        "head_size": 0.8,
+        "leg_length": -0.3
+      }
+    },
+    "frame": {
+      "neck_length": -0.2
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:afro01"
+      }
+    },
+    "surface": {
+      "hair_color": "#6A4A30"
+    },
+    "regions": {
+      "cheeks": {
+        "values": {
+          "volume": 0.6
+        }
+      },
+      "nose": {
+        "values": {
+          "length": -0.3,
+          "tip_width": 0.4
+        }
+      },
+      "ears": {
+        "values": {
+          "point": 0.4
+        }
+      },
+      "foot_l": {
+        "values": {
+          "size": 1.0,
+          "width": 0.5
+        }
+      },
+      "foot_r": {
+        "values": {
+          "size": 1.0,
+          "width": 0.5
+        }
+      }
+    }
+  }
+}

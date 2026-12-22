@@ -234,13 +234,13 @@ const EXPRESSIONS: &[(&str, &[(&str, f32)])] = &[
 ];
 
 /// `VRMC_materials_mtoon` for one material in a toon style.
-fn mtoon(look: &ResolvedLook, base_texture: Option<usize>, outline: Option<f32>) -> Value {
+fn mtoon(look: &ResolvedLook, base_texture: Option<usize>, base: [f32; 4], outline: Option<f32>) -> Value {
     let t = look.shadow_tone;
     let mut m = json!({
         "specVersion": "1.0",
         "transparentWithZWrite": false,
         "renderQueueOffsetNumber": 0,
-        "shadeColorFactor": [t, t * 0.9, t * 0.94],
+        "shadeColorFactor": [base[0] * t, base[1] * t * 0.9, base[2] * t * 0.94],
         "shadingShiftFactor": 0.1,
         "shadingToonyFactor": (1.0 - look.shadow_softness * 0.5).clamp(0.0, 1.0),
         "giEqualizationFactor": 0.9,
@@ -350,11 +350,13 @@ pub fn to_vrm(scene: &Scene, look: &ResolvedLook, height_m: f32, meta: &VrmMeta)
         let outline = look.outline_mm / 1000.0 * (height_m / 1.7);
         for (mi, m) in scene.materials.iter().enumerate() {
             let tex = m.base_color;
-            let ext = mtoon(look, tex, m.is_skin.then_some(outline));
+            let ext = mtoon(look, tex, m.base_factor, (m.is_skin || m.is_cloth).then_some(outline));
             let gm = &mut doc["materials"][mi];
             gm["extensions"] = json!({ "VRMC_materials_mtoon": ext });
             // MToon draws its own shading; the PBR maps stay for viewers without it.
         }
+    } else if scene.materials.iter().any(|m| m.sheen > 0.0) {
+        used.push(json!(crate::gltf::SHEEN));
     }
     doc["extensionsUsed"] = json!(used);
     doc["extensions"] = json!({ "VRMC_vrm": vrm });

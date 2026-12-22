@@ -1,0 +1,11 @@
+[package]
+name = "render-thumbnails"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Draws the thumbnail of every built-in preset."
+publish = false
+
+[dependencies]
+hyuu-core.workspace = true
+hyuu-export.workspace = true

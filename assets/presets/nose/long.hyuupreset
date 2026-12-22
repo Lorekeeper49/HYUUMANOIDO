@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_long",
+  "name": "Long",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "Long, with a slightly lowered tip.",
+  "tags": [
+    "long"
+  ],
+  "values": {
+    "values": {
+      "length": 0.7,
+      "projection": 0.3,
+      "tip_angle": -0.3
+    }
+  }
+}

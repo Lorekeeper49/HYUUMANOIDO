@@ -8,6 +8,7 @@ pub mod blender;
 pub mod gltf;
 pub mod obj;
 pub mod scene;
+pub mod thumbnail;
 pub mod usd;
 pub mod vrm;
 
@@ -17,7 +18,7 @@ use hyuu_core::morph::MorphModel;
 use hyuu_core::spec::ExportFormat;
 use hyuu_core::ValidatedSpec;
 
-pub use scene::{build_scene, simplified, ExportOptions, Scene};
+pub use scene::{build_scene, build_scene_with, simplified, ExportOptions, GarmentLookup, Scene};
 
 /// File extension for each format.
 pub fn extension(format: ExportFormat) -> &'static str {
@@ -66,11 +67,24 @@ pub fn export(
     formats: &[ExportFormat],
     blender: Option<&blender::BlenderInstall>,
 ) -> Result<ExportReport, String> {
+    export_with(model, spec, dir, stem, formats, blender, &|_| None)
+}
+
+/// [`export`], finding the character's own imported garments with `garments`.
+pub fn export_with(
+    model: &MorphModel,
+    spec: &ValidatedSpec,
+    dir: &Path,
+    stem: &str,
+    formats: &[ExportFormat],
+    blender: Option<&blender::BlenderInstall>,
+    garments: &GarmentLookup,
+) -> Result<ExportReport, String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("can't create {}: {e}", dir.display()))?;
     let opts = ExportOptions::from_spec(spec);
-    let scene = build_scene(model, spec, &opts)?;
+    let scene = build_scene_with(model, spec, &opts, garments)?;
     let lods: Vec<(String, Scene)> = LOD_RATIOS.iter().take(opts.lods as usize).enumerate().map(|(i, &r)| (format!("{stem}_LOD{}", i + 1), simplified(&scene, r))).collect();
-    let mut report = ExportReport::default();
+    let mut report = ExportReport { notes: scene.notes.clone(), ..ExportReport::default() };
     let io = |e: std::io::Error| e.to_string();
     let write = |path: PathBuf, bytes: &[u8], report: &mut ExportReport| -> Result<(), String> {
         std::fs::write(&path, bytes).map_err(|e| format!("can't write {}: {e}", path.display()))?;
@@ -116,7 +130,7 @@ pub fn export(
                 let source = if opts.rig {
                     &scene
                 } else {
-                    rigged = build_scene(model, spec, &ExportOptions { rig: true, ..opts })?;
+                    rigged = build_scene_with(model, spec, &ExportOptions { rig: true, ..opts }, garments)?;
                     report.notes.push("VRM always includes the rig (it needs the humanoid bones).".into());
                     &rigged
                 };
@@ -140,11 +154,14 @@ pub fn export(
                 if toon.is_some() && format == ExportFormat::Fbx {
                     report.notes.push("FBX can't hold Blender's toon shader nodes: the FBX gets flat, non-shiny materials; use a toon material in Unreal for cel shading (the .blend and VRM exports have it built in).".into());
                 }
-                let normal_dx = scene.extra_images.iter().find(|i| i.name == "body_normal_dx").map(|img| {
-                    let p = work.join(format!("{stem}_body_normal_dx.png"));
-                    let _ = std::fs::write(&p, &img.png);
-                    p
-                });
+                let mut normal_dx = std::collections::BTreeMap::new();
+                for m in scene.materials.iter().filter(|_| format == ExportFormat::Fbx) {
+                    if let Some(img) = m.normal_dx.and_then(|i| scene.extra_images.get(i)) {
+                        let p = work.join(format!("{stem}_{}.png", img.name));
+                        std::fs::write(&p, &img.png).map_err(io)?;
+                        normal_dx.insert(m.name.clone(), p);
+                    }
+                }
                 let mut add_job = |s: &str, sc: &Scene| -> Result<(), String> {
                     let glb = work.join(format!("{s}.{ext}.glb"));
                     std::fs::write(&glb, gltf::to_glb(sc)).map_err(|e| e.to_string())?;

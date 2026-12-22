@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_short_brown",
+  "name": "Short, dark brown",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Short all over.",
+  "tags": [
+    "short",
+    "brown"
+  ],
+  "values": {
+    "style": "builtin:short02",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#3B2A1E"
+  }
+}

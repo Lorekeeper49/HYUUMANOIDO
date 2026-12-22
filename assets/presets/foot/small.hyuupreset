@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:foot_small",
+  "name": "Small",
+  "category": "foot",
+  "author": "HYUUMANOIDO",
+  "description": "Small feet.",
+  "tags": [
+    "small"
+  ],
+  "values": {
+    "values": {
+      "size": -0.7
+    }
+  }
+}

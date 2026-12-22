@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_clean",
+  "name": "Clean-shaven",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "No facial hair.",
+  "tags": [
+    "none"
+  ],
+  "values": {
+    "style": null,
+    "density": 1.0,
+    "length": 0.3
+  }
+}

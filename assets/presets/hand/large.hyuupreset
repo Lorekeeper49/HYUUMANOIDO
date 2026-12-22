@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hand_large",
+  "name": "Large",
+  "category": "hand",
+  "author": "HYUUMANOIDO",
+  "description": "Big hands.",
+  "tags": [
+    "big"
+  ],
+  "values": {
+    "values": {
+      "size": 0.8
+    }
+  }
+}

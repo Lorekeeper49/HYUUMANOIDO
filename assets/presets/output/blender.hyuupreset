@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:output_blender",
+  "name": "Blender",
+  "category": "output",
+  "author": "HYUUMANOIDO",
+  "description": "A .blend file at full detail with 4K textures.",
+  "tags": [
+    "render",
+    "blender"
+  ],
+  "values": {
+    "rig": true,
+    "face_blendshapes": true,
+    "lod_count": 0,
+    "texture_resolution": "4k",
+    "formats": [
+      "blend"
+    ]
+  }
+}

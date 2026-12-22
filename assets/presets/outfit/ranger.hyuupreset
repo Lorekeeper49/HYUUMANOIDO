@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_ranger",
+  "name": "Forest ranger",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A green hooded cloak over leather and linen.",
+  "tags": [
+    "clothes",
+    "fantasy"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "shirt",
+        "design": {
+          "length": 0.42
+        },
+        "fabric": {
+          "color": "#B9AD8C"
+        }
+      },
+      {
+        "kind": "trousers",
+        "fabric": {
+          "material": "leather",
+          "color": "#4A3B28"
+        }
+      },
+      {
+        "kind": "robe",
+        "design": {
+          "hood": true,
+          "open_front": 0.4,
+          "length": 0.8,
+          "sleeve_flare": 0.2
+        },
+        "fabric": {
+          "material": "wool",
+          "color": "#3C5237"
+        }
+      },
+      {
+        "kind": "gloves",
+        "design": {
+          "length": 0.4
+        },
+        "fabric": {
+          "material": "leather",
+          "color": "#4A3220"
+        }
+      },
+      {
+        "kind": "boots",
+        "fabric": {
+          "material": "leather",
+          "color": "#3A2718"
+        }
+      }
+    ]
+  }
+}

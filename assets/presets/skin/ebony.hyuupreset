@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_ebony",
+  "name": "Ebony",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "The deepest tone.",
+  "tags": [
+    "natural",
+    "deep",
+    "neutral"
+  ],
+  "values": {
+    "melanin": 1.0,
+    "hemoglobin": 0.4
+  }
+}

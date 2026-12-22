@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_heavy",
+  "name": "Heavy",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "Wide and dark.",
+  "tags": [
+    "thick",
+    "strong"
+  ],
+  "values": {
+    "style": "builtin:eyebrow012",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

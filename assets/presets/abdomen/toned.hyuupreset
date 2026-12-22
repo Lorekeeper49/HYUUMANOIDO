@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:abdomen_toned",
+  "name": "Toned",
+  "category": "abdomen",
+  "author": "HYUUMANOIDO",
+  "description": "Clear abdominal muscles.",
+  "tags": [
+    "athletic",
+    "muscular"
+  ],
+  "values": {
+    "values": {
+      "tone": 0.9,
+      "belly": -0.3,
+      "pelvis_tone": 0.5
+    }
+  }
+}

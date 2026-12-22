@@ -808,6 +808,9 @@
     "FantasyRace": {
       "type": "object",
       "properties": {
+        "before": {
+          "description": "What the character had before the race was applied, for the options the\nrace changed (a partial `.hyuu` file). Put back when the race is\nremoved or another one is chosen."
+        },
         "preset": {
           "description": "Preset id of the race, for example `builtin:elf` or `mypack:orc`.",
           "type": "string"

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ears_long_lobes",
+  "name": "Long lobes",
+  "category": "ears",
+  "author": "HYUUMANOIDO",
+  "description": "Hanging ear lobes.",
+  "tags": [
+    "lobes",
+    "aged"
+  ],
+  "values": {
+    "values": {
+      "lobe": 0.9,
+      "height": 0.2
+    }
+  }
+}

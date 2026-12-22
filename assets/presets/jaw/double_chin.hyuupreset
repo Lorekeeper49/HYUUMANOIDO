@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:jaw_double_chin",
+  "name": "Double chin",
+  "category": "jaw",
+  "author": "HYUUMANOIDO",
+  "description": "Fullness under the chin.",
+  "tags": [
+    "full",
+    "heavy"
+  ],
+  "values": {
+    "values": {
+      "double_chin": 0.9,
+      "jawbone": -0.4
+    }
+  }
+}

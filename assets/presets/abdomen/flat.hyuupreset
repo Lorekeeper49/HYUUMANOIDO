@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:abdomen_flat",
+  "name": "Flat",
+  "category": "abdomen",
+  "author": "HYUUMANOIDO",
+  "description": "A flat front.",
+  "tags": [
+    "slim"
+  ],
+  "values": {
+    "values": {
+      "belly": -0.5,
+      "tone": 0.2
+    }
+  }
+}

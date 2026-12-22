@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_school",
+  "name": "School uniform",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A plaid skirt, white shirt, navy sweater and long socks.",
+  "tags": [
+    "clothes",
+    "school",
+    "anime"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "bra"
+      },
+      {
+        "kind": "shirt",
+        "fabric": {
+          "color": "#F4F4F0"
+        }
+      },
+      {
+        "kind": "skirt",
+        "design": {
+          "length": 0.52,
+          "flare": 0.4
+        },
+        "fabric": {
+          "material": "wool",
+          "color": "#6A2433",
+          "pattern_color": "#D8C9A8",
+          "pattern_scale_cm": 8.0
+        }
+      },
+      {
+        "kind": "sweater",
+        "design": {
+          "sleeve_length": 0.95,
+          "length": 0.27,
+          "neckline": 0.2,
+          "v_neck": 1.0
+        },
+        "fabric": {
+          "color": "#2B3560"
+        }
+      },
+      {
+        "kind": "socks",
+        "design": {
+          "length": 0.9
+        },
+        "fabric": {
+          "color": "#1C2233"
+        }
+      },
+      {
+        "kind": "shoes",
+        "fabric": {
+          "material": "leather",
+          "color": "#2A1A14"
+        }
+      }
+    ]
+  }
+}

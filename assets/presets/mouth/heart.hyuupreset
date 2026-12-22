@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:mouth_heart",
+  "name": "Heart-shaped lips",
+  "category": "mouth",
+  "author": "HYUUMANOIDO",
+  "description": "A strong cupid's bow over a full lower lip.",
+  "tags": [
+    "full",
+    "bow"
+  ],
+  "values": {
+    "values": {
+      "cupids_bow": 0.9,
+      "upper_lip_volume": 0.4,
+      "lower_lip_volume": 0.5,
+      "width": -0.2
+    }
+  }
+}

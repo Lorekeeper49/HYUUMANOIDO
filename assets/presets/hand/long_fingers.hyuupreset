@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hand_long_fingers",
+  "name": "Long fingers",
+  "category": "hand",
+  "author": "HYUUMANOIDO",
+  "description": "Long, slim fingers.",
+  "tags": [
+    "long",
+    "slim"
+  ],
+  "values": {
+    "values": {
+      "finger_length": 0.8,
+      "finger_thickness": -0.4
+    }
+  }
+}

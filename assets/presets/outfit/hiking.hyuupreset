@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_hiking",
+  "name": "Hiking",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A plaid shirt, sturdy trousers, a warm hat and boots.",
+  "tags": [
+    "clothes",
+    "outdoors",
+    "sport"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "t_shirt",
+        "fabric": {
+          "color": "#D8D4C8"
+        }
+      },
+      {
+        "kind": "trousers",
+        "fabric": {
+          "material": "denim",
+          "color": "#5B5540"
+        }
+      },
+      {
+        "kind": "jacket",
+        "design": {
+          "open_front": 0.5
+        },
+        "fabric": {
+          "color": "#7A3B26"
+        }
+      },
+      {
+        "kind": "beanie",
+        "fabric": {
+          "color": "#35503E"
+        }
+      },
+      {
+        "kind": "socks",
+        "fabric": {
+          "color": "#7B7468"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.4
+        },
+        "fabric": {
+          "material": "leather",
+          "color": "#5A3C22"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_summer_dress",
+  "name": "Summer dress",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A light polka-dot dress and flat shoes.",
+  "tags": [
+    "clothes",
+    "dress",
+    "summer"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "bra",
+        "design": {
+          "straps": false
+        }
+      },
+      {
+        "kind": "dress",
+        "design": {
+          "sleeve_length": 0.12
+        },
+        "fabric": {
+          "color": "#F4E3C1",
+          "pattern": "polka_dots",
+          "pattern_color": "#B23A48",
+          "pattern_scale_cm": 4.0
+        }
+      },
+      {
+        "kind": "shoes",
+        "design": {
+          "sole_cm": 1.2
+        },
+        "fabric": {
+          "color": "#B23A48"
+        }
+      }
+    ]
+  }
+}

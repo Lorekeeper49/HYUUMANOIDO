@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_ponytail_brown",
+  "name": "Ponytail, brown",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Tied back.",
+  "tags": [
+    "long",
+    "tied",
+    "brown"
+  ],
+  "values": {
+    "style": "builtin:ponytail01",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#5A3E2B"
+  }
+}

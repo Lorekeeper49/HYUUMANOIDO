@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_goatee",
+  "name": "Goatee",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "A beard on the chin with a moustache.",
+  "tags": [
+    "medium"
+  ],
+  "values": {
+    "style": "builtin:goatee",
+    "density": 0.95,
+    "length": 0.4
+  }
+}

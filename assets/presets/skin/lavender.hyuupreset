@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_lavender",
+  "name": "Lavender",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Pale violet.",
+  "tags": [
+    "fantasy",
+    "purple"
+  ],
+  "values": {
+    "melanin": 0.35,
+    "hemoglobin": 0.5,
+    "custom_color": "#A898C8"
+  }
+}

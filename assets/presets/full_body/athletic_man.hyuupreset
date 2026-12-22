@@ -1,0 +1,95 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:athletic_man",
+  "name": "Athletic man",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Fit and broad-shouldered.",
+  "tags": [
+    "athletic",
+    "adult",
+    "masculine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 28,
+      "height_cm": 183,
+      "body_fat": 0.3,
+      "muscle": 0.8,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.1,
+        "asian": 0.2,
+        "european": 0.7
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.35,
+        "hemoglobin": 0.55
+      },
+      "hair_color": "#7B5A3C",
+      "eye_color": "#6E8FAE"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short03"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "frame": {
+      "shoulder_width": 0.3
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks",
+          "design": {
+            "length": 0.25
+          },
+          "fabric": {
+            "color": "#FFFFFF"
+          }
+        },
+        {
+          "kind": "tank_top",
+          "design": {
+            "fit": 0.25
+          },
+          "fabric": {
+            "material": "knit",
+            "color": "#1F7A8C"
+          }
+        },
+        {
+          "kind": "shorts",
+          "design": {
+            "length": 0.2,
+            "fit": 0.45
+          },
+          "fabric": {
+            "material": "silk",
+            "color": "#15202B"
+          }
+        },
+        {
+          "kind": "shoes",
+          "design": {
+            "sole_cm": 3.5
+          },
+          "fabric": {
+            "color": "#E4572E"
+          }
+        }
+      ]
+    }
+  }
+}

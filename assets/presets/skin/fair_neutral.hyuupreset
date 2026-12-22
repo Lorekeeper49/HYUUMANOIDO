@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_fair_neutral",
+  "name": "Fair, neutral",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Light and even.",
+  "tags": [
+    "natural",
+    "light",
+    "neutral"
+  ],
+  "values": {
+    "melanin": 0.14,
+    "hemoglobin": 0.5
+  }
+}

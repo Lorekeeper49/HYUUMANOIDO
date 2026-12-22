@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_winter",
+  "name": "Winter coat",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A long wool coat, sweater, beanie, gloves and boots.",
+  "tags": [
+    "clothes",
+    "winter"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "socks"
+      },
+      {
+        "kind": "t_shirt",
+        "fabric": {
+          "color": "#DDDDDD"
+        }
+      },
+      {
+        "kind": "trousers",
+        "fabric": {
+          "color": "#2D3A50"
+        }
+      },
+      {
+        "kind": "sweater",
+        "fabric": {
+          "color": "#8A2D3B"
+        }
+      },
+      {
+        "kind": "coat",
+        "design": {
+          "open_front": 0.3
+        },
+        "fabric": {
+          "color": "#3E4350"
+        }
+      },
+      {
+        "kind": "gloves",
+        "fabric": {
+          "color": "#2A1C14"
+        }
+      },
+      {
+        "kind": "beanie",
+        "fabric": {
+          "color": "#8A2D3B"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.7
+        },
+        "fabric": {
+          "color": "#2A1C14"
+        }
+      }
+    ]
+  }
+}

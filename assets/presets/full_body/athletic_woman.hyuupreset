@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:athletic_woman",
+  "name": "Athletic woman",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "A runner in training clothes.",
+  "tags": [
+    "athletic",
+    "adult",
+    "feminine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 0,
+      "age_years": 28,
+      "height_cm": 172,
+      "body_fat": 0.3,
+      "muscle": 0.8,
+      "bust_size": 0.35,
+      "ancestry": {
+        "african": 0.7,
+        "asian": 0.1,
+        "european": 0.2
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.68,
+        "hemoglobin": 0.6
+      },
+      "hair_color": "#2A1E17",
+      "eye_color": "#3B2414"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:ponytail01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks",
+          "design": {
+            "length": 0.25
+          },
+          "fabric": {
+            "color": "#FFFFFF"
+          }
+        },
+        {
+          "kind": "tank_top",
+          "design": {
+            "fit": 0.25
+          },
+          "fabric": {
+            "material": "knit",
+            "color": "#1F7A8C"
+          }
+        },
+        {
+          "kind": "shorts",
+          "design": {
+            "length": 0.2,
+            "fit": 0.45
+          },
+          "fabric": {
+            "material": "silk",
+            "color": "#15202B"
+          }
+        },
+        {
+          "kind": "shoes",
+          "design": {
+            "sole_cm": 3.5
+          },
+          "fabric": {
+            "color": "#E4572E"
+          }
+        }
+      ]
+    }
+  }
+}

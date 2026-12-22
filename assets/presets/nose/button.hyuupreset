@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_button",
+  "name": "Button",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "Small, short and round with a raised tip.",
+  "tags": [
+    "small",
+    "cute"
+  ],
+  "values": {
+    "values": {
+      "length": -0.6,
+      "projection": -0.2,
+      "tip_angle": 0.6,
+      "tip_width": 0.3,
+      "volume": -0.2
+    }
+  }
+}

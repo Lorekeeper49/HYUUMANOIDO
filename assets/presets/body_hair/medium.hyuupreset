@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:bodyhair_medium",
+  "name": "Medium",
+  "category": "body_hair",
+  "author": "HYUUMANOIDO",
+  "description": "An average amount.",
+  "tags": [
+    "medium"
+  ],
+  "values": {
+    "style": "builtin:natural",
+    "density": 0.5,
+    "length": 0.35
+  }
+}

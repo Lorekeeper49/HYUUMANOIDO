@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:leg_toned",
+  "name": "Toned",
+  "category": "leg",
+  "author": "HYUUMANOIDO",
+  "description": "Lean legs with visible muscle.",
+  "tags": [
+    "athletic"
+  ],
+  "values": {
+    "values": {
+      "upper_muscle": 0.4,
+      "lower_muscle": 0.5,
+      "upper_fat": -0.3
+    }
+  }
+}

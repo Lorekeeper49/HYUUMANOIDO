@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_large",
+  "name": "Large",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "Bigger eyes all round.",
+  "tags": [
+    "big"
+  ],
+  "values": {
+    "values": {
+      "size": 0.9
+    }
+  }
+}

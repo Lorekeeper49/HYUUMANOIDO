@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyebrows_straight",
+  "name": "Straight",
+  "category": "eyebrows",
+  "author": "HYUUMANOIDO",
+  "description": "Level, without an arch.",
+  "tags": [
+    "straight"
+  ],
+  "values": {
+    "style": "builtin:eyebrow004",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

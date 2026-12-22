@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_deep_cool",
+  "name": "Deep, cool",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Deep with little red.",
+  "tags": [
+    "natural",
+    "deep",
+    "cool"
+  ],
+  "values": {
+    "melanin": 0.86,
+    "hemoglobin": 0.2
+  }
+}

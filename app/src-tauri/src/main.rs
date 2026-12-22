@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod export;
+mod garments;
 mod library;
 
 use serde::Serialize;
@@ -42,6 +43,7 @@ fn main() {
             blender_status,
             validate_character,
             export::export_character,
+            export::preset_thumbnail,
             library::list_presets,
             library::save_user_preset,
             library::delete_user_preset,
@@ -50,6 +52,12 @@ fn main() {
             library::export_pack,
             library::save_character,
             library::open_character,
+            garments::list_garments,
+            garments::load_garment,
+            garments::save_garment,
+            garments::delete_garment,
+            garments::copy_garment,
+            garments::read_garment_source,
         ])
         .run(tauri::generate_context!())
         .expect("error while running HYUUMANOIDO");

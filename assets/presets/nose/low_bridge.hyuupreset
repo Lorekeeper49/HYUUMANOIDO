@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_low_bridge",
+  "name": "Low bridge",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "A low, soft bridge with a rounded tip.",
+  "tags": [
+    "soft",
+    "flat"
+  ],
+  "values": {
+    "values": {
+      "bridge_curve": -0.4,
+      "projection": -0.6,
+      "width_top": 0.3,
+      "tip_width": 0.3
+    }
+  }
+}

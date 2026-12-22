@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_beige",
+  "name": "Beige",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Light to medium.",
+  "tags": [
+    "natural",
+    "medium",
+    "neutral"
+  ],
+  "values": {
+    "melanin": 0.32,
+    "hemoglobin": 0.5
+  }
+}

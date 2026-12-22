@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_upturned",
+  "name": "Upturned",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "A scooped bridge and a raised tip.",
+  "tags": [
+    "upturned",
+    "small"
+  ],
+  "values": {
+    "values": {
+      "bridge_curve": -0.7,
+      "tip_angle": 0.8
+    }
+  }
+}

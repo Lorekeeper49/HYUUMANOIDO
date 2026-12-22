@@ -10,6 +10,9 @@ use serde_json::{json, Value};
 
 use crate::scene::{Alpha, Scene};
 
+/// Soft cloth highlight.
+pub(crate) const SHEEN: &str = "KHR_materials_sheen";
+
 const FLOAT: u32 = 5126;
 const UNSIGNED_SHORT: u32 = 5123;
 const UNSIGNED_INT: u32 = 5125;
@@ -143,13 +146,16 @@ pub(crate) fn document_with_layout(scene: &Scene, images: Images) -> (Value, Vec
         .materials
         .iter()
         .map(|m| {
-            let mut pbr = json!({ "baseColorFactor": m.base_factor, "metallicFactor": 0.0, "roughnessFactor": m.roughness });
+            let mut pbr = json!({ "baseColorFactor": m.base_factor, "metallicFactor": m.metalness, "roughnessFactor": m.roughness });
             if let Some(i) = m.base_color {
                 pbr["baseColorTexture"] = json!({ "index": i });
             }
             if let Some(i) = m.orm {
                 pbr["metallicRoughnessTexture"] = json!({ "index": i });
                 pbr["roughnessFactor"] = json!(1.0);
+                if m.is_cloth {
+                    pbr["metallicFactor"] = json!(1.0);
+                }
             }
             let mut mat = json!({ "name": m.name, "pbrMetallicRoughness": pbr, "doubleSided": m.double_sided });
             if let Some(i) = m.normal {
@@ -165,6 +171,10 @@ pub(crate) fn document_with_layout(scene: &Scene, images: Images) -> (Value, Vec
                     mat["alphaCutoff"] = json!(0.5);
                 }
                 Alpha::Blend => mat["alphaMode"] = json!("BLEND"),
+            }
+            if m.sheen > 0.0 {
+                let c = m.sheen * 0.35;
+                mat["extensions"] = json!({ SHEEN: { "sheenColorFactor": [c, c, c], "sheenRoughnessFactor": 0.6 } });
             }
             mat
         })
@@ -250,6 +260,9 @@ pub(crate) fn document_with_layout(scene: &Scene, images: Images) -> (Value, Vec
     }
     if !skins.is_empty() {
         doc["skins"] = json!(skins);
+    }
+    if scene.materials.iter().any(|m| m.sheen > 0.0) {
+        doc["extensionsUsed"] = json!([SHEEN]);
     }
     (doc, b.bin, layout)
 }

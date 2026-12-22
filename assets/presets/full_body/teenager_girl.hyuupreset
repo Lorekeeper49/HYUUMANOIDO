@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:teenager_girl",
+  "name": "Teenage girl",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Fifteen, in a hoodie.",
+  "tags": [
+    "teen",
+    "slim",
+    "feminine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 0,
+      "age_years": 15,
+      "height_cm": 162,
+      "body_fat": 0.4,
+      "muscle": 0.4,
+      "bust_size": 0.4,
+      "ancestry": {
+        "african": 0.3,
+        "asian": 0.3,
+        "european": 0.4
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.4,
+        "hemoglobin": 0.55
+      },
+      "hair_color": "#3B2A1E",
+      "eye_color": "#5A3B22"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:ponytail01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "socks"
+        },
+        {
+          "kind": "t_shirt",
+          "fabric": {
+            "color": "#F2F2F2"
+          }
+        },
+        {
+          "kind": "trousers",
+          "design": {
+            "cuffs": 0.9,
+            "fit": 0.55
+          },
+          "fabric": {
+            "material": "cotton",
+            "color": "#4A4C52"
+          }
+        },
+        {
+          "kind": "hoodie",
+          "design": {
+            "hood": false
+          },
+          "fabric": {
+            "color": "#7A2F36"
+          }
+        },
+        {
+          "kind": "shoes",
+          "design": {
+            "sole_cm": 3.2
+          },
+          "fabric": {
+            "color": "#23252A"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:bodyhair_very_heavy",
+  "name": "Very heavy",
+  "category": "body_hair",
+  "author": "HYUUMANOIDO",
+  "description": "As dense and long as it goes.",
+  "tags": [
+    "thick",
+    "fantasy"
+  ],
+  "values": {
+    "style": "builtin:natural",
+    "density": 1.0,
+    "length": 1.0
+  }
+}

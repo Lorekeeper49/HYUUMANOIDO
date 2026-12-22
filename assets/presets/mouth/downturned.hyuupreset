@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:mouth_downturned",
+  "name": "Downturned",
+  "category": "mouth",
+  "author": "HYUUMANOIDO",
+  "description": "Corners that turn down.",
+  "tags": [
+    "stern",
+    "aged"
+  ],
+  "values": {
+    "values": {
+      "corners": -0.7,
+      "laugh_lines": -0.4
+    }
+  }
+}

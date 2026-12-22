@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:jaw_pointed",
+  "name": "Pointed",
+  "category": "jaw",
+  "author": "HYUUMANOIDO",
+  "description": "A narrow jaw ending in a small point.",
+  "tags": [
+    "narrow",
+    "pointed"
+  ],
+  "values": {
+    "values": {
+      "triangle": 0.8,
+      "width": -0.6,
+      "jawbone": -0.4
+    }
+  }
+}

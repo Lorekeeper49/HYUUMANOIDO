@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:abdomen_deep_hips",
+  "name": "Full hips",
+  "category": "abdomen",
+  "author": "HYUUMANOIDO",
+  "description": "Hips that are deep from front to back.",
+  "tags": [
+    "curvy",
+    "full"
+  ],
+  "values": {
+    "values": {
+      "hip_depth": 0.7,
+      "hip_height": 0.2
+    }
+  }
+}

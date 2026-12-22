@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_bald",
+  "name": "Bald",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "No hair on the head.",
+  "tags": [
+    "bald"
+  ],
+  "values": {
+    "style": null,
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#3B2A1E"
+  }
+}

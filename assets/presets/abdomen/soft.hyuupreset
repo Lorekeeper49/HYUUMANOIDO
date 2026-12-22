@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:abdomen_soft",
+  "name": "Soft",
+  "category": "abdomen",
+  "author": "HYUUMANOIDO",
+  "description": "A small, soft belly.",
+  "tags": [
+    "soft",
+    "average"
+  ],
+  "values": {
+    "values": {
+      "belly": 0.3,
+      "tone": -0.6
+    }
+  }
+}

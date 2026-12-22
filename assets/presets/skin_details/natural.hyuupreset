@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:details_natural",
+  "name": "Natural",
+  "category": "skin_details",
+  "author": "HYUUMANOIDO",
+  "description": "A few moles and normal pores.",
+  "tags": [
+    "natural"
+  ],
+  "values": {
+    "freckles": 0.05,
+    "moles": 0.25,
+    "wrinkles": 0,
+    "pores": 0.5,
+    "vitiligo": 0,
+    "scars": [],
+    "tattoos": []
+  }
+}

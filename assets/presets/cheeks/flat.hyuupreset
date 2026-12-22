@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:cheeks_flat",
+  "name": "Flat",
+  "category": "cheeks",
+  "author": "HYUUMANOIDO",
+  "description": "Little shape at the cheekbones.",
+  "tags": [
+    "flat",
+    "soft"
+  ],
+  "values": {
+    "values": {
+      "bone_prominence": -0.8
+    }
+  }
+}

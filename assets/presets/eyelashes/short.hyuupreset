@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyelashes_short",
+  "name": "Short",
+  "category": "eyelashes",
+  "author": "HYUUMANOIDO",
+  "description": "Short lashes.",
+  "tags": [
+    "short"
+  ],
+  "values": {
+    "style": "builtin:eyelashes04",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

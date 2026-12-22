@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:arm_heavy_forearms",
+  "name": "Strong forearms",
+  "category": "arm",
+  "author": "HYUUMANOIDO",
+  "description": "Thick forearms under average upper arms.",
+  "tags": [
+    "strong"
+  ],
+  "values": {
+    "values": {
+      "fore_muscle": 1.0,
+      "fore_width": 0.5,
+      "fore_depth": 0.4
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:chest_close",
+  "name": "Close-set",
+  "category": "chest",
+  "author": "HYUUMANOIDO",
+  "description": "Closer together.",
+  "tags": [
+    "close"
+  ],
+  "values": {
+    "values": {
+      "spacing": -0.7
+    }
+  }
+}

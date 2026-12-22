@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_average",
+  "name": "Average",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "Nothing changed from average.",
+  "tags": [
+    "average"
+  ],
+  "values": {
+    "neck_length": 0,
+    "neck_thickness": 0,
+    "shoulder_width": 0,
+    "hip_width": 0,
+    "glutes": 0,
+    "posture": 0
+  }
+}

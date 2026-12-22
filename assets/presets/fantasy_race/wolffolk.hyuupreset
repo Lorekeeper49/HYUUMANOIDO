@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:wolffolk",
+  "name": "Wolffolk",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Wolf ears, a thick tail and a strong, lean build.",
+  "tags": [
+    "fantasy",
+    "beast"
+  ],
+  "values": {
+    "global": {
+      "muscle": 0.7,
+      "body_fat": 0.4
+    },
+    "surface": {
+      "hair_color": "#6E6A66",
+      "eye_color": "#C79A2E"
+    },
+    "fantasy": {
+      "ears": {
+        "style": "wolf",
+        "spread": 0.3
+      },
+      "tail": {
+        "style": "fox",
+        "length": 0.9,
+        "curl": 0.1,
+        "lift": -0.2
+      }
+    },
+    "hair": {
+      "body": {
+        "style": "builtin:natural",
+        "density": 0.6,
+        "length": 0.5
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow008"
+      }
+    },
+    "regions": {
+      "jaw": {
+        "values": {
+          "jawbone": 0.5
+        }
+      },
+      "nose": {
+        "values": {
+          "width": 0.2
+        }
+      },
+      "cheeks": {
+        "values": {
+          "bone_prominence": 0.3
+        }
+      }
+    }
+  }
+}

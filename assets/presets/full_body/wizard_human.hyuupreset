@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:wizard_human",
+  "name": "Old wizard",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "A white-bearded wizard in long robes.",
+  "tags": [
+    "fantasy",
+    "elderly",
+    "masculine",
+    "magic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 75,
+      "height_cm": 178,
+      "body_fat": 0.35,
+      "muscle": 0.3,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0,
+        "european": 1
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.1,
+        "hemoglobin": 0.5
+      },
+      "hair_color": "#EDEDEA",
+      "eye_color": "#6E8FAE"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:long01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      },
+      "facial": {
+        "style": "builtin:full_beard",
+        "density": 1.0,
+        "length": 1.0
+      }
+    },
+    "frame": {
+      "posture": 0.4
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "briefs"
+        },
+        {
+          "kind": "shirt",
+          "design": {
+            "length": 0.45
+          },
+          "fabric": {
+            "color": "#D8CDB4"
+          }
+        },
+        {
+          "kind": "trousers",
+          "fabric": {
+            "material": "cotton",
+            "color": "#3A3550"
+          }
+        },
+        {
+          "kind": "robe",
+          "design": {
+            "hood": true,
+            "open_front": 0.0,
+            "neckline": 0.08
+          },
+          "fabric": {
+            "color": "#2E2A5A"
+          }
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.4
+          },
+          "fabric": {
+            "color": "#2A1C14"
+          }
+        }
+      ]
+    }
+  }
+}

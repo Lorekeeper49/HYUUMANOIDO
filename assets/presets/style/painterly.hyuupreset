@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:style_painterly",
+  "name": "Painterly toon",
+  "category": "style",
+  "author": "HYUUMANOIDO",
+  "description": "Natural shapes with soft, painted light and no outline.",
+  "tags": [
+    "toon",
+    "stylized",
+    "soft"
+  ],
+  "values": {
+    "shape": {
+      "regions": {
+        "eyes": {
+          "size": 0.4
+        },
+        "jaw": {
+          "width": -0.15
+        }
+      }
+    },
+    "look": {
+      "shading": "toon",
+      "shadow_tone": 0.7,
+      "shadow_softness": 0.5,
+      "outline_mm": 0.0,
+      "skin_detail": 0.45,
+      "blush": 0.15,
+      "lip_tint": 0.2,
+      "hair_detail": 0.6
+    }
+  }
+}

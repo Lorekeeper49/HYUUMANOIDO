@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:dark_elf",
+  "name": "Dark elf",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Slender, with long pointed ears, dark violet-grey skin and white hair.",
+  "tags": [
+    "fantasy",
+    "elf",
+    "slender",
+    "dark"
+  ],
+  "values": {
+    "global": {
+      "body_fat": 0.3,
+      "muscle": 0.55,
+      "proportions": {
+        "leg_length": 0.3
+      }
+    },
+    "frame": {
+      "neck_length": 0.3,
+      "shoulder_width": -0.1
+    },
+    "surface": {
+      "skin": {
+        "custom_color": "#5A5570"
+      },
+      "hair_color": "#E9E6EE",
+      "eye_color": "#B04A5A"
+    },
+    "regions": {
+      "ears": {
+        "values": {
+          "point": 1.2,
+          "height": 1.0,
+          "rotation": -0.2
+        }
+      },
+      "cheeks": {
+        "values": {
+          "bone_prominence": 0.7
+        }
+      },
+      "jaw": {
+        "values": {
+          "triangle": 0.4
+        }
+      },
+      "eyes": {
+        "values": {
+          "corner_outer": 0.5
+        }
+      }
+    }
+  }
+}

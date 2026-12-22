@@ -4,7 +4,11 @@
 //! character that hasn't been through `hyuu-core` validation.
 
 use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
+use std::sync::Arc;
 
+use hyuu_core::dress::{self, Dressed, GarmentMaps};
+use hyuu_core::garment::{self, GarmentFile};
 use hyuu_core::parts;
 use hyuu_core::preset::{apply_preset, Preset, Side};
 use hyuu_core::surface::{EyeBaker, SkinBaker};
@@ -53,6 +57,12 @@ pub fn builtin_presets() -> String {
     serde_json::to_string(&hyuu_core::library::builtin_entries()).expect("entries serialize")
 }
 
+/// Garment kinds with their settings and usual values (JSON array).
+#[wasm_bindgen(js_name = garmentKinds)]
+pub fn garment_kinds() -> String {
+    hyuu_core::clothing::kinds_json().to_string()
+}
+
 /// Built-in scars, birthmarks and tattoos (JSON array of
 /// `{ id, name, kind, aspect }`).
 #[wasm_bindgen(js_name = builtinDecals)]
@@ -91,6 +101,15 @@ pub fn apply_preset_json(spec_json: &str, preset_json: &str, side: &str) -> Stri
         let (base, _) = CharacterSpec::from_json(spec_json).map_err(|e| e.to_string())?;
         let preset = Preset::from_json(preset_json).map_err(|e| e.to_string())?;
         apply_preset(&base, &preset, side).map_err(|e| e.to_string())
+    })())
+}
+
+/// Takes the fantasy race off a character (JSON), putting back what it replaced.
+#[wasm_bindgen(js_name = removeRace)]
+pub fn remove_race(spec_json: &str) -> String {
+    outcome((|| {
+        let (base, _) = CharacterSpec::from_json(spec_json).map_err(|e| e.to_string())?;
+        hyuu_core::preset::remove_race(&base).map_err(|e| e.to_string())
     })())
 }
 
@@ -176,6 +195,12 @@ pub struct Preview {
     eyes: OnceCell<Result<EyeBaker, String>>,
     /// Fantasy parts from the last `fantasyBuild`.
     fantasy: RefCell<hyuu_core::fantasy::FantasyBuild>,
+    /// Garments from the last `evaluate`.
+    dressed: RefCell<Dressed>,
+    /// Imported garments by id (the part after `user:`).
+    garments: RefCell<HashMap<String, Arc<GarmentFile>>>,
+    /// The last baked garment textures: `(key@size, maps)`.
+    maps: RefCell<Option<(String, GarmentMaps)>>,
 }
 
 /// Skin texture size used by the live preview.
@@ -191,7 +216,7 @@ impl Preview {
     #[wasm_bindgen(constructor)]
     pub fn new(pack: &[u8]) -> Result<Preview, JsError> {
         let model = hyuu_core::morph::MorphModel::from_bytes(pack).map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(Preview { model, last: RefCell::new(Vec::new()), skin: OnceCell::new(), eyes: OnceCell::new(), fantasy: RefCell::default() })
+        Ok(Preview { model, last: RefCell::new(Vec::new()), skin: OnceCell::new(), eyes: OnceCell::new(), fantasy: RefCell::default(), dressed: RefCell::default(), garments: RefCell::default(), maps: RefCell::default() })
     }
 
     /// Number of render vertices (positions/normals arrays hold 3 floats each).
@@ -218,6 +243,7 @@ impl Preview {
 
     /// Builds the body for a validated character (JSON) and writes positions
     /// and normals into the given arrays (3 floats per render vertex).
+    /// Also dresses it: shoe soles lift everything (see `clothingLift`).
     /// Returns the height scale used.
     pub fn evaluate(&self, spec_json: &str, positions: &mut [f32], normals: &mut [f32]) -> Result<f64, JsError> {
         let (spec, _) = CharacterSpec::from_json(spec_json).map_err(|e| JsError::new(&e.to_string()))?;
@@ -225,11 +251,112 @@ impl Preview {
         if positions.len() != n || normals.len() != n {
             return Err(JsError::new("positions and normals must hold 3 floats per render vertex"));
         }
-        let e = self.model.evaluate(&spec);
+        let mut e = self.model.evaluate(&spec);
+        let garments = self.garments.borrow();
+        let dressed = dress::dress(&self.model, spec.spec(), &e.positions, &|id| garments.get(id).cloned());
+        dressed.lift_body(&mut e.positions);
+        *self.dressed.borrow_mut() = dressed;
         self.model.render_positions(&e.positions, positions);
         self.model.render_normals(&e.positions, normals);
         *self.last.borrow_mut() = e.positions;
         Ok(e.height_scale)
+    }
+
+    /// Triangle indices of the skin left visible by the clothes from the last `evaluate`.
+    #[wasm_bindgen(js_name = visibleIndices)]
+    pub fn visible_indices(&self, spec_json: &str) -> Result<Vec<u32>, JsError> {
+        let spec = parse(spec_json)?;
+        let all: Vec<u32> = parts::body_groups(&spec).into_iter().filter_map(|g| self.model.group_indices(g)).flatten().copied().collect();
+        Ok(self.dressed.borrow().visible(&all, &self.model.pack().render.source_vertex))
+    }
+
+    /// Garments built by the last `evaluate`, innermost first (JSON:
+    /// `{ lift, missing, garments: [{name, layer, key, tint, roughness, sheen, metalness, cutout, double_sided}] }`).
+    pub fn clothing(&self) -> String {
+        let d = self.dressed.borrow();
+        let list: Vec<serde_json::Value> = d
+            .garments
+            .iter()
+            .map(|g| {
+                let l = &g.look;
+                serde_json::json!({ "name": g.name, "layer": g.layer, "key": l.key, "tint": l.tint, "roughness": l.roughness, "sheen": l.sheen, "metalness": l.metalness, "cutout": l.cutout, "double_sided": l.double_sided })
+            })
+            .collect();
+        serde_json::json!({ "lift": d.lift, "missing": d.missing, "garments": list }).to_string()
+    }
+
+    #[wasm_bindgen(js_name = clothingPositions)]
+    pub fn clothing_positions(&self, i: usize) -> Vec<f32> {
+        self.dressed.borrow().garments.get(i).map(|m| m.positions.iter().flatten().copied().collect()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = clothingNormals)]
+    pub fn clothing_normals(&self, i: usize) -> Vec<f32> {
+        self.dressed.borrow().garments.get(i).map(|m| m.normals.iter().flatten().copied().collect()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = clothingUvs)]
+    pub fn clothing_uvs(&self, i: usize) -> Vec<f32> {
+        self.dressed.borrow().garments.get(i).map(|m| m.uvs.iter().flatten().copied().collect()).unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = clothingIndices)]
+    pub fn clothing_indices(&self, i: usize) -> Vec<u32> {
+        self.dressed.borrow().garments.get(i).map(|m| m.indices.clone()).unwrap_or_default()
+    }
+
+    /// PNG of one of a garment's textures (`which`: color, normal or orm); empty if it has none.
+    #[wasm_bindgen(js_name = clothingMap)]
+    pub fn clothing_map(&self, i: usize, which: &str, size: u32) -> Vec<u8> {
+        let d = self.dressed.borrow();
+        let Some(g) = d.garments.get(i) else { return Vec::new() };
+        let size = size.clamp(16, 2048);
+        let key = format!("{}@{size}", g.look.key);
+        let mut cache = self.maps.borrow_mut();
+        if cache.as_ref().is_none_or(|(k, _)| *k != key) {
+            *cache = Some((key, dress::garment_maps(self.model.pack(), &g.look, size)));
+        }
+        let m = &cache.as_ref().unwrap().1;
+        match which {
+            "color" => &m.color,
+            "normal" => &m.normal,
+            _ => &m.orm,
+        }
+        .clone()
+        .unwrap_or_default()
+    }
+
+    /// Makes an imported garment (`.hyuugarment` JSON) available as `user:<id>`. Returns its id.
+    #[wasm_bindgen(js_name = registerGarment)]
+    pub fn register_garment(&self, json: &str) -> Result<String, JsError> {
+        let g = GarmentFile::from_json(json).map_err(|e| JsError::new(&e.to_string()))?;
+        g.check(self.model.pack().positions.len()).map_err(|e| JsError::new(&e.to_string()))?;
+        let id = g.id.clone();
+        self.garments.borrow_mut().insert(id.clone(), Arc::new(g));
+        Ok(id)
+    }
+
+    #[wasm_bindgen(js_name = forgetGarment)]
+    pub fn forget_garment(&self, id: &str) {
+        self.garments.borrow_mut().remove(id);
+    }
+
+    /// Binds a garment modelled around the current body (OBJ or GLB bytes).
+    /// Returns JSON `{ garment, notes }`; `garment` is the `.hyuugarment` text.
+    #[wasm_bindgen(js_name = bindGarment)]
+    pub fn bind_garment(&self, bytes: &[u8], ext: &str, name: &str, layer: &str, footwear: bool) -> Result<String, JsError> {
+        let layer = serde_json::from_value(serde_json::Value::String(layer.into())).map_err(|e| JsError::new(&e.to_string()))?;
+        let mut body = self.last.borrow().clone();
+        if body.is_empty() {
+            return Err(JsError::new("call evaluate first"));
+        }
+        // Garments are modelled around the barefoot body.
+        let lift = self.dressed.borrow().lift;
+        for p in &mut body {
+            p[1] -= lift;
+        }
+        let (file, notes) = garment::import(&self.model, &body, bytes, ext, name, layer, footwear).map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(serde_json::json!({ "garment": file.to_json(), "notes": notes }).to_string())
     }
 
     /// Bust and underbust in cm, `[bust, underbust]`; empty if they can't be measured.
@@ -318,7 +445,10 @@ impl Preview {
         if last.is_empty() {
             return Err(JsError::new("call evaluate first"));
         }
-        let fitted = parts::fit_part(part, &last);
+        let mut fitted = parts::fit_part(part, &last);
+        if part.kind == hyuu_core::assets::PartKind::Hair {
+            self.dressed.borrow().tuck_hair(&mut fitted);
+        }
         parts::render_positions(part, &fitted, positions);
         parts::render_normals(part, &fitted, normals);
         Ok(())
@@ -408,10 +538,13 @@ impl Preview {
 
     /// A randomized character (validated JSON) from a character and
     /// randomize options (JSON, see `hyuu_core::random::RandomizeOptions`).
-    pub fn randomize(&self, spec_json: &str, options_json: &str) -> Result<String, JsError> {
+    /// `presets_json`: the user's and packs' presets to draw from as well (JSON array).
+    pub fn randomize(&self, spec_json: &str, options_json: &str, presets_json: &str) -> Result<String, JsError> {
         let spec = parse(spec_json)?;
         let opts: hyuu_core::random::RandomizeOptions = serde_json::from_str(options_json).map_err(|e| JsError::new(&e.to_string()))?;
-        let out = hyuu_core::random::randomize(spec.spec(), &opts, Some(self.model.pack()));
+        let mut presets = hyuu_core::library::builtin_presets();
+        presets.extend(serde_json::from_str::<Vec<Preset>>(presets_json).map_err(|e| JsError::new(&e.to_string()))?);
+        let out = hyuu_core::random::randomize(spec.spec(), &opts, Some(self.model.pack()), &presets);
         let (v, _) = out.validate().map_err(|e| JsError::new(&e.to_string()))?;
         Ok(serde_json::to_string(v.spec()).unwrap())
     }

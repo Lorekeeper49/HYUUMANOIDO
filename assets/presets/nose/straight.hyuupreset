@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_straight",
+  "name": "Straight",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "A straight bridge from brow to tip.",
+  "tags": [
+    "straight"
+  ],
+  "values": {
+    "values": {
+      "greek": 0.6,
+      "bridge_hump": -0.2
+    }
+  }
+}

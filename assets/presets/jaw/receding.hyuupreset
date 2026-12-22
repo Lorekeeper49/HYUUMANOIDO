@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:jaw_receding",
+  "name": "Receding",
+  "category": "jaw",
+  "author": "HYUUMANOIDO",
+  "description": "A chin set back from the lips.",
+  "tags": [
+    "soft"
+  ],
+  "values": {
+    "values": {
+      "prominence": -0.9,
+      "height": -0.3
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:global_proportions_stylized",
+  "name": "Stylised",
+  "category": "global",
+  "author": "HYUUMANOIDO",
+  "description": "A larger head with slightly short limbs.",
+  "tags": [
+    "proportions",
+    "stylized",
+    "cute"
+  ],
+  "values": {
+    "proportions": {
+      "head_size": 0.9,
+      "torso_length": -0.1,
+      "arm_length": -0.2,
+      "leg_length": -0.2
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:global_proportions_chibi",
+  "name": "Small and round",
+  "category": "global",
+  "author": "HYUUMANOIDO",
+  "description": "A very large head, short arms and short legs.",
+  "tags": [
+    "proportions",
+    "stylized",
+    "cute"
+  ],
+  "values": {
+    "proportions": {
+      "head_size": 2.2,
+      "torso_length": -0.4,
+      "arm_length": -0.7,
+      "leg_length": -1.0
+    }
+  }
+}

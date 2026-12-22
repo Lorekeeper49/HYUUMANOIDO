@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:style_semi_realistic",
+  "name": "Semi-realistic",
+  "category": "style",
+  "author": "HYUUMANOIDO",
+  "description": "Slightly larger eyes, smoother skin and softer features under realistic light.",
+  "tags": [
+    "realistic",
+    "stylized"
+  ],
+  "values": {
+    "shape": {
+      "proportions": {
+        "head_size": 0.12,
+        "leg_length": 0.2
+      },
+      "regions": {
+        "eyes": {
+          "size": 0.7,
+          "lid_middle": 0.3
+        },
+        "nose": {
+          "width": -0.3,
+          "volume": -0.2
+        },
+        "mouth": {
+          "upper_lip_volume": 0.15,
+          "lower_lip_volume": 0.2
+        },
+        "jaw": {
+          "width": -0.25,
+          "jawbone": -0.2
+        }
+      }
+    },
+    "look": {
+      "skin_detail": 0.4,
+      "blush": 0.2,
+      "lip_tint": 0.25,
+      "hair_detail": 0.8
+    }
+  }
+}

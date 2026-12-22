@@ -1,9 +1,21 @@
-﻿{
+{
   "$schema": "../../../schemas/preset.schema.json",
   "format_version": 1,
   "id": "builtin:frame_broad",
   "name": "Broad",
   "category": "frame",
   "author": "HYUUMANOIDO",
-  "values": { "shoulder_width": 0.6, "neck_thickness": 0.4, "hip_width": 0.2 }
+  "description": "Wide shoulders and a strong neck.",
+  "tags": [
+    "broad",
+    "heavy"
+  ],
+  "values": {
+    "neck_length": 0,
+    "neck_thickness": 0.7,
+    "shoulder_width": 1.1,
+    "hip_width": 0.4,
+    "glutes": 0,
+    "posture": -0.1
+  }
 }

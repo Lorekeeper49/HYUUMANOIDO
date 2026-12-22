@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ghoul",
+  "name": "Ghoul",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Gaunt, stooped and deathly pale with sunken eyes and no hair.",
+  "tags": [
+    "fantasy",
+    "undead",
+    "thin"
+  ],
+  "values": {
+    "global": {
+      "body_fat": 0.02,
+      "muscle": 0.35,
+      "proportions": {
+        "arm_length": 0.4
+      }
+    },
+    "frame": {
+      "posture": 0.9,
+      "neck_length": 0.3
+    },
+    "surface": {
+      "skin": {
+        "custom_color": "#A9AF9C"
+      },
+      "eye_color": "#C8CFA8",
+      "details": {
+        "wrinkles": 0.8
+      }
+    },
+    "hair": {
+      "scalp": {
+        "style": null
+      },
+      "eyebrows": {
+        "style": null
+      }
+    },
+    "regions": {
+      "cheeks": {
+        "values": {
+          "volume": -1.2,
+          "bone_prominence": 0.8
+        }
+      },
+      "eyes": {
+        "values": {
+          "depth_outer": -0.8,
+          "depth_inner": -0.8,
+          "bags": 0.8
+        }
+      },
+      "mouth": {
+        "values": {
+          "upper_lip_volume": -0.9,
+          "lower_lip_volume": -0.9
+        }
+      },
+      "ears": {
+        "values": {
+          "point": 0.6
+        }
+      },
+      "hand_l": {
+        "values": {
+          "finger_length": 0.8,
+          "finger_thickness": -0.5
+        }
+      },
+      "hand_r": {
+        "values": {
+          "finger_length": 0.8,
+          "finger_thickness": -0.5
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:nose_bulbous",
+  "name": "Bulbous",
+  "category": "nose",
+  "author": "HYUUMANOIDO",
+  "description": "A large, round tip.",
+  "tags": [
+    "big",
+    "round"
+  ],
+  "values": {
+    "values": {
+      "tip_width": 0.9,
+      "volume": 0.6,
+      "nostril_width": 0.3
+    }
+  }
+}

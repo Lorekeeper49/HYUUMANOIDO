@@ -2,8 +2,19 @@
   "$schema": "../../../schemas/preset.schema.json",
   "format_version": 1,
   "id": "builtin:nose_aquiline",
-  "name": "Aquiline",
+  "name": "Hooked",
   "category": "nose",
   "author": "HYUUMANOIDO",
-  "values": { "values": { "bridge_hump": 0.6, "bridge_curve": 0.5, "tip_angle": -0.3 } }
+  "description": "A high bridge with a hump and a lowered tip.",
+  "tags": [
+    "hump",
+    "strong"
+  ],
+  "values": {
+    "values": {
+      "bridge_hump": 0.6,
+      "bridge_curve": 0.5,
+      "tip_angle": -0.3
+    }
+  }
 }

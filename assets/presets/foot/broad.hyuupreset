@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:foot_broad",
+  "name": "Broad",
+  "category": "foot",
+  "author": "HYUUMANOIDO",
+  "description": "Short, wide feet.",
+  "tags": [
+    "wide"
+  ],
+  "values": {
+    "values": {
+      "width": 0.9,
+      "length": -0.2
+    }
+  }
+}

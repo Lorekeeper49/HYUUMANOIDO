@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:cheeks_sculpted",
+  "name": "Sculpted",
+  "category": "cheeks",
+  "author": "HYUUMANOIDO",
+  "description": "Strong bones over lean cheeks.",
+  "tags": [
+    "angular",
+    "strong"
+  ],
+  "values": {
+    "values": {
+      "bone_prominence": 1.0,
+      "volume": -0.5
+    }
+  }
+}

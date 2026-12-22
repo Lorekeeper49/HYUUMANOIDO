@@ -8,6 +8,8 @@ Art styles aren't a fixed list: a style is a shareable preset (category `style`)
 
 Bodies come from the MakeHuman morph base or the **procedural generator**, which rebuilds the body segment by segment around its skeleton (head, neck, chest, waist, hips, arms, hands, legs, feet: each with its own length and thickness), going far past what the morphs reach while keeping the rig, blendshapes and exact height. **Fantasy parts** (horns, animal ears, tails with their own bones, fins, crests, tusks) are generated to fit any body and export rigged in every format. The **randomizer** builds a new character from a seed for the parts you pick (Generate tab).
 
+Characters can be **dressed** (Clothing tab). Garments are designed in the program (24 kinds, from T-shirts and coats to boots, gloves and hats, each with its own sliders), picked from MakeHuman's modelled CC0 clothes, or imported (OBJ, GLB, or FBX through Blender) and fitted to the body automatically. They come in nine fabrics with patterns or your own picture, stack in layers, follow every body slider, and export rigged with materials in every format. Shoe soles raise the character, but the height you type stays barefoot. Outfits are presets; imported garments are `.hyuugarment` files you can share.
+
 ## Layout
 
 | Path | What |
@@ -17,6 +19,7 @@ Bodies come from the MakeHuman morph base or the **procedural generator**, which
 | `crates/hyuu-export` | Exporters (GLB/glTF, OBJ, USD, VRM; FBX/.blend through Blender). |
 | `app/` | Tauri 2 desktop app: React + Three.js UI in `src/`, Rust shell in `src-tauri/`. |
 | `tools/import-makehuman` | Converts MakeHuman's CC0 base mesh and targets into the `.hyab` asset pack. |
+| `tools/render-thumbnails` | Draws the pictures of the built-in presets. |
 | `schemas/` | JSON Schemas for `.hyuu`, `.hyuupreset` and pack manifests (generated). |
 | `assets/presets/` | Built-in presets, in the same format users share. |
 
@@ -29,7 +32,7 @@ Rust (stable) with the `wasm32-unknown-unknown` target, `wasm-pack`, Node 20+. B
 Double-click either file in the project folder. Each one checks the prerequisites (installing `wasm-pack` and the WASM target if missing) and builds the base mesh asset pack on first use.
 
 - **`run-desktop.bat`**: runs the desktop app in development mode, with live reload of the UI.
-- **`build-dist.bat`**: runs the tests, then builds release installers into `target\release\bundle\` (`msi\` and `nsis\`) and opens that folder.
+- **`build-dist.bat`**: runs the tests, then builds release installers into `target\release\bundle\` (`msi\` and `nsis\`) and opens that folder. The installers show the disk space needed and available on their first page.
 
 ## Commands
 
@@ -76,6 +79,16 @@ cargo run -p hyuu-core --bin gen-schemas
 - **`.hyuupack`**: a zip of presets with a `manifest.json` (id, name, author, version, licence).
 
 Built-in presets live in `assets/presets/` and are compiled into the program. In the desktop app, presets you save go to `%APPDATA%\com.hyuumanoido.app\presets\` (ids start with `user:`). Packs you install are copied to `%APPDATA%\com.hyuumanoido.app\packs\`. To share presets, tick them on the Presets tab and choose "Export selected as a pack"; their ids are renamed into the pack's own namespace (`packid:name`). A pack can only contain presets in its own namespace, so it can never replace a built-in preset or another pack's.
+
+The program comes with about 290 of them. Every section has a **Presets** button that opens the preset browser: pictures, search and tags, with the character in view; "Put back" undoes what you tried. The Presets tab can browse all of them at once, and the randomizer (Generate tab) can build characters from presets, yours included.
+
+After adding or changing a built-in preset, redraw the pictures (a test fails if one is missing):
+
+```powershell
+cargo run --release -p render-thumbnails
+```
+
+Add category names or ids at the end (`-- nose outfit`) to redraw only those.
 
 ## Export
 

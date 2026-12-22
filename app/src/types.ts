@@ -43,7 +43,7 @@ export interface Catalog {
 }
 
 export type PresetCategory =
-  | "full_body" | "global" | "fantasy_race" | "frame" | "procedural" | "fantasy_parts"
+  | "full_body" | "global" | "fantasy_race" | "frame" | "procedural" | "fantasy_parts" | "outfit"
   | "head" | "eyes" | "ears" | "nose" | "mouth" | "jaw" | "cheeks" | "torso" | "chest" | "abdomen"
   | "arm" | "hand" | "leg" | "foot"
   | "skin" | "skin_details" | "scalp_hair" | "facial_hair" | "eyebrows" | "eyelashes" | "body_hair"
@@ -188,6 +188,62 @@ export interface FantasyParts {
   tusks: Tusks | null;
 }
 
+export type GarmentLayer = "underwear" | "base" | "outer" | "coat" | "accessory";
+export type FabricKind = "cotton" | "denim" | "knit" | "wool" | "leather" | "silk" | "latex" | "metal" | "chain_mail";
+export type FabricPattern = "solid" | "stripes" | "vertical_stripes" | "checks" | "plaid" | "polka_dots" | "picture";
+
+export interface DesignValues {
+  length: number;
+  sleeve_length: number;
+  sleeve_flare: number;
+  neckline: number;
+  neck_width: number;
+  v_neck: number;
+  waist: number;
+  fit: number;
+  thickness_mm: number;
+  flare: number;
+  slit: number;
+  open_front: number;
+  cuffs: number;
+  sole_cm: number;
+  hood: boolean;
+  straps: boolean;
+}
+
+export interface Garment {
+  kind: string;
+  /** For kind "asset": "builtin:<id>" or "user:<id>". */
+  asset?: string;
+  name?: string;
+  layer?: GarmentLayer;
+  /** Only the values that differ from the kind's usual ones. */
+  design: Partial<DesignValues>;
+  fabric: {
+    material?: FabricKind;
+    color?: Rgb;
+    pattern: FabricPattern;
+    pattern_color: Rgb;
+    pattern_scale_cm: number;
+    picture?: string;
+    roughness?: number;
+    sheen?: number;
+  };
+  hide_body: boolean;
+}
+
+/** A kind of designed garment, with its settings and usual values. */
+export interface GarmentKindInfo {
+  kind: string;
+  label: string;
+  group: string;
+  layer: GarmentLayer;
+  settings: (keyof DesignValues)[];
+  design: DesignValues;
+  material: FabricKind;
+  color: Rgb;
+}
+
 export interface CharacterSpec {
   $schema?: string;
   format_version: number;
@@ -195,6 +251,7 @@ export interface CharacterSpec {
   generator: "morph" | "procedural";
   procedural: ProceduralShape;
   fantasy: FantasyParts;
+  clothing: { garments: Garment[] };
   style: StyleOptions;
   seed: number;
   global: {
@@ -203,7 +260,7 @@ export interface CharacterSpec {
     height_cm: number;
     proportions: { head_size: number; torso_length: number; arm_length: number; leg_length: number };
     ancestry: Record<string, number>;
-    fantasy_race: { preset: string; strength: number } | null;
+    fantasy_race: { preset: string; strength: number; before?: unknown } | null;
     body_fat: number;
     muscle: number;
     bust_size: number;

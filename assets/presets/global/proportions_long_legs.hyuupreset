@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:global_proportions_long_legs",
+  "name": "Long-legged",
+  "category": "global",
+  "author": "HYUUMANOIDO",
+  "description": "Long legs under a short torso.",
+  "tags": [
+    "proportions",
+    "tall"
+  ],
+  "values": {
+    "proportions": {
+      "head_size": -0.1,
+      "torso_length": -0.4,
+      "arm_length": 0.1,
+      "leg_length": 0.8
+    }
+  }
+}

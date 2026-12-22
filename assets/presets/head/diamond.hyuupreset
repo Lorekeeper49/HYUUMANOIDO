@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_diamond",
+  "name": "Diamond",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "Widest at the cheekbones, narrow above and below.",
+  "tags": [
+    "diamond",
+    "angular"
+  ],
+  "values": {
+    "values": {
+      "shape_diamond": 0.9,
+      "temples": -0.4
+    }
+  }
+}

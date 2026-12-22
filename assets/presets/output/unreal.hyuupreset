@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:output_unreal",
+  "name": "Unreal Engine",
+  "category": "output",
+  "author": "HYUUMANOIDO",
+  "description": "FBX with the mannequin skeleton, face shapes, LODs and 2K textures.",
+  "tags": [
+    "game",
+    "unreal"
+  ],
+  "values": {
+    "rig": true,
+    "face_blendshapes": true,
+    "lod_count": 3,
+    "texture_resolution": "2k",
+    "formats": [
+      "fbx"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_undead",
+  "name": "Undead pallor",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Pale grey-green, drained of blood.",
+  "tags": [
+    "fantasy",
+    "pale",
+    "undead"
+  ],
+  "values": {
+    "melanin": 0.35,
+    "hemoglobin": 0.5,
+    "custom_color": "#B9BFAE"
+  }
+}

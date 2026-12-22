@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:foot_large",
+  "name": "Large",
+  "category": "foot",
+  "author": "HYUUMANOIDO",
+  "description": "Big feet.",
+  "tags": [
+    "big"
+  ],
+  "values": {
+    "values": {
+      "size": 0.8
+    }
+  }
+}

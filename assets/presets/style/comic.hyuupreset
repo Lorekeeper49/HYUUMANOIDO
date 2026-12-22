@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:style_comic",
+  "name": "Comic book",
+  "category": "style",
+  "author": "HYUUMANOIDO",
+  "description": "Heroic proportions, hard shadows and black ink lines.",
+  "tags": [
+    "toon",
+    "heroic",
+    "stylized"
+  ],
+  "values": {
+    "shape": {
+      "proportions": {
+        "head_size": -0.4,
+        "leg_length": 0.4
+      },
+      "frame": {
+        "shoulder_width": 0.3
+      },
+      "regions": {
+        "jaw": {
+          "jawbone": 0.4,
+          "width": 0.2
+        },
+        "cheeks": {
+          "bone_prominence": 0.4
+        },
+        "torso": {
+          "v_shape": 0.4
+        }
+      }
+    },
+    "look": {
+      "shading": "toon",
+      "shadow_tone": 0.42,
+      "shadow_softness": 0.0,
+      "outline_mm": 2.0,
+      "outline_color": "#0C0A0A",
+      "skin_detail": 0.25,
+      "lip_tint": 0.15,
+      "hair_detail": 0.35
+    }
+  }
+}

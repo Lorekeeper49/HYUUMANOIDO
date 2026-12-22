@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:chest_high",
+  "name": "High",
+  "category": "chest",
+  "author": "HYUUMANOIDO",
+  "description": "Sits higher on the chest.",
+  "tags": [
+    "high"
+  ],
+  "values": {
+    "values": {
+      "height": 0.7,
+      "fullness": 0.2
+    }
+  }
+}

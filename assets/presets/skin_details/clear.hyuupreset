@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:details_clear",
+  "name": "Clear",
+  "category": "skin_details",
+  "author": "HYUUMANOIDO",
+  "description": "Even skin with fine pores.",
+  "tags": [
+    "smooth",
+    "young"
+  ],
+  "values": {
+    "freckles": 0,
+    "moles": 0,
+    "wrinkles": 0,
+    "pores": 0.2,
+    "vitiligo": 0,
+    "scars": [],
+    "tattoos": []
+  }
+}

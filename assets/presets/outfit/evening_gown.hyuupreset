@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_evening_gown",
+  "name": "Evening gown",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A long, flowing satin dress.",
+  "tags": [
+    "clothes",
+    "formal"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "dress",
+        "design": {
+          "length": 0.98,
+          "flare": 0.7,
+          "neckline": 0.3,
+          "fit": 0.1
+        },
+        "fabric": {
+          "material": "silk",
+          "color": "#5A1030"
+        }
+      },
+      {
+        "kind": "shoes",
+        "fabric": {
+          "material": "silk",
+          "color": "#2B0A18"
+        }
+      }
+    ]
+  }
+}

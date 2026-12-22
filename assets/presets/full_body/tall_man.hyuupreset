@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:tall_man",
+  "name": "Tall man",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Very tall in a business suit.",
+  "tags": [
+    "tall",
+    "adult",
+    "masculine",
+    "realistic"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 38,
+      "height_cm": 200,
+      "body_fat": 0.45,
+      "muscle": 0.55,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0,
+        "european": 1
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.1,
+        "hemoglobin": 0.6
+      },
+      "hair_color": "#D6B676",
+      "eye_color": "#6E8FAE"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short03"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "asset",
+          "asset": "builtin:male_elegantsuit01"
+        },
+        {
+          "kind": "asset",
+          "asset": "builtin:shoes04",
+          "layer": "accessory"
+        }
+      ]
+    }
+  }
+}

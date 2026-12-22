@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_almond",
+  "name": "Almond",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "Long eyes with slightly raised outer corners.",
+  "tags": [
+    "almond"
+  ],
+  "values": {
+    "values": {
+      "corner_outer": 0.4,
+      "lid_middle": -0.2,
+      "lid_outer": 0.1
+    }
+  }
+}

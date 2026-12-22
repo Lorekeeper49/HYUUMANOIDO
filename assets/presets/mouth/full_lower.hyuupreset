@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:mouth_full_lower",
+  "name": "Full lower lip",
+  "category": "mouth",
+  "author": "HYUUMANOIDO",
+  "description": "A thin upper lip over a full lower one.",
+  "tags": [
+    "pout"
+  ],
+  "values": {
+    "values": {
+      "lower_lip_volume": 0.8,
+      "lower_lip_height": 0.5,
+      "upper_lip_volume": -0.3
+    }
+  }
+}

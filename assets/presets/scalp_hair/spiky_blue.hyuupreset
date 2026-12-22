@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_spiky_blue",
+  "name": "Spiky, blue",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Short and spiky in bright blue.",
+  "tags": [
+    "short",
+    "colorful",
+    "anime"
+  ],
+  "values": {
+    "style": "builtin:short04",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#3D6FC4"
+  }
+}

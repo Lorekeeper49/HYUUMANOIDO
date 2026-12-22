@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_long_black",
+  "name": "Long, black",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Long and loose.",
+  "tags": [
+    "long",
+    "dark"
+  ],
+  "values": {
+    "style": "builtin:long01",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#151210"
+  }
+}

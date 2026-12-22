@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:chest_low",
+  "name": "Low",
+  "category": "chest",
+  "author": "HYUUMANOIDO",
+  "description": "Sits lower on the chest.",
+  "tags": [
+    "low",
+    "aged"
+  ],
+  "values": {
+    "values": {
+      "height": -0.7,
+      "fullness": -0.5
+    }
+  }
+}

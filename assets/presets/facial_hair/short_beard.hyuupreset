@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_short_beard",
+  "name": "Short beard",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "A trimmed full beard.",
+  "tags": [
+    "short",
+    "full"
+  ],
+  "values": {
+    "style": "builtin:full_beard",
+    "density": 0.75,
+    "length": 0.25
+  }
+}

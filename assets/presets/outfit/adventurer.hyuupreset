@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_adventurer",
+  "name": "Adventurer",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A linen shirt, leather jerkin, sturdy trousers, gloves and tall boots.",
+  "tags": [
+    "clothes",
+    "fantasy"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "socks"
+      },
+      {
+        "kind": "shirt",
+        "design": {
+          "fit": 0.5,
+          "neckline": 0.2,
+          "cuffs": 0.8
+        },
+        "fabric": {
+          "color": "#E6DCC3"
+        }
+      },
+      {
+        "kind": "trousers",
+        "design": {
+          "fit": 0.25
+        },
+        "fabric": {
+          "material": "wool",
+          "color": "#4B4132"
+        }
+      },
+      {
+        "kind": "jacket",
+        "design": {
+          "sleeve_length": 0.0,
+          "length": 0.42,
+          "open_front": 0.15,
+          "flare": 0.15
+        },
+        "fabric": {
+          "color": "#5B3A21"
+        }
+      },
+      {
+        "kind": "gloves",
+        "design": {
+          "length": 0.35
+        },
+        "fabric": {
+          "color": "#3A2415"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.95
+        },
+        "fabric": {
+          "color": "#3A2415"
+        }
+      }
+    ]
+  }
+}

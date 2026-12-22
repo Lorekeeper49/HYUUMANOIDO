@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ears_slightly_pointed",
+  "name": "Slightly pointed",
+  "category": "ears",
+  "author": "HYUUMANOIDO",
+  "description": "A small point at the top.",
+  "tags": [
+    "pointed",
+    "fantasy"
+  ],
+  "values": {
+    "values": {
+      "point": 0.7
+    }
+  }
+}

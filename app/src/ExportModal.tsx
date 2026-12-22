@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { useEditor } from "./editor";
 import { inTauri } from "./library";
 import { Modal } from "./Modal";
 import type { CharacterSpec } from "./types";
@@ -31,6 +32,7 @@ interface Props {
 }
 
 export function ExportModal({ spec, update, blender, onClose, onDone }: Props) {
+  const { library, applyPreset, requestSavePreset, canSave } = useEditor();
   const out = spec.output;
   const [name, setName] = useState(spec.name || "character");
   const [folder, setFolder] = useState(() => localStorage.getItem("exportFolder") ?? "");
@@ -87,6 +89,24 @@ export function ExportModal({ spec, update, blender, onClose, onDone }: Props) {
               Choose…
             </button>
           </div>
+        </div>
+      </div>
+
+      <div className="field">
+        <span>Set up for</span>
+        <div className="chips">
+          {library
+            .filter((e) => e.preset.category === "output")
+            .map((e) => (
+              <button key={e.preset.id} title={e.preset.description ?? undefined} onClick={() => applyPreset(e, "both")}>
+                {e.preset.name}
+              </button>
+            ))}
+          {canSave && (
+            <button title="Save these export settings as a preset" onClick={() => requestSavePreset("output", "both", "Export settings")}>
+              Save…
+            </button>
+          )}
         </div>
       </div>
 

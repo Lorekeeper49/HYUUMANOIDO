@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_hoodie_street",
+  "name": "Hoodie and joggers",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A roomy hoodie, cuffed joggers and trainers.",
+  "tags": [
+    "clothes",
+    "casual",
+    "street"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "socks"
+      },
+      {
+        "kind": "t_shirt",
+        "fabric": {
+          "color": "#F2F2F2"
+        }
+      },
+      {
+        "kind": "trousers",
+        "design": {
+          "cuffs": 0.9,
+          "fit": 0.55
+        },
+        "fabric": {
+          "material": "cotton",
+          "color": "#4A4C52"
+        }
+      },
+      {
+        "kind": "hoodie",
+        "design": {
+          "hood": false
+        },
+        "fabric": {
+          "color": "#7A2F36"
+        }
+      },
+      {
+        "kind": "shoes",
+        "design": {
+          "sole_cm": 3.2
+        },
+        "fabric": {
+          "color": "#23252A"
+        }
+      }
+    ]
+  }
+}

@@ -351,6 +351,11 @@ impl MorphModel {
             let skeleton = crate::rig::ue_skeleton(&self.pack, &positions);
             crate::procedural::reshape(&mut positions, &skeleton, self.influences(), &spec.procedural);
         }
+        let posture = crate::style::styled(spec).frame.posture;
+        if posture != 0.0 {
+            let skeleton = crate::rig::ue_skeleton(&self.pack, &positions);
+            crate::posture::bend(&mut positions, &skeleton, self.influences(), posture);
+        }
         let height_scale = mesh::fit_to_height(&mut positions, Some(&self.body_mask), spec.global.height_cm, &mut []).unwrap_or(1.0);
         Evaluated { positions, height_scale, targets_applied: applied, missing }
     }

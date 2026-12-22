@@ -10,3 +10,9 @@ Thumbs.db
 /app/public/assets/*.hyab
 # Raw MakeHuman downloads are converted by tools/import-makehuman; only converted assets are committed.
 /assets/_source/
+
+# Phase 10 training: environment, rendered pictures and checkpoints
+/tools/train-image-reader/.venv/
+/tools/train-image-reader/data/
+/tools/train-image-reader/runs/
+__pycache__/

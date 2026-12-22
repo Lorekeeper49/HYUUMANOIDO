@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_armour",
+  "name": "Mail and plate",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "Chain mail under a steel breastplate, with steel gauntlets and boots.",
+  "tags": [
+    "clothes",
+    "fantasy",
+    "armour"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "leggings",
+        "design": {
+          "thickness_mm": 1.2
+        },
+        "fabric": {
+          "material": "chain_mail",
+          "color": "#8C9096"
+        }
+      },
+      {
+        "kind": "shirt",
+        "design": {
+          "length": 0.45,
+          "neckline": 0.0,
+          "v_neck": 0.0,
+          "fit": 0.3,
+          "thickness_mm": 2.0
+        },
+        "fabric": {
+          "material": "chain_mail",
+          "color": "#8C9096"
+        }
+      },
+      {
+        "kind": "tank_top",
+        "layer": "outer",
+        "design": {
+          "length": 0.2,
+          "neckline": 0.05,
+          "neck_width": 0.35,
+          "fit": 0.4,
+          "thickness_mm": 3.0
+        },
+        "fabric": {
+          "material": "metal",
+          "color": "#C3C7CC"
+        }
+      },
+      {
+        "kind": "gloves",
+        "design": {
+          "length": 0.55,
+          "fit": 0.4,
+          "thickness_mm": 2.5
+        },
+        "fabric": {
+          "material": "metal",
+          "color": "#B4B9BF"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.95,
+          "thickness_mm": 3.0
+        },
+        "fabric": {
+          "material": "metal",
+          "color": "#B4B9BF"
+        }
+      }
+    ]
+  }
+}

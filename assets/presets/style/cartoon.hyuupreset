@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:style_cartoon",
+  "name": "Western cartoon",
+  "category": "style",
+  "author": "HYUUMANOIDO",
+  "description": "Bold shapes: a big nose and jaw, round eyes, flat colour and thick outlines.",
+  "tags": [
+    "toon",
+    "stylized"
+  ],
+  "values": {
+    "shape": {
+      "proportions": {
+        "head_size": 0.8,
+        "leg_length": -0.2
+      },
+      "frame": {
+        "neck_thickness": -0.4,
+        "shoulder_width": 0.2
+      },
+      "regions": {
+        "head": {
+          "shape_round": 0.3
+        },
+        "eyes": {
+          "size": 1.4,
+          "lid_middle": 1.0,
+          "lid_inner": 0.6,
+          "lid_outer": 0.6,
+          "bags": -0.8
+        },
+        "nose": {
+          "volume": 0.7,
+          "tip_width": 0.7,
+          "length": -0.2
+        },
+        "mouth": {
+          "width": 0.5
+        },
+        "jaw": {
+          "width": 0.4,
+          "prominence": 0.4
+        },
+        "hand": {
+          "size": 0.6,
+          "finger_thickness": 0.5
+        },
+        "foot": {
+          "size": 0.5
+        }
+      }
+    },
+    "look": {
+      "shading": "toon",
+      "shadow_tone": 0.78,
+      "shadow_softness": 0.03,
+      "outline_mm": 2.6,
+      "outline_color": "#1A1412",
+      "skin_detail": 0.0,
+      "blush": 0.25,
+      "lip_tint": 0.1,
+      "hair_detail": 0.05
+    }
+  }
+}

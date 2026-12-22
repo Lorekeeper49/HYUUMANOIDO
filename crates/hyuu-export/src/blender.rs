@@ -69,8 +69,8 @@ pub struct BridgeJob {
     pub out: PathBuf,
     /// `fbx` or `blend`.
     pub format: &'static str,
-    /// DirectX-convention normal map for the skin (FBX for Unreal).
-    pub normal_dx: Option<PathBuf>,
+    /// DirectX-convention normal maps by material name (FBX for Unreal).
+    pub normal_dx: std::collections::BTreeMap<String, PathBuf>,
     /// Toon styles: how to set up cel shading and the outline.
     pub toon: Option<ToonSettings>,
 }
@@ -105,11 +105,29 @@ const BRIDGE_SCRIPT: &str = include_str!("blender_bridge.py");
 /// Runs Blender headless on the jobs (and re-imports `check` files, for
 /// tests). Returns the script's per-file report.
 pub fn run_bridge(blender: &BlenderInstall, jobs: &[BridgeJob], check: &[PathBuf], work: &Path) -> Result<Vec<serde_json::Value>, String> {
+    run_script(blender, serde_json::json!({ "jobs": jobs, "check": check }), work)
+}
+
+/// Converts an FBX model to GLB bytes (for importing garments).
+pub fn fbx_to_glb(blender: &BlenderInstall, fbx: &Path) -> Result<Vec<u8>, String> {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let work = std::env::temp_dir().join(format!("hyuumanoido-import-{}-{n}", std::process::id()));
+    let out = work.join("garment.glb");
+    let result = run_script(blender, serde_json::json!({ "convert": [{ "src": fbx, "out": out }] }), &work).and_then(|r| match r.first() {
+        Some(r) if r["ok"] == true => std::fs::read(&out).map_err(|e| e.to_string()),
+        Some(r) => Err(format!("Blender couldn't read this FBX: {}", r["error"].as_str().unwrap_or("unknown problem"))),
+        None => Err("Blender gave no result".into()),
+    });
+    let _ = std::fs::remove_dir_all(&work);
+    result
+}
+
+fn run_script(blender: &BlenderInstall, job: serde_json::Value, work: &Path) -> Result<Vec<serde_json::Value>, String> {
     std::fs::create_dir_all(work).map_err(|e| e.to_string())?;
     let script = work.join("hyuu_blender_bridge.py");
     std::fs::write(&script, BRIDGE_SCRIPT).map_err(|e| e.to_string())?;
     let job_file = work.join("hyuu_blender_job.json");
-    let job = serde_json::json!({ "jobs": jobs, "check": check });
     std::fs::write(&job_file, serde_json::to_vec(&job).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let out = Command::new(&blender.exe)
         .args(["--background", "--factory-startup", "--python"])

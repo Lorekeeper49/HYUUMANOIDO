@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hand_slender",
+  "name": "Slender",
+  "category": "hand",
+  "author": "HYUUMANOIDO",
+  "description": "Small, thin hands.",
+  "tags": [
+    "slim"
+  ],
+  "values": {
+    "values": {
+      "finger_thickness": -0.7,
+      "size": -0.2,
+      "finger_length": 0.2
+    }
+  }
+}

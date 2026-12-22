@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:chest_round",
+  "name": "Round",
+  "category": "chest",
+  "author": "HYUUMANOIDO",
+  "description": "Fuller above and less projected.",
+  "tags": [
+    "round",
+    "full"
+  ],
+  "values": {
+    "values": {
+      "point": -0.4,
+      "fullness": 0.6
+    }
+  }
+}

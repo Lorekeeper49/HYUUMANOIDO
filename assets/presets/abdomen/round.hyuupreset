@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:abdomen_round",
+  "name": "Round belly",
+  "category": "abdomen",
+  "author": "HYUUMANOIDO",
+  "description": "A large, round belly.",
+  "tags": [
+    "heavy"
+  ],
+  "values": {
+    "values": {
+      "belly": 0.9,
+      "tone": -0.5
+    }
+  }
+}

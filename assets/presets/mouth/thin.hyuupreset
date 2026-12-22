@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:mouth_thin",
+  "name": "Thin lips",
+  "category": "mouth",
+  "author": "HYUUMANOIDO",
+  "description": "Narrow, flat lips.",
+  "tags": [
+    "thin"
+  ],
+  "values": {
+    "values": {
+      "upper_lip_volume": -0.7,
+      "lower_lip_volume": -0.6,
+      "upper_lip_height": -0.6,
+      "lower_lip_height": -0.5
+    }
+  }
+}

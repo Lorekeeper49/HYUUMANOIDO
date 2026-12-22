@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_buzz_dark",
+  "name": "Buzz cut, dark",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Clipped very short.",
+  "tags": [
+    "very_short",
+    "dark"
+  ],
+  "values": {
+    "style": "builtin:buzz",
+    "density": 0.9,
+    "length": 0.2,
+    "color": "#2A1E17"
+  }
+}

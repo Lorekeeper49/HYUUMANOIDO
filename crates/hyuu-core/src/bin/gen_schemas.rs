@@ -1,4 +1,4 @@
-//! Writes the JSON Schemas for `.hyuu`, `.hyuupreset` and pack manifests into
+//! Writes the JSON Schemas for `.hyuu`, `.hyuupreset`, `.hyuugarment` and pack manifests into
 //! `schemas/`. Pack authors can point their editor at these for autocomplete.
 //!
 //! Run after changing the spec types:  cargo run -p hyuu-core --bin gen-schemas

@@ -185,6 +185,11 @@ pub struct FantasyRace {
     /// How strongly the race's traits apply, 0..1.
     #[serde(default = "one")]
     pub strength: f32,
+    /// What the character had before the race was applied, for the options the
+    /// race changed (a partial `.hyuu` file). Put back when the race is
+    /// removed or another one is chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<serde_json::Value>,
 }
 
 fn one() -> f32 {

@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_autumn",
+  "name": "Sweater and plaid skirt",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A knitted sweater over a shirt, a plaid skirt, leggings and boots.",
+  "tags": [
+    "clothes",
+    "casual",
+    "autumn"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "bra"
+      },
+      {
+        "kind": "shirt",
+        "fabric": {
+          "color": "#F3EFE6"
+        }
+      },
+      {
+        "kind": "leggings",
+        "fabric": {
+          "color": "#26262B"
+        }
+      },
+      {
+        "kind": "skirt",
+        "layer": "outer",
+        "design": {
+          "length": 0.55,
+          "flare": 0.35
+        },
+        "fabric": {
+          "material": "wool",
+          "color": "#7B3F2A",
+          "pattern": "plaid",
+          "pattern_color": "#E3C27A",
+          "pattern_scale_cm": 9.0
+        }
+      },
+      {
+        "kind": "sweater",
+        "design": {
+          "length": 0.27
+        },
+        "fabric": {
+          "color": "#C98F3C"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.6
+        },
+        "fabric": {
+          "color": "#3B2417"
+        }
+      }
+    ]
+  }
+}

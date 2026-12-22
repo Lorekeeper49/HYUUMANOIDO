@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_night",
+  "name": "Night",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Dark blue-violet.",
+  "tags": [
+    "fantasy",
+    "dark",
+    "purple"
+  ],
+  "values": {
+    "melanin": 0.35,
+    "hemoglobin": 0.5,
+    "custom_color": "#4A4562"
+  }
+}

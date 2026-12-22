@@ -13,7 +13,7 @@ const LISTS: { list: DecalList; title: string; kind: "scar" | "birthmark" | "tat
 const MAX_SIDE = 1024;
 
 /** Reads a picture, shrinks it to at most 1024 px and returns it as a PNG data URI. */
-async function pictureToDataUri(file: File): Promise<string> {
+export async function pictureToDataUri(file: File): Promise<string> {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");

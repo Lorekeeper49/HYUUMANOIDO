@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_bob_auburn",
+  "name": "Bob, auburn",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Chin-length bob.",
+  "tags": [
+    "medium",
+    "red"
+  ],
+  "values": {
+    "style": "builtin:bob01",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#7A3520"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_long_platinum",
+  "name": "Long, platinum",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Long and loose, almost white.",
+  "tags": [
+    "long",
+    "blond",
+    "fantasy"
+  ],
+  "values": {
+    "style": "builtin:long01",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#E8DCC2"
+  }
+}

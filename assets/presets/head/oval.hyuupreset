@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_oval",
+  "name": "Oval",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "An even oval.",
+  "tags": [
+    "oval",
+    "soft"
+  ],
+  "values": {
+    "values": {
+      "shape_oval": 0.8
+    }
+  }
+}

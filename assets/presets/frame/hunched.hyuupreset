@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:frame_hunched",
+  "name": "Hunched",
+  "category": "frame",
+  "author": "HYUUMANOIDO",
+  "description": "A bent upper back with the head pushed forward.",
+  "tags": [
+    "elderly",
+    "hunched"
+  ],
+  "values": {
+    "neck_length": -0.2,
+    "neck_thickness": 0,
+    "shoulder_width": -0.1,
+    "hip_width": 0,
+    "glutes": -0.3,
+    "posture": 1.0
+  }
+}

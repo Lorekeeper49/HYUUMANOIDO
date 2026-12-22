@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:privates_larger",
+  "name": "Larger",
+  "category": "privates",
+  "author": "HYUUMANOIDO",
+  "description": "Larger than average.",
+  "tags": [
+    "adult"
+  ],
+  "values": {
+    "enabled": true,
+    "values": {
+      "length": 0.6,
+      "girth": 0.4,
+      "testicles": 0.3
+    }
+  }
+}

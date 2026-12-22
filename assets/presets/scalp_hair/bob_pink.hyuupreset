@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:hair_bob_pink",
+  "name": "Bob, pink",
+  "category": "scalp_hair",
+  "author": "HYUUMANOIDO",
+  "description": "Chin-length bob in pink.",
+  "tags": [
+    "medium",
+    "colorful",
+    "anime"
+  ],
+  "values": {
+    "style": "builtin:bob01",
+    "density": 1.0,
+    "length": 0.3,
+    "color": "#E58AAE"
+  }
+}

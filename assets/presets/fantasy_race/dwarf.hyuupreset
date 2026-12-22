@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:dwarf",
+  "name": "Dwarf",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Short, broad and strong with a big nose and a full beard.",
+  "tags": [
+    "fantasy",
+    "short",
+    "stocky"
+  ],
+  "values": {
+    "global": {
+      "height_cm": 135,
+      "body_fat": 0.6,
+      "muscle": 0.85,
+      "proportions": {
+        "head_size": 0.8,
+        "arm_length": -0.1,
+        "leg_length": -0.7
+      }
+    },
+    "frame": {
+      "neck_length": -0.6,
+      "neck_thickness": 0.8,
+      "shoulder_width": 0.8,
+      "hip_width": 0.5
+    },
+    "hair": {
+      "facial": {
+        "style": "builtin:full_beard",
+        "density": 1.0,
+        "length": 0.9
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow008"
+      }
+    },
+    "regions": {
+      "nose": {
+        "values": {
+          "volume": 0.6,
+          "width": 0.5,
+          "tip_width": 0.5
+        }
+      },
+      "head": {
+        "values": {
+          "shape_square": 0.4,
+          "brow_ridge": 0.4
+        }
+      },
+      "jaw": {
+        "values": {
+          "width": 0.5
+        }
+      },
+      "hand_l": {
+        "values": {
+          "finger_thickness": 0.6,
+          "size": 0.4
+        }
+      },
+      "hand_r": {
+        "values": {
+          "finger_thickness": 0.6,
+          "size": 0.4
+        }
+      }
+    }
+  }
+}

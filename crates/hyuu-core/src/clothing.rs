@@ -178,6 +178,26 @@ impl GarmentKind {
     }
 }
 
+/// Every designed kind with its settings and usual values, for the editor (JSON array).
+pub fn kinds_json() -> serde_json::Value {
+    GarmentKind::DESIGNED
+        .iter()
+        .map(|&k| {
+            let f = Fabric::default().resolve(k);
+            serde_json::json!({
+                "kind": k,
+                "label": k.label(),
+                "group": k.group(),
+                "layer": k.default_layer(),
+                "settings": k.settings(),
+                "design": DesignValues::for_kind(k),
+                "material": f.material,
+                "color": f.color,
+            })
+        })
+        .collect()
+}
+
 /// What goes over what. Each layer sits just outside the ones under it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

@@ -1319,6 +1319,7 @@ name = "hyuu-export"
 version = "0.1.0"
 dependencies = [
  "hyuu-core",
+ "jpeg-encoder",
  "meshopt",
  "serde",
  "serde_json",
@@ -1339,6 +1340,7 @@ dependencies = [
 name = "hyuumanoido"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "hyuu-core",
  "hyuu-export",
  "serde",
@@ -1601,6 +1603,12 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "jpeg-encoder"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0370574b86f7eca156b9f298392b5e69a23f8c86f3f865add60bbc2e79467a6"
 
 [[package]]
 name = "js-sys"
@@ -2448,6 +2456,14 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "render-thumbnails"
+version = "0.1.0"
+dependencies = [
+ "hyuu-core",
+ "hyuu-export",
+]
 
 [[package]]
 name = "reqwest"

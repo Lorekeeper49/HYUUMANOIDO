@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ears_large",
+  "name": "Large",
+  "category": "ears",
+  "author": "HYUUMANOIDO",
+  "description": "Bigger ears with long lobes.",
+  "tags": [
+    "big"
+  ],
+  "values": {
+    "values": {
+      "size": 0.7,
+      "lobe": 0.4
+    }
+  }
+}

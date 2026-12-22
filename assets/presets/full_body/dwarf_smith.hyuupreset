@@ -1,0 +1,118 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:dwarf_smith",
+  "name": "Dwarf smith",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "A broad dwarf in work clothes.",
+  "tags": [
+    "fantasy",
+    "stocky",
+    "small",
+    "adult",
+    "masculine",
+    "dwarf"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 48,
+      "height_cm": 135,
+      "body_fat": 0.6,
+      "muscle": 0.85,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0,
+        "european": 1
+      },
+      "proportions": {
+        "head_size": 0.8,
+        "arm_length": -0.1,
+        "leg_length": -0.7
+      },
+      "fantasy_race": {
+        "preset": "builtin:dwarf",
+        "strength": 1.0
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.2,
+        "hemoglobin": 0.8
+      },
+      "hair_color": "#8C3B1E",
+      "eye_color": "#4F6B8A"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short01"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow008"
+      },
+      "facial": {
+        "style": "builtin:full_beard",
+        "density": 1.0,
+        "length": 0.9
+      }
+    },
+    "frame": {
+      "neck_length": -0.6,
+      "neck_thickness": 0.8,
+      "shoulder_width": 0.8,
+      "hip_width": 0.5
+    },
+    "regions": {
+      "nose": {
+        "values": {
+          "volume": 0.6,
+          "width": 0.5,
+          "tip_width": 0.5
+        }
+      },
+      "head": {
+        "values": {
+          "shape_square": 0.4,
+          "brow_ridge": 0.4
+        }
+      },
+      "jaw": {
+        "values": {
+          "width": 0.5
+        }
+      },
+      "hand_l": {
+        "values": {
+          "finger_thickness": 0.6,
+          "size": 0.4
+        }
+      },
+      "hand_r": {
+        "values": {
+          "finger_thickness": 0.6,
+          "size": 0.4
+        }
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "asset",
+          "asset": "builtin:male_worksuit01"
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.35,
+            "sole_cm": 3.5
+          },
+          "fabric": {
+            "color": "#5A3B22"
+          }
+        }
+      ]
+    }
+  }
+}

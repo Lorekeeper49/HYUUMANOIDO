@@ -147,7 +147,7 @@ export function OptionsPanel({ heightUnit, setHeightUnit }: Props) {
         {(["neck_length", "neck_thickness", "shoulder_width", "hip_width", "glutes", "posture"] as const).map((k) => (
           <Slider key={k} label={title(k)} value={spec.frame[k]} min={-1} max={1} format={signed} onChange={(v) => update((d) => void (d.frame[k] = v))} />
         ))}
-        <p className="hint">Posture takes effect once the skeleton is added (phase 5).</p>
+        <p className="hint">Posture: + hunches the back, - stands very upright. The height stays exact either way.</p>
       </Section>
 
       <Section title="Privates" defaultOpen={false}>
@@ -156,12 +156,25 @@ export function OptionsPanel({ heightUnit, setHeightUnit }: Props) {
           Include privates
         </label>
         {!adult && <p className="hint">Only available for adult bodies (age {ADULT_AGE_YEARS} or older).</p>}
-        {adult && spec.privates.enabled && (
-          <p className="hint">
-            Saved with the character. The geometry is a separate attached mesh, added with eyes, teeth and hair in phase 4, so it isn't shown
-            yet{privates.groups.length ? " and its shape controls appear then" : ""}.
-          </p>
-        )}
+        {adult && <PresetPicker category="privates" saveLabel="Privates" />}
+        {adult &&
+          spec.privates.enabled &&
+          privates.groups.flatMap((g) => g.controls).map((c) => (
+            <Slider
+              key={c.key}
+              label={c.label}
+              value={spec.privates.values[c.key] ?? 0}
+              min={c.min}
+              max={1}
+              format={signed}
+              onChange={(v) =>
+                update((d) => {
+                  if (Math.abs(v) < 1e-6) delete d.privates.values[c.key];
+                  else d.privates.values[c.key] = v;
+                })
+              }
+            />
+          ))}
         {adult && !spec.privates.enabled && <p className="hint">Off by default.</p>}
       </Section>
     </div>

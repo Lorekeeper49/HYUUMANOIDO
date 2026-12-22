@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:giant",
+  "name": "Giant",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Very tall and massive with a small head and heavy hands.",
+  "tags": [
+    "fantasy",
+    "tall",
+    "heavy",
+    "huge"
+  ],
+  "values": {
+    "global": {
+      "height_cm": 420,
+      "body_fat": 0.55,
+      "muscle": 0.85,
+      "proportions": {
+        "head_size": -0.7,
+        "arm_length": 0.3
+      }
+    },
+    "frame": {
+      "neck_thickness": 0.9,
+      "shoulder_width": 0.8,
+      "hip_width": 0.3,
+      "posture": 0.2
+    },
+    "regions": {
+      "head": {
+        "values": {
+          "brow_ridge": 0.6,
+          "shape_rectangular": 0.4
+        }
+      },
+      "jaw": {
+        "values": {
+          "width": 0.6,
+          "jawbone": 0.7,
+          "height": 0.4
+        }
+      },
+      "hand_l": {
+        "values": {
+          "size": 0.7,
+          "finger_thickness": 0.5
+        }
+      },
+      "hand_r": {
+        "values": {
+          "size": 0.7,
+          "finger_thickness": 0.5
+        }
+      }
+    }
+  }
+}

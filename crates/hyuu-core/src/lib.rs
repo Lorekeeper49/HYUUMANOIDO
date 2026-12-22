@@ -25,6 +25,7 @@ pub mod mesh;
 pub mod morph;
 pub mod parts;
 pub mod rig;
+pub mod posture;
 pub mod preset;
 pub mod procedural;
 pub mod random;
@@ -51,6 +52,7 @@ pub fn schemas() -> Vec<(&'static str, String)> {
         ("character.schema.json", pretty(schemars::schema_for!(spec::CharacterSpec))),
         ("preset.schema.json", pretty(schemars::schema_for!(preset::Preset))),
         ("pack.schema.json", pretty(schemars::schema_for!(preset::PackManifest))),
+        ("garment.schema.json", pretty(schemars::schema_for!(garment::GarmentFile))),
     ]
 }
 

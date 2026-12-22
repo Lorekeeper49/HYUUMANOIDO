@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:troll",
+  "name": "Troll",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Tall, lean and stooped with long arms, a long nose and blue-grey skin.",
+  "tags": [
+    "fantasy",
+    "tall",
+    "lean"
+  ],
+  "values": {
+    "global": {
+      "height_cm": 230,
+      "body_fat": 0.3,
+      "muscle": 0.7,
+      "proportions": {
+        "head_size": 0.2,
+        "arm_length": 1.0,
+        "leg_length": 0.1
+      }
+    },
+    "frame": {
+      "neck_length": 0.4,
+      "shoulder_width": 0.3,
+      "posture": 1.1
+    },
+    "surface": {
+      "skin": {
+        "custom_color": "#6B8792"
+      },
+      "hair_color": "#A0442C"
+    },
+    "fantasy": {
+      "tusks": {
+        "length": 1.6,
+        "curve": 0.5,
+        "spread": 0.4
+      }
+    },
+    "regions": {
+      "nose": {
+        "values": {
+          "length": 1.2,
+          "projection": 1.0,
+          "bridge_hump": 0.6
+        }
+      },
+      "ears": {
+        "values": {
+          "point": 1.2,
+          "height": 1.3,
+          "wing": 0.7
+        }
+      },
+      "jaw": {
+        "values": {
+          "height": 0.6,
+          "underbite": 0.5
+        }
+      },
+      "hand_l": {
+        "values": {
+          "size": 0.7,
+          "finger_length": 0.6
+        }
+      },
+      "hand_r": {
+        "values": {
+          "size": 0.7,
+          "finger_length": 0.6
+        }
+      },
+      "foot_l": {
+        "values": {
+          "size": 0.6
+        }
+      },
+      "foot_r": {
+        "values": {
+          "size": 0.6
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:mouth_upturned",
+  "name": "Smiling corners",
+  "category": "mouth",
+  "author": "HYUUMANOIDO",
+  "description": "Corners that turn up, with dimples.",
+  "tags": [
+    "happy"
+  ],
+  "values": {
+    "values": {
+      "corners": 0.7,
+      "dimples": -0.6
+    }
+  }
+}

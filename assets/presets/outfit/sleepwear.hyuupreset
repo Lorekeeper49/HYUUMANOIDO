@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_sleepwear",
+  "name": "Pyjamas",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "Loose checked pyjamas and bed socks.",
+  "tags": [
+    "clothes",
+    "home"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "socks",
+        "design": {
+          "length": 0.2
+        },
+        "fabric": {
+          "color": "#C9D6E8"
+        }
+      },
+      {
+        "kind": "shirt",
+        "design": {
+          "fit": 0.6,
+          "neckline": 0.15
+        },
+        "fabric": {
+          "color": "#C9D6E8",
+          "pattern": "checks",
+          "pattern_color": "#7F9CC4",
+          "pattern_scale_cm": 5.0
+        }
+      },
+      {
+        "kind": "trousers",
+        "design": {
+          "fit": 0.6
+        },
+        "fabric": {
+          "material": "cotton",
+          "color": "#C9D6E8",
+          "pattern": "checks",
+          "pattern_color": "#7F9CC4",
+          "pattern_scale_cm": 5.0
+        }
+      }
+    ]
+  }
+}

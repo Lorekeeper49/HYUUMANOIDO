@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyelashes_natural",
+  "name": "Natural",
+  "category": "eyelashes",
+  "author": "HYUUMANOIDO",
+  "description": "Everyday lashes.",
+  "tags": [
+    "natural"
+  ],
+  "values": {
+    "style": "builtin:eyelashes01",
+    "density": 1.0,
+    "length": 0.3
+  }
+}

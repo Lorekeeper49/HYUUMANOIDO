@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ears_long_pointed",
+  "name": "Long pointed",
+  "category": "ears",
+  "author": "HYUUMANOIDO",
+  "description": "Long, sharply pointed ears.",
+  "tags": [
+    "pointed",
+    "fantasy",
+    "long"
+  ],
+  "values": {
+    "values": {
+      "point": 1.4,
+      "height": 1.2,
+      "rotation": -0.3,
+      "wing": 0.3
+    }
+  }
+}

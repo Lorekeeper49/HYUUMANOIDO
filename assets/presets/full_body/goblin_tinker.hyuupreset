@@ -1,0 +1,117 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:goblin_tinker",
+  "name": "Goblin tinker",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "A small goblin in work clothes.",
+  "tags": [
+    "fantasy",
+    "small",
+    "adult",
+    "masculine",
+    "goblin"
+  ],
+  "values": {
+    "global": {
+      "sex": 0.9,
+      "age_years": 40,
+      "height_cm": 115,
+      "body_fat": 0.3,
+      "muscle": 0.45,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0.3333333333333333,
+        "asian": 0.3333333333333333,
+        "european": 0.3333333333333333
+      },
+      "proportions": {
+        "head_size": 1.2,
+        "arm_length": 0.5,
+        "leg_length": -0.4
+      },
+      "fantasy_race": {
+        "preset": "builtin:goblin",
+        "strength": 1.0
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.4,
+        "hemoglobin": 0.5,
+        "custom_color": "#7C9A4C"
+      },
+      "hair_color": "#2A1E17",
+      "eye_color": "#D0A020"
+    },
+    "hair": {
+      "scalp": {
+        "style": null
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      }
+    },
+    "frame": {
+      "neck_length": -0.4,
+      "posture": 0.7,
+      "shoulder_width": -0.2
+    },
+    "regions": {
+      "ears": {
+        "values": {
+          "point": 1.5,
+          "size": 1.0,
+          "height": 1.4,
+          "wing": 1.2,
+          "rotation": -0.3
+        }
+      },
+      "nose": {
+        "values": {
+          "length": 1.0,
+          "projection": 0.9,
+          "tip_angle": -0.6,
+          "bridge_hump": 0.5
+        }
+      },
+      "jaw": {
+        "values": {
+          "triangle": 0.7,
+          "prominence": 0.4
+        }
+      },
+      "mouth": {
+        "values": {
+          "width": 0.8,
+          "upper_lip_volume": -0.6,
+          "lower_lip_volume": -0.6
+        }
+      },
+      "eyes": {
+        "values": {
+          "size": 0.7
+        }
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "asset",
+          "asset": "builtin:male_worksuit01"
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.35,
+            "sole_cm": 3.5
+          },
+          "fabric": {
+            "color": "#5A3B22"
+          }
+        }
+      ]
+    }
+  }
+}

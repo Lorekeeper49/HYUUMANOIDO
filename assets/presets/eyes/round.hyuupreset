@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_round",
+  "name": "Round",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "Wide open, round eyes.",
+  "tags": [
+    "round",
+    "big"
+  ],
+  "values": {
+    "values": {
+      "lid_middle": 0.8,
+      "lid_inner": 0.4,
+      "lid_outer": 0.4,
+      "size": 0.3
+    }
+  }
+}

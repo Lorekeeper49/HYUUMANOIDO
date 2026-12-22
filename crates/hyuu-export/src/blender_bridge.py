@@ -1,6 +1,6 @@
 # HYUUMANOIDO Blender bridge. Run by the app as:
 #   blender --background --factory-startup --python blender_bridge.py -- job.json
-# job.json: {"jobs": [{"glb": ..., "out": ..., "format": "fbx" | "blend", "normal_dx": ... | null,
+# job.json: {"jobs": [{"glb": ..., "out": ..., "format": "fbx" | "blend", "normal_dx": {material: path},
 #                      "toon": {"shadow_tone", "shadow_softness", "outline_m", "outline_color"} | null}]}
 # For each job: import the GLB, tidy it, then write FBX (set up for Unreal
 # Engine) or a .blend with textures packed. Prints one line
@@ -52,17 +52,18 @@ def add_subsurface():
             bsdf.inputs[key].default_value = value
 
 
-def use_directx_normal(path):
-    mat, _ = skin_bsdf()
-    if mat is None or not path:
-        return
-    for node in mat.node_tree.nodes:
-        if node.type == "NORMAL_MAP":
-            link = node.inputs["Color"].links[0] if node.inputs["Color"].links else None
-            if link is not None and link.from_node.type == "TEX_IMAGE":
-                img = bpy.data.images.load(path)
-                img.colorspace_settings.name = "Non-Color"
-                link.from_node.image = img
+def use_directx_normals(paths):
+    for name, path in paths.items():
+        mat = bpy.data.materials.get(name)
+        if mat is None or not mat.use_nodes:
+            continue
+        for node in mat.node_tree.nodes:
+            if node.type == "NORMAL_MAP":
+                link = node.inputs["Color"].links[0] if node.inputs["Color"].links else None
+                if link is not None and link.from_node.type == "TEX_IMAGE":
+                    img = bpy.data.images.load(path, check_existing=True)
+                    img.colorspace_settings.name = "Non-Color"
+                    link.from_node.image = img
 
 
 def socket(sockets, identifier):
@@ -135,8 +136,8 @@ def toon_material(mat, toon):
 
 def toon_outline(toon):
     """Ink outline: an inverted hull (Solidify, flipped normals, outline
-    material with backface culling) on the body, after the armature so it
-    follows every pose."""
+    material with backface culling) on the body and clothes, after the
+    armature so it follows every pose."""
     width = toon["outline_m"]
     if width <= 0:
         return
@@ -150,7 +151,7 @@ def toon_outline(toon):
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
     for o in bpy.data.objects:
-        if o.type != "MESH" or o.name != "Body":
+        if o.type != "MESH" or not (o.name == "Body" or any(m and m.name.startswith("Clothing_") for m in o.data.materials)):
             continue
         o.data.materials.append(mat)
         mod = o.modifiers.new("Outline", "SOLIDIFY")
@@ -243,7 +244,7 @@ def run(job):
     if not toon:
         add_subsurface()
     if job["format"] == "fbx":
-        use_directx_normal(job.get("normal_dx"))
+        use_directx_normals(job.get("normal_dx") or {})
         if toon:
             flat_materials()
         to_centimetres(arm)
@@ -282,6 +283,15 @@ def check(path):
     return stats()
 
 
+def convert(src, out):
+    """An FBX model (a garment to import) as a plain GLB: meshes and textures only."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=src)
+    if not any(o.type == "MESH" for o in bpy.data.objects):
+        raise RuntimeError("the FBX has no meshes")
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_skins=False, export_morph=False, export_animations=False, export_image_format="AUTO")
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1 :]
     with open(args[0], encoding="utf-8") as f:
@@ -292,6 +302,12 @@ def main():
             results.append({"out": j["out"], "ok": True, "made": run(j)})
         except Exception as e:  # report and carry on with the next job
             results.append({"out": j["out"], "ok": False, "error": str(e)})
+    for c in job.get("convert", []):
+        try:
+            convert(c["src"], c["out"])
+            results.append({"out": c["out"], "ok": True})
+        except Exception as e:
+            results.append({"out": c["out"], "ok": False, "error": str(e)})
     for path in job.get("check", []):
         try:
             results.append({"out": path, "ok": True, "reimported": check(path)})

@@ -1,0 +1,124 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:cartoon_man",
+  "name": "Cartoon neighbour",
+  "category": "full_body",
+  "author": "HYUUMANOIDO",
+  "description": "Bold cartoon shapes in everyday clothes.",
+  "tags": [
+    "stylized",
+    "cartoon",
+    "adult",
+    "masculine"
+  ],
+  "values": {
+    "global": {
+      "sex": 1,
+      "age_years": 45,
+      "height_cm": 176,
+      "body_fat": 0.7,
+      "muscle": 0.5,
+      "bust_size": 0.5,
+      "ancestry": {
+        "african": 0,
+        "asian": 0,
+        "european": 1
+      }
+    },
+    "surface": {
+      "skin": {
+        "melanin": 0.2,
+        "hemoglobin": 0.7
+      },
+      "hair_color": "#5A3E2B",
+      "eye_color": "#4F6B8A"
+    },
+    "hair": {
+      "scalp": {
+        "style": "builtin:short02"
+      },
+      "eyebrows": {
+        "style": "builtin:eyebrow001"
+      },
+      "facial": {
+        "style": "builtin:mustache",
+        "density": 1.0,
+        "length": 0.6
+      }
+    },
+    "clothing": {
+      "garments": [
+        {
+          "kind": "asset",
+          "asset": "builtin:male_worksuit01"
+        },
+        {
+          "kind": "boots",
+          "design": {
+            "length": 0.35,
+            "sole_cm": 3.5
+          },
+          "fabric": {
+            "color": "#5A3B22"
+          }
+        }
+      ]
+    },
+    "style": {
+      "preset": "builtin:style_cartoon",
+      "shape": {
+        "proportions": {
+          "head_size": 0.8,
+          "leg_length": -0.2
+        },
+        "frame": {
+          "neck_thickness": -0.4,
+          "shoulder_width": 0.2
+        },
+        "regions": {
+          "head": {
+            "shape_round": 0.3
+          },
+          "eyes": {
+            "size": 1.4,
+            "lid_middle": 1.0,
+            "lid_inner": 0.6,
+            "lid_outer": 0.6,
+            "bags": -0.8
+          },
+          "nose": {
+            "volume": 0.7,
+            "tip_width": 0.7,
+            "length": -0.2
+          },
+          "mouth": {
+            "width": 0.5
+          },
+          "jaw": {
+            "width": 0.4,
+            "prominence": 0.4
+          },
+          "hand": {
+            "size": 0.6,
+            "finger_thickness": 0.5
+          },
+          "foot": {
+            "size": 0.5
+          }
+        }
+      },
+      "look": {
+        "shading": "toon",
+        "shadow_tone": 0.78,
+        "shadow_softness": 0.03,
+        "outline_mm": 2.6,
+        "outline_color": "#1A1412",
+        "skin_detail": 0.0,
+        "blush": 0.25,
+        "lip_tint": 0.1,
+        "hair_detail": 0.05
+      }
+    }
+  }
+}

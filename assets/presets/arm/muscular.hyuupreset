@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:arm_muscular",
+  "name": "Muscular",
+  "category": "arm",
+  "author": "HYUUMANOIDO",
+  "description": "Large upper arms, shoulders and forearms.",
+  "tags": [
+    "muscular",
+    "athletic"
+  ],
+  "values": {
+    "values": {
+      "upper_muscle": 1.0,
+      "shoulder_muscle": 1.0,
+      "fore_muscle": 0.9
+    }
+  }
+}

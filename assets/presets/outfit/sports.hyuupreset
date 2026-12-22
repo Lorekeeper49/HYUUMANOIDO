@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_sports",
+  "name": "Running kit",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A light vest, running shorts and trainers.",
+  "tags": [
+    "clothes",
+    "sport"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "socks",
+        "design": {
+          "length": 0.25
+        },
+        "fabric": {
+          "color": "#FFFFFF"
+        }
+      },
+      {
+        "kind": "tank_top",
+        "design": {
+          "fit": 0.25
+        },
+        "fabric": {
+          "material": "knit",
+          "color": "#1F7A8C"
+        }
+      },
+      {
+        "kind": "shorts",
+        "design": {
+          "length": 0.2,
+          "fit": 0.45
+        },
+        "fabric": {
+          "material": "silk",
+          "color": "#15202B"
+        }
+      },
+      {
+        "kind": "shoes",
+        "design": {
+          "sole_cm": 3.5
+        },
+        "fabric": {
+          "color": "#E4572E"
+        }
+      }
+    ]
+  }
+}

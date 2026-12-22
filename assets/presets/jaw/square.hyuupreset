@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:jaw_square",
+  "name": "Square",
+  "category": "jaw",
+  "author": "HYUUMANOIDO",
+  "description": "A wide, angular jaw and chin.",
+  "tags": [
+    "square",
+    "strong"
+  ],
+  "values": {
+    "values": {
+      "width": 0.7,
+      "jawbone": 0.8,
+      "jaw_angle": -0.3
+    }
+  }
+}

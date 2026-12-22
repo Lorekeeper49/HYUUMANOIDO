@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:privates_average",
+  "name": "Average",
+  "category": "privates",
+  "author": "HYUUMANOIDO",
+  "description": "The base shape.",
+  "tags": [
+    "adult"
+  ],
+  "values": {
+    "enabled": true,
+    "values": {
+      "length": 0,
+      "girth": 0,
+      "testicles": 0
+    }
+  }
+}

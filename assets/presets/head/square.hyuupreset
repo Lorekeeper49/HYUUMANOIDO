@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:head_square",
+  "name": "Square",
+  "category": "head",
+  "author": "HYUUMANOIDO",
+  "description": "Straight sides and a flat forehead.",
+  "tags": [
+    "square",
+    "strong"
+  ],
+  "values": {
+    "values": {
+      "shape_square": 0.9
+    }
+  }
+}

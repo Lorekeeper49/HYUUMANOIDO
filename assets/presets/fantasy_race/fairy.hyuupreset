@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:fairy",
+  "name": "Fairy",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Tiny and delicate with pointed ears, large eyes and pale lavender skin.",
+  "tags": [
+    "fantasy",
+    "small",
+    "delicate",
+    "magic"
+  ],
+  "values": {
+    "global": {
+      "height_cm": 60,
+      "body_fat": 0.3,
+      "muscle": 0.35,
+      "proportions": {
+        "head_size": 0.6,
+        "leg_length": 0.5
+      }
+    },
+    "frame": {
+      "neck_thickness": -0.6,
+      "shoulder_width": -0.4,
+      "neck_length": 0.3
+    },
+    "surface": {
+      "skin": {
+        "custom_color": "#D9C6E6"
+      },
+      "hair_color": "#E58AAE",
+      "eye_color": "#5E3FA0"
+    },
+    "regions": {
+      "ears": {
+        "values": {
+          "point": 1.1,
+          "height": 0.7
+        }
+      },
+      "eyes": {
+        "values": {
+          "size": 1.0,
+          "corner_outer": 0.4
+        }
+      },
+      "nose": {
+        "values": {
+          "length": -0.5,
+          "tip_angle": 0.5,
+          "width": -0.4
+        }
+      },
+      "jaw": {
+        "values": {
+          "triangle": 0.6,
+          "width": -0.4
+        }
+      }
+    }
+  }
+}

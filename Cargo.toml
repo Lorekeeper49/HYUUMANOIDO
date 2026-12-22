@@ -6,6 +6,7 @@ members = [
     "crates/hyuu-wasm",
     "app/src-tauri",
     "tools/import-makehuman",
+    "tools/render-thumbnails",
 ]
 
 [workspace.package]

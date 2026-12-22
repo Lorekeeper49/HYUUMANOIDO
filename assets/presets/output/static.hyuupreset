@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:output_static",
+  "name": "Static mesh",
+  "category": "output",
+  "author": "HYUUMANOIDO",
+  "description": "OBJ without a skeleton, for sculpting or printing.",
+  "tags": [
+    "print",
+    "sculpt"
+  ],
+  "values": {
+    "rig": false,
+    "face_blendshapes": false,
+    "lod_count": 0,
+    "texture_resolution": "4k",
+    "formats": [
+      "obj"
+    ]
+  }
+}

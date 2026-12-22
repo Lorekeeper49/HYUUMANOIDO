@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:goblin",
+  "name": "Goblin",
+  "category": "fantasy_race",
+  "author": "HYUUMANOIDO",
+  "description": "Small and wiry with green skin, huge pointed ears and a long nose.",
+  "tags": [
+    "fantasy",
+    "small",
+    "green"
+  ],
+  "values": {
+    "global": {
+      "height_cm": 115,
+      "body_fat": 0.3,
+      "muscle": 0.45,
+      "proportions": {
+        "head_size": 1.2,
+        "arm_length": 0.5,
+        "leg_length": -0.4
+      }
+    },
+    "frame": {
+      "neck_length": -0.4,
+      "posture": 0.7,
+      "shoulder_width": -0.2
+    },
+    "surface": {
+      "skin": {
+        "custom_color": "#7C9A4C"
+      },
+      "eye_color": "#D0A020"
+    },
+    "regions": {
+      "ears": {
+        "values": {
+          "point": 1.5,
+          "size": 1.0,
+          "height": 1.4,
+          "wing": 1.2,
+          "rotation": -0.3
+        }
+      },
+      "nose": {
+        "values": {
+          "length": 1.0,
+          "projection": 0.9,
+          "tip_angle": -0.6,
+          "bridge_hump": 0.5
+        }
+      },
+      "jaw": {
+        "values": {
+          "triangle": 0.7,
+          "prominence": 0.4
+        }
+      },
+      "mouth": {
+        "values": {
+          "width": 0.8,
+          "upper_lip_volume": -0.6,
+          "lower_lip_volume": -0.6
+        }
+      },
+      "eyes": {
+        "values": {
+          "size": 0.7
+        }
+      }
+    }
+  }
+}

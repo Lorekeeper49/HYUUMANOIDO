@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_stage",
+  "name": "Stage costume",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "A bright bodice dress with a flared skirt, long gloves and tall boots.",
+  "tags": [
+    "clothes",
+    "anime",
+    "idol",
+    "stage"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "briefs"
+      },
+      {
+        "kind": "dress",
+        "design": {
+          "length": 0.42,
+          "flare": 1.0,
+          "fit": 0.05
+        },
+        "fabric": {
+          "material": "silk",
+          "color": "#D8487E"
+        }
+      },
+      {
+        "kind": "leggings",
+        "fabric": {
+          "color": "#F6E9EF"
+        }
+      },
+      {
+        "kind": "gloves",
+        "design": {
+          "length": 0.8
+        },
+        "fabric": {
+          "material": "silk",
+          "color": "#F7F2F5"
+        }
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.8
+        },
+        "fabric": {
+          "material": "leather",
+          "color": "#F3EEF2"
+        }
+      }
+    ]
+  }
+}

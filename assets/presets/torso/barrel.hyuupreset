@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:torso_barrel",
+  "name": "Barrel chest",
+  "category": "torso",
+  "author": "HYUUMANOIDO",
+  "description": "Deep and round.",
+  "tags": [
+    "heavy",
+    "strong"
+  ],
+  "values": {
+    "values": {
+      "depth": 0.8,
+      "width": 0.3
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ears_small",
+  "name": "Small",
+  "category": "ears",
+  "author": "HYUUMANOIDO",
+  "description": "Small and close to the head.",
+  "tags": [
+    "small"
+  ],
+  "values": {
+    "values": {
+      "size": -0.7,
+      "wing": -0.4
+    }
+  }
+}

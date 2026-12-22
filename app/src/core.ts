@@ -2,7 +2,7 @@
 // The UI never keeps a character that hasn't been through core validation.
 
 import init, * as wasm from "./wasm/pkg/hyuu_wasm";
-import type { Catalog, CharacterSpec, LibraryEntry } from "./types";
+import type { Catalog, CharacterSpec, GarmentKindInfo, GarmentLayer, LibraryEntry, Preset } from "./types";
 
 export async function initCore(): Promise<void> {
   await init();
@@ -39,6 +39,11 @@ export function applyPreset(spec: CharacterSpec, presetJson: string, side: "left
   return JSON.parse(wasm.applyPreset(JSON.stringify(spec), presetJson, side));
 }
 
+/** Takes the fantasy race off, putting back what it replaced. */
+export function removeRace(spec: CharacterSpec): Outcome {
+  return JSON.parse(wasm.removeRace(JSON.stringify(spec)));
+}
+
 export function parseHeight(input: string, defaultUnit: HeightUnit): { cm: number } | { error: string } {
   return JSON.parse(wasm.parseHeight(input, defaultUnit));
 }
@@ -47,7 +52,7 @@ export function formatHeight(cm: number, unit: HeightUnit): string {
   return wasm.formatHeight(cm, unit);
 }
 
-export type PartKind = "Eyes" | "Eyebrows" | "Eyelashes" | "Teeth" | "Tongue" | "Hair";
+export type PartKind = "Eyes" | "Eyebrows" | "Eyelashes" | "Teeth" | "Tongue" | "Hair" | "Clothing";
 
 export interface PartInfo {
   kind: PartKind;
@@ -86,6 +91,29 @@ export interface FantasyMeshData {
   indices: Uint32Array;
 }
 
+export interface GarmentMeshData {
+  name: string;
+  layer: GarmentLayer;
+  /** Same key, same textures. */
+  key: string;
+  /** sRGB 0..1, multiplies the colour texture. */
+  tint: [number, number, number];
+  roughness: number;
+  sheen: number;
+  metalness: number;
+  cutout: boolean;
+  double_sided: boolean;
+}
+
+/** What the last `evaluate` put on the character. */
+export interface ClothingResult {
+  /** How far shoe soles raise the character, metres. */
+  lift: number;
+  /** Garment assets that weren't found. */
+  missing: string[];
+  garments: GarmentMeshData[];
+}
+
 /** What the randomizer changes (see hyuu_core::random). */
 export interface RandomizeOptions {
   seed: number;
@@ -94,6 +122,10 @@ export interface RandomizeOptions {
   skin: boolean;
   hair: boolean;
   fantasy: boolean;
+  /** Dress them in an outfit from the library. */
+  outfit: boolean;
+  /** Start from presets rather than from pure chance. */
+  from_presets: boolean;
   keep_sex: boolean;
   keep_age: boolean;
   keep_height: boolean;
@@ -130,8 +162,20 @@ export interface BodyModel {
   hairTint(spec: CharacterSpec, tintMean: number, eyelashes: boolean): [number, number, number];
   /** Builds the fantasy parts on the last evaluated body. */
   fantasyBuild(spec: CharacterSpec): FantasyMeshData[];
-  /** A randomized character (validated). */
-  randomize(spec: CharacterSpec, options: RandomizeOptions): CharacterSpec;
+  /** Triangle indices of the skin the clothes leave visible. */
+  visibleIndices(spec: CharacterSpec): Uint32Array;
+  /** Garments of the last `evaluate`, innermost first. */
+  clothing(): ClothingResult;
+  clothingMesh(index: number): { positions: Float32Array; normals: Float32Array; uvs: Float32Array; indices: Uint32Array };
+  /** PNG texture of a garment, or null if it has none. */
+  clothingMap(index: number, which: "color" | "normal" | "orm", size: number): Uint8Array | null;
+  /** Makes an imported garment (.hyuugarment text) available; returns its id. */
+  registerGarment(json: string): string;
+  forgetGarment(id: string): void;
+  /** Fits an OBJ or GLB modelled around the current body. */
+  bindGarment(bytes: Uint8Array, ext: string, name: string, layer: GarmentLayer, footwear: boolean): { garment: string; notes: string[] };
+  /** A randomized character (validated); `presets` are used besides the built-in ones. */
+  randomize(spec: CharacterSpec, options: RandomizeOptions, presets: Preset[]): CharacterSpec;
   /** Tape measurements of the bust in cm, or null. */
   measureBust(spec: CharacterSpec): { bust: number; underbust: number } | null;
   /** The bust size value reaching a cup (bust-underbust difference, cm) or a bust circumference (cm), or null. */
@@ -186,7 +230,22 @@ async function createBodyModel(url: string): Promise<BodyModel> {
         indices: preview.fantasyIndices(i),
       }));
     },
-    randomize: (spec, options) => JSON.parse(preview.randomize(json(spec), JSON.stringify(options))),
+    visibleIndices: (spec) => preview.visibleIndices(json(spec)),
+    clothing: () => JSON.parse(preview.clothing()),
+    clothingMesh: (i) => ({
+      positions: preview.clothingPositions(i),
+      normals: preview.clothingNormals(i),
+      uvs: preview.clothingUvs(i),
+      indices: preview.clothingIndices(i),
+    }),
+    clothingMap: (i, which, size) => {
+      const png = preview.clothingMap(i, which, size);
+      return png.length ? png : null;
+    },
+    registerGarment: (text) => preview.registerGarment(text),
+    forgetGarment: (id) => preview.forgetGarment(id),
+    bindGarment: (bytes, ext, name, layer, footwear) => JSON.parse(preview.bindGarment(bytes, ext, name, layer, footwear)),
+    randomize: (spec, options, presets) => JSON.parse(preview.randomize(json(spec), JSON.stringify(options), JSON.stringify(presets))),
     measureBust: (spec) => {
       const m = preview.measureBust(json(spec));
       return m.length === 2 ? { bust: m[0], underbust: m[1] } : null;
@@ -208,6 +267,12 @@ export interface BuiltinDecal {
   kind: "scar" | "birthmark" | "tattoo";
   /** Height divided by width. */
   aspect: number;
+}
+
+let kindCache: GarmentKindInfo[] | null = null;
+/** Kinds of clothes the garment designer makes. */
+export function garmentKinds(): GarmentKindInfo[] {
+  return (kindCache ??= JSON.parse(wasm.garmentKinds()));
 }
 
 let decalCache: BuiltinDecal[] | null = null;

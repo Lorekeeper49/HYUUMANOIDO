@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:details_battle_scarred",
+  "name": "Battle-scarred",
+  "category": "skin_details",
+  "author": "HYUUMANOIDO",
+  "description": "Scars on the face, collarbone and arms.",
+  "tags": [
+    "scars",
+    "rugged",
+    "fantasy"
+  ],
+  "values": {
+    "freckles": 0,
+    "moles": 0.2,
+    "wrinkles": 0.2,
+    "pores": 0.7,
+    "vitiligo": 0,
+    "scars": [
+      {
+        "image": "builtin:scar_line",
+        "uv_center": [
+          0.87725,
+          0.541267
+        ],
+        "scale": 0.07,
+        "rotation_deg": 55,
+        "opacity": 1.0
+      },
+      {
+        "image": "builtin:scar_line",
+        "uv_center": [
+          0.812921,
+          0.449878
+        ],
+        "scale": 0.045,
+        "rotation_deg": 70,
+        "opacity": 1.0
+      },
+      {
+        "image": "builtin:scar_stitched",
+        "uv_center": [
+          0.336921,
+          0.760037
+        ],
+        "scale": 0.11,
+        "rotation_deg": -20,
+        "opacity": 1.0
+      },
+      {
+        "image": "builtin:scar_claw",
+        "uv_center": [
+          0.599113,
+          0.83466
+        ],
+        "scale": 0.11,
+        "rotation_deg": 10,
+        "opacity": 1.0
+      },
+      {
+        "image": "builtin:scar_line",
+        "uv_center": [
+          0.695563,
+          0.831378
+        ],
+        "scale": 0.09,
+        "rotation_deg": 30,
+        "opacity": 1.0
+      }
+    ],
+    "tattoos": []
+  }
+}

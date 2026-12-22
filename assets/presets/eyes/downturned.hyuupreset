@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_downturned",
+  "name": "Downturned",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "Outer corners below the inner ones.",
+  "tags": [
+    "downturned",
+    "soft"
+  ],
+  "values": {
+    "values": {
+      "corner_outer": -0.8,
+      "corner_inner": 0.2
+    }
+  }
+}

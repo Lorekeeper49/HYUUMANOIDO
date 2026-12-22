@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:mouth_wide",
+  "name": "Wide",
+  "category": "mouth",
+  "author": "HYUUMANOIDO",
+  "description": "A wide mouth.",
+  "tags": [
+    "wide"
+  ],
+  "values": {
+    "values": {
+      "width": 0.8
+    }
+  }
+}

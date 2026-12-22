@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildPlaceholderBody } from "./placeholderBody";
-import { formatHeight, loadBodyModel, styleLook, type BodyModel, type HeightUnit, type PartInfo } from "./core";
+import { formatHeight, loadBodyModel, styleLook, type BodyModel, type GarmentMeshData, type HeightUnit, type PartInfo } from "./core";
+import { ensureGarments, onGarmentsChanged } from "./garments";
 import type { Placing } from "./editor";
 import type { CharacterSpec } from "./types";
 
@@ -102,6 +104,13 @@ interface PartMesh {
   hair?: HairUniforms;
 }
 
+interface GarmentMaterials {
+  real: THREE.MeshPhysicalMaterial;
+  toon: THREE.MeshToonMaterial;
+  textures: THREE.Texture[];
+  disposed: boolean;
+}
+
 interface World {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -120,6 +129,11 @@ interface World {
   /** Fantasy parts (horns, tail...), rebuilt with the body. */
   fantasy: THREE.Group;
   fantasyMats: Map<string, { real: THREE.MeshPhysicalMaterial; toon: THREE.MeshToonMaterial }>;
+  /** Garments, rebuilt with the body; materials are kept per look. */
+  clothing: THREE.Group;
+  /** Reflections for metal and shiny cloth. */
+  reflections: THREE.Texture;
+  clothingMats: Map<string, GarmentMaterials>;
   textures: Map<string, Promise<THREE.Texture>>;
   skin?: THREE.DataTexture;
   eyes?: THREE.DataTexture;
@@ -134,6 +148,53 @@ async function pngTexture(bytes: Uint8Array): Promise<THREE.Texture> {
   t.anisotropy = 4;
   t.needsUpdate = true;
   return t;
+}
+
+/** Fabric texture size in the preview. */
+const FABRIC_SIZE = 512;
+
+/** Materials for one garment look; its textures arrive a moment later. */
+function garmentMaterials(g: GarmentMeshData, index: number, model: BodyModel, gradient: THREE.Texture, reflections: THREE.Texture): GarmentMaterials {
+  const side = g.double_sided ? THREE.DoubleSide : THREE.FrontSide;
+  const m: GarmentMaterials = {
+    real: new THREE.MeshPhysicalMaterial({ side, roughness: g.roughness, metalness: g.metalness, sheen: g.sheen, sheenRoughness: 0.6, alphaTest: g.cutout ? 0.5 : 0 }),
+    toon: new THREE.MeshToonMaterial({ side, gradientMap: gradient, alphaTest: g.cutout ? 0.5 : 0 }),
+    textures: [],
+    disposed: false,
+  };
+  if (g.metalness > 0 || g.roughness < 0.4) {
+    m.real.envMap = reflections;
+    m.real.envMapIntensity = g.metalness > 0 ? 0.9 : 0.35;
+  }
+  const load = (which: "color" | "normal" | "orm", use: (t: THREE.Texture) => void) => {
+    const png = model.clothingMap(index, which, FABRIC_SIZE);
+    if (!png) return;
+    pngTexture(png).then((t) => {
+      if (m.disposed) return t.dispose();
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      if (which !== "color") t.colorSpace = THREE.NoColorSpace;
+      t.anisotropy = 8;
+      m.textures.push(t);
+      use(t);
+      m.real.needsUpdate = m.toon.needsUpdate = true;
+    });
+  };
+  load("color", (t) => void (m.real.map = m.toon.map = t));
+  load("normal", (t) => void (m.real.normalMap = t));
+  load("orm", (t) => {
+    // The texture holds the final roughness and metalness.
+    m.real.roughnessMap = m.real.metalnessMap = m.real.aoMap = t;
+    m.real.roughness = 1;
+    m.real.metalness = 1;
+  });
+  return m;
+}
+
+function disposeGarment(m: GarmentMaterials) {
+  m.disposed = true;
+  m.textures.forEach((t) => t.dispose());
+  m.real.dispose();
+  m.toon.dispose();
 }
 
 /** The toon version of a part's material, sharing its texture. */
@@ -205,7 +266,15 @@ function partMaterial(info: PartInfo, w: World, model: BodyModel): THREE.MeshPhy
   return mat;
 }
 
-export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPlacing }: Props) {
+export function Viewport({ spec: character, heightUnit, placing = null, onPlace, onCancelPlacing }: Props) {
+  const [showClothes, setShowClothes] = useState(true);
+  const [lift, setLift] = useState(0);
+  // Bumped when an imported garment has been loaded, to dress the character again.
+  const [garmentsVersion, setGarmentsVersion] = useState(0);
+  const dressed = character.clothing.garments.length > 0;
+  // Clothes come off in the preview while placing something on the skin.
+  const undressed = dressed && (!showClothes || !!placing);
+  const spec = useMemo(() => (undressed ? { ...character, clothing: { garments: [] } } : character), [character, undressed]);
   const host = useRef<HTMLDivElement>(null);
   const placeRef = useRef<((uv: [number, number]) => void) | null>(null);
   placeRef.current = placing && onPlace ? onPlace : null;
@@ -218,6 +287,8 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
   const pendingSkin = useRef<{ spec: CharacterSpec; key: string } | null>(null);
   const bakedSkinKey = useRef<string | null>(null);
   const bakedEyeKey = useRef<string | null>(null);
+
+  useEffect(() => onGarmentsChanged(() => setGarmentsVersion((v) => v + 1)), []);
 
   // Load the asset pack once.
   useEffect(() => {
@@ -274,7 +345,12 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
     scene.add(ruler);
     const fantasy = new THREE.Group();
     scene.add(fantasy);
-    world.current = { scene, camera, controls, renderer, material, toonSkin, gradient, gradientKey: "", ruler, parts: new Map(), fantasy, fantasyMats: new Map(), textures: new Map() };
+    const clothing = new THREE.Group();
+    scene.add(clothing);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const reflections = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    world.current = { scene, camera, controls, renderer, material, toonSkin, gradient, gradientKey: "", ruler, parts: new Map(), fantasy, fantasyMats: new Map(), clothing, reflections, clothingMats: new Map(), textures: new Map() };
 
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -393,13 +469,6 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
       const m = model.model;
       const geo = w.body.geometry;
 
-      const groups = m.bodyGroups(spec);
-      const groupsKey = groups.join(",");
-      if (groupsKey !== w.bodyGroupsKey) {
-        geo.setIndex(new THREE.BufferAttribute(m.groupIndices(groups), 1));
-        w.bodyGroupsKey = groupsKey;
-      }
-
       // Art style: realistic PBR or cel shading, an optional ink outline, hair detail.
       const look = styleLook(spec);
       const toon = look.toon;
@@ -408,7 +477,7 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         const old = w.gradient;
         w.gradient = toonGradient(look.shadow_tone, look.shadow_softness);
         w.gradientKey = gk;
-        for (const mat of [w.toonSkin, ...[...w.parts.values()].map((p) => p.toon), ...[...w.fantasyMats.values()].map((f) => f.toon)]) {
+        for (const mat of [w.toonSkin, ...[...w.parts.values()].map((p) => p.toon), ...[...w.fantasyMats.values(), ...w.clothingMats.values()].map((f) => f.toon)]) {
           if (mat instanceof THREE.MeshToonMaterial) mat.gradientMap = w.gradient;
         }
         old.dispose();
@@ -426,6 +495,14 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
       const nrm = geo.getAttribute("normal") as THREE.BufferAttribute;
       const t0 = performance.now();
       m.evaluate(spec, pos.array as Float32Array, nrm.array as Float32Array);
+      const worn = m.clothing();
+
+      // Skin under clothes isn't drawn.
+      const groupsKey = JSON.stringify([m.bodyGroups(spec), garmentsVersion, spec.clothing.garments.map((g) => [g.kind, g.asset, g.design, g.hide_body])]);
+      if (groupsKey !== w.bodyGroupsKey) {
+        geo.setIndex(new THREE.BufferAttribute(m.visibleIndices(spec), 1));
+        w.bodyGroupsKey = groupsKey;
+      }
 
       // Parts: add the newly chosen ones, drop the others, refit all of them.
       const selected = m.selectedParts(spec);
@@ -532,8 +609,45 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         if (toon && w.outline && look.outline_mm > 0) mesh.add(new THREE.Mesh(g, w.outline.material));
         w.fantasy.add(mesh);
       }
+      // Garments: built with the body; a look's materials are kept while it is worn.
+      for (const c of [...w.clothing.children]) {
+        (c as THREE.Mesh).geometry.dispose();
+        w.clothing.remove(c);
+      }
+      const looks = new Set<string>();
+      worn.garments.forEach((info, i) => {
+        const d = m.clothingMesh(i);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(d.positions, 3));
+        g.setAttribute("normal", new THREE.BufferAttribute(d.normals, 3));
+        g.setAttribute("uv", new THREE.BufferAttribute(d.uvs, 2));
+        g.setIndex(new THREE.BufferAttribute(d.indices, 1));
+        const key = JSON.stringify([info.key, info.tint, info.roughness, info.sheen, info.metalness]);
+        looks.add(key);
+        let mats = w.clothingMats.get(key);
+        if (!mats) {
+          mats = garmentMaterials(info, i, m, w.gradient, w.reflections);
+          mats.real.color.setRGB(...info.tint, THREE.SRGBColorSpace);
+          mats.toon.color.copy(mats.real.color);
+          mats.real.sheenColor.set("#ffffff").multiplyScalar(0.35);
+          w.clothingMats.set(key, mats);
+        }
+        const mesh = new THREE.Mesh(g, toon ? mats.toon : mats.real);
+        mesh.name = info.name;
+        if (toon && w.outline && look.outline_mm > 0) mesh.add(new THREE.Mesh(g, w.outline.material));
+        w.clothing.add(mesh);
+      });
+      for (const [k, mats] of w.clothingMats) {
+        if (!looks.has(k)) {
+          disposeGarment(mats);
+          w.clothingMats.delete(k);
+        }
+      }
+      setLift(worn.lift);
+      if (worn.missing.length) void ensureGarments(worn.missing);
+
       setBuildMs(performance.now() - t0);
-      setMissing(m.missingStyles(spec));
+      setMissing([...m.missingStyles(spec), ...worn.missing]);
       pos.needsUpdate = true;
       nrm.needsUpdate = true;
       geo.computeBoundingSphere();
@@ -581,7 +695,8 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
     for (let y = 0.1; y < h; y += 0.1) pts.push(new THREE.Vector3(0, y, 0), new THREE.Vector3(0.03, y, 0));
     pts.push(new THREE.Vector3(-0.12, h, 0), new THREE.Vector3(0.12, h, 0));
     w.ruler.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
-    w.ruler.position.set(-(0.55 * h + 0.15), 0, 0);
+    // Heights are measured barefoot, so the pole stands on the sole of the foot.
+    w.ruler.position.set(-(0.55 * h + 0.15), w.body && model.kind === "ready" ? model.model.clothing().lift : 0, 0);
 
     // Re-frame the camera when the height changes a lot.
     if (lastHeight.current === null || Math.abs(lastHeight.current - h) > 0.25) {
@@ -589,7 +704,7 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
       w.camera.position.set(0, h * 0.62, Math.max(h * 2.6, 0.8));
       lastHeight.current = h;
     }
-  }, [spec, model]);
+  }, [spec, model, garmentsVersion]);
 
   const focus = (part: "body" | "face") => {
     const w = world.current;
@@ -618,6 +733,7 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
       <div className="viewport-badge">
         <strong>{formatHeight(spec.global.height_cm, heightUnit)}</strong>
         <span>{formatHeight(spec.global.height_cm, heightUnit === "cm" ? "ft_in" : "cm")}</span>
+        {lift > 0.004 && <span>In shoes: {formatHeight(spec.global.height_cm + lift * 100, heightUnit)}</span>}
       </div>
       <div className="viewport-tools">
         <button className="small" onClick={() => focus("body")}>
@@ -626,6 +742,11 @@ export function Viewport({ spec, heightUnit, placing = null, onPlace, onCancelPl
         <button className="small" onClick={() => focus("face")}>
           Face
         </button>
+        {dressed && (
+          <button className="small" aria-pressed={!showClothes} title="Only changes the preview; exports keep the clothes" onClick={() => setShowClothes((v) => !v)}>
+            {showClothes ? "Hide clothes" : "Show clothes"}
+          </button>
+        )}
       </div>
       <div className="viewport-note">
         {model.kind === "loading" && "Loading base mesh…"}

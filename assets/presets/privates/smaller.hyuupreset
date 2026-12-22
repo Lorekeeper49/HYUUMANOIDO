@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:privates_smaller",
+  "name": "Smaller",
+  "category": "privates",
+  "author": "HYUUMANOIDO",
+  "description": "Smaller than average.",
+  "tags": [
+    "adult"
+  ],
+  "values": {
+    "enabled": true,
+    "values": {
+      "length": -0.6,
+      "girth": -0.3,
+      "testicles": -0.3
+    }
+  }
+}

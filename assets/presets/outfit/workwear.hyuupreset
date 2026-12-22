@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:outfit_workwear",
+  "name": "Overalls",
+  "category": "outfit",
+  "author": "HYUUMANOIDO",
+  "description": "MakeHuman's modelled overalls and tee, with sturdy boots.",
+  "tags": [
+    "clothes",
+    "work"
+  ],
+  "values": {
+    "garments": [
+      {
+        "kind": "asset",
+        "asset": "builtin:male_worksuit01"
+      },
+      {
+        "kind": "boots",
+        "design": {
+          "length": 0.35,
+          "sole_cm": 3.5
+        },
+        "fabric": {
+          "color": "#5A3B22"
+        }
+      }
+    ]
+  }
+}

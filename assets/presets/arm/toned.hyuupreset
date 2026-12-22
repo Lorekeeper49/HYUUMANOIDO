@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:arm_toned",
+  "name": "Toned",
+  "category": "arm",
+  "author": "HYUUMANOIDO",
+  "description": "Lean arms with visible muscle.",
+  "tags": [
+    "athletic"
+  ],
+  "values": {
+    "values": {
+      "upper_muscle": 0.4,
+      "shoulder_muscle": 0.4,
+      "fore_muscle": 0.4,
+      "upper_fat": -0.3
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:eyes_tired",
+  "name": "Tired",
+  "category": "eyes",
+  "author": "HYUUMANOIDO",
+  "description": "Heavy lids with bags underneath.",
+  "tags": [
+    "tired",
+    "aged"
+  ],
+  "values": {
+    "values": {
+      "bags": 0.9,
+      "bag_depth": 0.4,
+      "lid_middle": -0.4,
+      "corner_outer": -0.3
+    }
+  }
+}

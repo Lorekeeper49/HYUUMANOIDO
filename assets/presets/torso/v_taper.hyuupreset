@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:torso_v_taper",
+  "name": "V-shape",
+  "category": "torso",
+  "author": "HYUUMANOIDO",
+  "description": "A wide upper back and a narrow waist.",
+  "tags": [
+    "athletic"
+  ],
+  "values": {
+    "values": {
+      "v_shape": 0.9,
+      "lats": 0.4
+    }
+  }
+}

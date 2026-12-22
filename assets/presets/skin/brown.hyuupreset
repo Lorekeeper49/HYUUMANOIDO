@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:skin_brown",
+  "name": "Brown",
+  "category": "skin",
+  "author": "HYUUMANOIDO",
+  "description": "Deep and even.",
+  "tags": [
+    "natural",
+    "deep",
+    "neutral"
+  ],
+  "values": {
+    "melanin": 0.68,
+    "hemoglobin": 0.45
+  }
+}

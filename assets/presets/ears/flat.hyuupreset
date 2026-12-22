@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:ears_flat",
+  "name": "Flat",
+  "category": "ears",
+  "author": "HYUUMANOIDO",
+  "description": "Pinned back against the head.",
+  "tags": [
+    "close"
+  ],
+  "values": {
+    "values": {
+      "wing": -0.9
+    }
+  }
+}
