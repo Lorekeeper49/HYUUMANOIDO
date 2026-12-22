@@ -500,8 +500,8 @@ impl Preview {
     }
 
     /// Builds the character's fantasy parts on the body from the last
-    /// `evaluate`. Returns a JSON array: `{name, color (sRGB), roughness}` per
-    /// mesh; read each mesh with `fantasyPositions` and friends.
+    /// `evaluate`, and the beard. Returns a JSON array: `{name, color (sRGB),
+    /// roughness, alpha, double_sided, texture: {key, mean, hair} | null}` per mesh; read each mesh with `fantasyPositions` and friends.
     #[wasm_bindgen(js_name = fantasyBuild)]
     pub fn fantasy_build(&self, spec_json: &str) -> Result<String, JsError> {
         let spec = parse(spec_json)?;
@@ -511,7 +511,9 @@ impl Preview {
         }
         let b = hyuu_core::fantasy::build(&self.model, spec.spec(), &last);
         let list: Vec<serde_json::Value> =
-            b.meshes.iter().map(|m| serde_json::json!({ "name": m.name, "color": m.color, "roughness": m.roughness })).collect();
+            b.meshes.iter().map(|m| serde_json::json!({
+                "name": m.name, "color": m.color, "roughness": m.roughness, "alpha": m.alpha, "double_sided": m.double_sided,
+                "texture": m.texture.as_ref().map(|t| serde_json::json!({ "key": t.key, "mean": t.mean, "hair": t.hair })) })).collect();
         *self.fantasy.borrow_mut() = b;
         Ok(serde_json::to_string(&list).unwrap())
     }
@@ -534,6 +536,13 @@ impl Preview {
     #[wasm_bindgen(js_name = fantasyIndices)]
     pub fn fantasy_indices(&self, i: usize) -> Vec<u32> {
         self.fantasy.borrow().meshes.get(i).map(|m| m.indices.clone()).unwrap_or_default()
+    }
+
+    /// PNG (grey + alpha) multiplied with the part's colour; empty if it has none.
+    #[wasm_bindgen(js_name = fantasyTexture)]
+    pub fn fantasy_texture(&self, i: usize) -> Vec<u8> {
+        let b = self.fantasy.borrow();
+        b.meshes.get(i).and_then(|m| m.texture.as_ref()).map(|t| hyuu_core::surface::encode_png(&t.image, true)).unwrap_or_default()
     }
 
     /// A randomized character (validated JSON) from a character and

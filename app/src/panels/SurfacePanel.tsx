@@ -88,7 +88,7 @@ function HairSlotControls({ slot, title, options, allowNone, hint }: { slot: Hai
           {allowNone && <option value="">None</option>}
           {part.style && !current && <option value={part.style}>{part.style} (not installed)</option>}
           {meshes.length > 0 && (
-            <optgroup label="Hair mesh">
+            <optgroup label={slot === "facial" ? "Hair" : "Hair mesh"}>
               {meshes.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -107,7 +107,7 @@ function HairSlotControls({ slot, title, options, allowNone, hint }: { slot: Hai
           )}
         </select>
       </label>
-      {current?.painted && (
+      {current && (current.painted || slot === "facial") && (
         <>
           <Slider label="Density" value={part.density} min={0} max={1} format={pct} onChange={(v) => set((h) => void (h.density = v))} />
           <Slider label="Length" value={part.length} min={0} max={1} format={pct} onChange={(v) => set((h) => void (h.length = v))} />
@@ -189,7 +189,7 @@ export function SurfacePanel() {
             title="Facial hair"
             options={options.facial}
             allowNone
-            hint={young ? "Facial hair grows in between ages 12 and 20, so it shows faintly or not at all at this age." : undefined}
+            hint={young ? "Facial hair grows in between ages 12 and 20, so it shows faintly or not at all at this age." : "Beards and moustaches are real hair: past 60% length they hang down over the chest. Stubble is drawn on the skin."}
           />
           <HairSlotControls
             slot="body"

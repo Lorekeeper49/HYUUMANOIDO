@@ -10,12 +10,8 @@ use crate::spec::CharacterSpec;
 /// Style ids that are painted into the skin texture instead of being a mesh.
 pub mod painted {
     pub const SCALP: &[(&str, &str)] = &[("builtin:buzz", "Buzz cut")];
-    pub const FACIAL: &[(&str, &str)] = &[
-        ("builtin:stubble", "Stubble"),
-        ("builtin:mustache", "Mustache"),
-        ("builtin:goatee", "Goatee"),
-        ("builtin:full_beard", "Full beard"),
-    ];
+    /// Beards and moustaches are hair: see [`crate::beard`].
+    pub const FACIAL: &[(&str, &str)] = &[("builtin:stubble", "Stubble")];
     pub const BODY: &[(&str, &str)] = &[("builtin:natural", "Natural")];
 
     pub fn is_painted(id: &str) -> bool {
@@ -28,7 +24,7 @@ pub mod painted {
 pub struct StyleOption {
     pub id: String,
     pub name: String,
-    /// `true` for styles drawn into the skin (density and length apply).
+    /// `true` for styles drawn into the skin.
     pub painted: bool,
     pub tags: Vec<String>,
 }
@@ -47,9 +43,12 @@ pub fn style_options(pack: &AssetPack) -> Vec<(&'static str, Vec<StyleOption>)> 
     };
     let mut scalp = mesh(PartKind::Hair);
     scalp.extend(paint(painted::SCALP));
+    let mut facial: Vec<StyleOption> =
+        crate::beard::STYLES.iter().map(|(id, name)| StyleOption { id: id.to_string(), name: name.to_string(), painted: false, tags: vec![] }).collect();
+    facial.extend(paint(painted::FACIAL));
     vec![
         ("scalp", scalp),
-        ("facial", paint(painted::FACIAL)),
+        ("facial", facial),
         ("eyebrows", mesh(PartKind::Eyebrows)),
         ("eyelashes", mesh(PartKind::Eyelashes)),
         ("body", paint(painted::BODY)),
@@ -78,7 +77,7 @@ pub fn missing_styles(pack: &AssetPack, spec: &CharacterSpec) -> Vec<String> {
     let mut out = Vec::new();
     for (style, kind) in [(&h.scalp.style, Some(PartKind::Hair)), (&h.eyebrows.style, Some(PartKind::Eyebrows)), (&h.eyelashes.style, Some(PartKind::Eyelashes)), (&h.facial.style, None), (&h.body.style, None)] {
         let Some(id) = style else { continue };
-        let found = painted::is_painted(id) || kind.is_some_and(|k| mesh_style(pack, k, style).is_some());
+        let found = painted::is_painted(id) || (std::ptr::eq(style, &h.facial.style) && crate::beard::is_beard(id)) || kind.is_some_and(|k| mesh_style(pack, k, style).is_some());
         if !found {
             out.push(id.clone());
         }
@@ -185,7 +184,8 @@ mod tests {
 
     #[test]
     fn painted_ids_are_known() {
-        assert!(painted::is_painted("builtin:full_beard"));
+        assert!(painted::is_painted("builtin:stubble"));
+        assert!(!painted::is_painted("builtin:full_beard") && crate::beard::is_beard("builtin:full_beard"));
         assert!(!painted::is_painted("builtin:short02"));
     }
 }

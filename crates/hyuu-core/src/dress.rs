@@ -2445,7 +2445,7 @@ pub fn bind_body<'a>(model: &'a MorphModel, body: &'a [V3], normals: &'a [V3]) -
     let mask = model.body_mask();
     let ys = body.iter().zip(mask).filter(|(_, &m)| m).map(|(p, _)| p[1]);
     let (lo, hi) = ys.fold((f32::INFINITY, f32::NEG_INFINITY), |(l, h), y| (l.min(y), h.max(y)));
-    garment::BindBody { positions: body, normals, tris: &t.tris, neighbours: &t.neighbours, height: (hi - lo).max(0.1) }
+    garment::BindBody { positions: body, normals, tris: &t.tris, neighbours: &t.neighbours, height: (hi - lo).max(0.001) }
 }
 
 /// Smooth base-vertex normals of a body (body triangles only).

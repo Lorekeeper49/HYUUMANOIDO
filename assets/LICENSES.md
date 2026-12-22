@@ -30,3 +30,11 @@ The built-in scars, birthmarks and tattoos are drawn by our own code (`crates/hy
 ## Built-in presets and their thumbnails
 
 `assets/presets/**` and `app/public/thumbnails/**`: written and drawn for HYUUMANOIDO, released under CC0 1.0 Universal, so they can be changed and shared freely. The fantasy races, outfits and characters are our own designs. The thumbnails show only the CC0 assets listed above.
+
+## Picture reader
+
+- **What:** `assets/reader/reader.onnx` and `reader.json`, the network that reads pictures.
+- **Where from:** trained from nothing for HYUUMANOIDO (`tools/train-image-reader`), only on pictures drawn by the program itself (`tools/render-training`) from random characters and the CC0 assets above. No outside pictures or pretrained weights were used.
+- **Licence:** the project's own.
+- **Runs on:** ONNX Runtime (Microsoft, MIT licence), built into the desktop app through the `ort` crate (MIT or Apache-2.0).
+- **Pose models users add** are not part of the program; each keeps its own licence, which is stored next to it.

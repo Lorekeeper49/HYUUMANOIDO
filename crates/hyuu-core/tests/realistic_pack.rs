@@ -511,13 +511,18 @@ fn fantasy_parts_sit_on_the_body() {
                 fins: Some(Fins { back: 1.0, forearms: 1.0, calves: 1.0, head: 1.0, color: None }),
                 crest: Some(Crest { style: [CrestStyle::Spikes, CrestStyle::Ridge, CrestStyle::Feathers, CrestStyle::Spikes][style], ..Default::default() }),
                 tusks: Some(Tusks::default()),
+                wings: Some(Wings { style: [WingStyle::Feathered, WingStyle::Bat, WingStyle::Butterfly, WingStyle::Dragonfly][style], ..Default::default() }),
             };
         });
         let e = m.evaluate(&sp);
         let b = build(m, sp.spec(), &e.positions);
         let names: Vec<&str> = b.meshes.iter().map(|m| m.name).collect();
-        assert_eq!(names, ["Horns", "AnimalEars", "Tail", "Fins", "Crest", "Tusks"], "style {style}");
-        assert_eq!(b.tail_joints.len(), TAIL_BONES + 1);
+        assert_eq!(names, ["Horns", "AnimalEars", "Tail", "Fins", "Crest", "Tusks", "Wings"], "style {style}");
+        let bones = |p: &str| b.bones.iter().filter(|x| x.name.starts_with(p)).count();
+        assert_eq!((bones("tail_"), bones("wing_")), (TAIL_BONES, if style < 2 { 6 } else { 4 }));
+        for (i, x) in b.bones.iter().enumerate() {
+            assert!(!matches!(x.parent, BoneParent::Part(p) if p >= i), "{} comes before its parent", x.name);
+        }
         for mesh in &b.meshes {
             let n = mesh.positions.len();
             assert!(n > 20 && mesh.indices.len() % 3 == 0 && mesh.indices.iter().all(|&i| (i as usize) < n), "{}", mesh.name);
@@ -530,11 +535,18 @@ fn fantasy_parts_sit_on_the_body() {
                 ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
             });
             let max = far.fold(0.0f32, f32::max);
-            assert!(max < 0.9, "{} reaches {max} m from its anchor", mesh.name);
+            assert!(max < if mesh.name == "Wings" { 1.6 } else { 0.9 }, "{} reaches {max} m from its anchor", mesh.name);
             let top = mesh.positions.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
             match mesh.name {
                 "Horns" | "AnimalEars" | "Crest" => assert!(top > 1.55, "{} top {top}", mesh.name),
-                "Tail" => assert!(mesh.tail_weights.len() == n && top < 1.4, "tail top {top}"),
+                "Tail" => assert!(mesh.bone_weights.len() == n && top < 1.4, "tail top {top}"),
+                "Wings" => {
+                    assert_eq!(mesh.bone_weights.len(), n);
+                    // The same on both sides, behind the chest, and wide open.
+                    let side = |k: f32| mesh.positions.iter().map(|p| p[0] * k).fold(f32::MIN, f32::max);
+                    assert!((side(1.0) - side(-1.0)).abs() < 0.03 && side(1.0) > 0.4, "wings reach {} and {}", side(1.0), side(-1.0));
+                    assert!(mesh.positions.iter().all(|p| p[2] < 0.12), "a wing comes through the chest");
+                }
                 _ => {}
             }
         }
@@ -542,6 +554,51 @@ fn fantasy_parts_sit_on_the_body() {
         let h = measure_height_m(&e.positions, Some(m.body_mask())).unwrap();
         assert!((h - 1.70).abs() < 0.001);
     }
+}
+
+/// Beards are hair on the face: longer settings hang lower, children have
+/// none, and only stubble is still drawn on the skin.
+#[test]
+fn beards_are_hair() {
+    let m = model();
+    let skin = hyuu_core::surface::SkinBaker::new(m.pack(), 256).unwrap();
+    let man = |style: Option<&str>, length: f32, age: f32| {
+        spec(|s| {
+            s.global.sex = 1.0;
+            s.global.age_years = age;
+            s.hair.facial = hyuu_core::spec::HairPart { style: style.map(String::from), density: 1.0, length };
+        })
+    };
+    let beard = |sp: &hyuu_core::ValidatedSpec| {
+        let e = m.evaluate(sp);
+        hyuu_core::fantasy::build(m, sp.spec(), &e.positions).meshes.into_iter().find(|x| x.name == "Beard").map(|b| (b, e.positions))
+    };
+    for (id, _) in hyuu_core::beard::STYLES {
+        let mut last = f32::MAX;
+        for length in [0.1, 0.4, 0.8, 1.2] {
+            let sp = man(Some(id), length, 40.0);
+            let (b, body) = beard(&sp).expect(id);
+            let n = b.positions.len();
+            assert!((1_000..45_000).contains(&n), "{id} {length}: {n} vertices");
+            assert!(b.normals.len() == n && b.uvs.len() == n && b.attach.len() == n && b.indices.iter().all(|&i| (i as usize) < n));
+            assert!(b.positions.iter().chain(&b.normals).all(|p| p.iter().all(|v| v.is_finite())));
+            assert!(b.positions.iter().all(|p| p[1] < 1.62 && p[1] > 0.8), "{id} {length} leaves the face");
+            let low = b.positions.iter().map(|p| p[1]).fold(f32::MAX, f32::min);
+            assert!(low <= last + 0.004, "{id}: longer hair ends higher");
+            last = low;
+            // Follows the skin right under it.
+            for (p, &a) in b.positions.iter().zip(&b.attach).take(300) {
+                let q = body[a as usize];
+                assert!((0..3).all(|k| (p[k] - q[k]).abs() < 0.03));
+            }
+            assert_eq!(skin.bake(sp.spec()).rgba, skin.bake(man(None, length, 40.0).spec()).rgba, "{id} is still painted");
+        }
+    }
+    let low = |l: f32| beard(&man(Some("builtin:full_beard"), l, 60.0)).unwrap().0.positions.iter().map(|p| p[1]).fold(f32::MAX, f32::min);
+    assert!(low(0.25) - low(1.0) > 0.14, "long beards hang down");
+    assert!(beard(&man(Some("builtin:full_beard"), 0.5, 11.0)).is_none());
+    assert!(beard(&man(Some("builtin:stubble"), 0.5, 40.0)).is_none());
+    assert_ne!(skin.bake(man(Some("builtin:stubble"), 0.15, 40.0).spec()).rgba, skin.bake(man(None, 0.15, 40.0).spec()).rgba);
 }
 
 /// Hunching moves the head forward and the shoulders with it, keeps the feet

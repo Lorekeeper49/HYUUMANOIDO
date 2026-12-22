@@ -24,6 +24,7 @@ import { ClothingPanel } from "./panels/ClothingPanel";
 import { FantasyPanel, GeneratePanel } from "./panels/FantasyPanel";
 import { RegionSection } from "./panels/RegionSection";
 import { SurfacePanel } from "./panels/SurfacePanel";
+import { PictureModal } from "./picture/PictureModal";
 import { Viewport } from "./Viewport";
 import type { CharacterSpec, PresetCategory } from "./types";
 
@@ -48,6 +49,7 @@ export function App() {
   const [saving, setSaving] = useState<{ category: PresetCategory; side: Side; label: string } | null>(null);
   const [placing, setPlacing] = useState<Placing | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [pictures, setPictures] = useState<File[] | null>(null);
   const [browsing, setBrowsing] = useState<Browsing | null>(null);
 
   useEffect(() => localStorage.setItem("heightUnit", heightUnit), [heightUnit]);
@@ -55,7 +57,7 @@ export function App() {
     if (inTauri) invoke<BlenderStatus>("blender_status").then(setBlender).catch(() => setBlender(null));
   }, []);
 
-  const note = useCallback((...n: string[]) => n.length && setNotes((all) => [...n, ...all].slice(0, 5)), []);
+  const note = useCallback((...n: string[]) => n.length && setNotes((all) => [...new Set([...n, ...all])].slice(0, 5)), []);
   const fail = useCallback((e: unknown) => setError(String(e)), []);
 
   const refreshLibrary = useCallback(() => listLibrary().then(setListing).catch(fail), [fail]);
@@ -114,6 +116,33 @@ export function App() {
 
   const regions = catalog().regions;
 
+  // Pictures can be dropped or pasted anywhere. Text fields keep their own paste.
+  useEffect(() => {
+    const images = (list: FileList | undefined | null) => [...(list ?? [])].filter((f) => f.type.startsWith("image/"));
+    const onPaste = (e: ClipboardEvent) => {
+      const found = images(e.clipboardData?.files);
+      if (found.length) {
+        e.preventDefault();
+        setPictures(found);
+      }
+    };
+    const onDragOver = (e: DragEvent) => e.dataTransfer?.types.includes("Files") && e.preventDefault();
+    const onDrop = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes("Files")) return;
+      e.preventDefault();
+      const found = images(e.dataTransfer.files);
+      if (found.length) setPictures(found);
+    };
+    window.addEventListener("paste", onPaste);
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("drop", onDrop);
+    return () => {
+      window.removeEventListener("paste", onPaste);
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("drop", onDrop);
+    };
+  }, []);
+
   // Decal placement: Escape cancels; a click on the body sets the centre.
   useEffect(() => {
     if (!placing) return;
@@ -171,6 +200,9 @@ export function App() {
               }
             >
               Save…
+            </button>
+            <button className="small ghost" onClick={() => setPictures([])} title="Make a character from a picture">
+              From picture…
             </button>
             <button className="small" onClick={() => setExporting(true)} title={inTauri ? "Export the model" : "Exporting needs the desktop app"}>
               Export…
@@ -287,6 +319,21 @@ export function App() {
         </div>
 
         {exporting && <ExportModal spec={spec} update={update} blender={blender} onClose={() => setExporting(false)} onDone={(n) => note(...n)} />}
+
+        {pictures && (
+          <PictureModal
+            spec={spec}
+            heightUnit={heightUnit}
+            files={pictures}
+            onClose={() => setPictures(null)}
+            onUse={(s, n) => {
+              const out = validate(s);
+              if (!out.ok || !out.spec) return setError(out.error ?? "Could not use the character");
+              accept(out.spec, [...n, ...out.notes]);
+              setPictures(null);
+            }}
+          />
+        )}
 
         {saving && (
           <SavePresetModal

@@ -80,11 +80,18 @@ export interface StyleOption {
   tags: string[];
 }
 
-export interface FantasyMeshData {
+interface FantasyMeshInfo {
   name: string;
   /** sRGB 0..1. */
   color: [number, number, number];
   roughness: number;
+  alpha: "Opaque" | "Clip" | "Blend";
+  double_sided: boolean;
+  /** Grey picture multiplied with the colour: same key, same picture. `mean` = its average brightness. */
+  texture: { key: string; mean: number; hair: boolean } | null;
+}
+
+export interface FantasyMeshData extends FantasyMeshInfo {
   positions: Float32Array;
   normals: Float32Array;
   uvs: Float32Array;
@@ -160,8 +167,10 @@ export interface BodyModel {
   bakeEyes(spec: CharacterSpec, out: Uint8Array): void;
   /** Linear RGB multiplier for hair-tinted parts. */
   hairTint(spec: CharacterSpec, tintMean: number, eyelashes: boolean): [number, number, number];
-  /** Builds the fantasy parts on the last evaluated body. */
+  /** Builds the fantasy parts and the beard on the last evaluated body. */
   fantasyBuild(spec: CharacterSpec): FantasyMeshData[];
+  /** PNG texture of a part from the last `fantasyBuild`. */
+  fantasyTexture(index: number): Uint8Array;
   /** Triangle indices of the skin the clothes leave visible. */
   visibleIndices(spec: CharacterSpec): Uint32Array;
   /** Garments of the last `evaluate`, innermost first. */
@@ -221,7 +230,7 @@ async function createBodyModel(url: string): Promise<BodyModel> {
       return [t[0], t[1], t[2]];
     },
     fantasyBuild: (spec) => {
-      const list: { name: string; color: [number, number, number]; roughness: number }[] = JSON.parse(preview.fantasyBuild(json(spec)));
+      const list: FantasyMeshInfo[] = JSON.parse(preview.fantasyBuild(json(spec)));
       return list.map((m, i) => ({
         ...m,
         positions: preview.fantasyPositions(i),
@@ -230,6 +239,7 @@ async function createBodyModel(url: string): Promise<BodyModel> {
         indices: preview.fantasyIndices(i),
       }));
     },
+    fantasyTexture: (i) => preview.fantasyTexture(i),
     visibleIndices: (spec) => preview.visibleIndices(json(spec)),
     clothing: () => JSON.parse(preview.clothing()),
     clothingMesh: (i) => ({

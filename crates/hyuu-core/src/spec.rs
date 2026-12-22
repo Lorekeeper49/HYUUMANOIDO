@@ -49,7 +49,7 @@ pub struct CharacterSpec {
     /// Segment lengths and thicknesses for the procedural generator (used
     /// when `generator` is `procedural`; see [`crate::procedural`]).
     pub procedural: ProceduralShape,
-    /// Horns, animal ears, tails, fins, crests and tusks (see [`crate::fantasy`]).
+    /// Horns, animal ears, tails, fins, crests, tusks and wings (see [`crate::fantasy`]).
     pub fantasy: FantasyParts,
     /// What the character wears (empty = naked; see [`crate::clothing`]).
     pub clothing: Clothing,
@@ -396,13 +396,13 @@ impl Default for HairOptions {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, default)]
 pub struct HairPart {
-    /// Style id: a hair mesh (`builtin:short02`) or a painted style
-    /// (`builtin:stubble`, `builtin:full_beard`, `builtin:buzz`, `builtin:natural`).
+    /// Style id: a hair mesh (`builtin:short02`), a beard (`builtin:full_beard`)
+    /// or a painted style (`builtin:stubble`, `builtin:buzz`, `builtin:natural`).
     /// `None` means no hair of this kind.
     pub style: Option<String>,
-    /// 0..1. Applies to painted styles.
+    /// 0..1. Applies to beards and painted styles.
     pub density: f32,
-    /// 0..1. Applies to painted styles.
+    /// 0..1. Applies to beards and painted styles.
     pub length: f32,
 }
 

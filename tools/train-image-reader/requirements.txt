@@ -1,0 +1,6 @@
+# Used to train and export the picture reader (see README.md).
+torch>=2.6
+numpy
+onnx
+onnxscript
+onnxruntime

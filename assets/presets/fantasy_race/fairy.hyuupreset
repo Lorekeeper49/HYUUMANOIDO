@@ -5,12 +5,13 @@
   "name": "Fairy",
   "category": "fantasy_race",
   "author": "HYUUMANOIDO",
-  "description": "Tiny and delicate with pointed ears, large eyes and pale lavender skin.",
+  "description": "Tiny and delicate with butterfly wings, pointed ears, large eyes and pale lavender skin.",
   "tags": [
     "fantasy",
     "small",
     "delicate",
-    "magic"
+    "magic",
+    "wings"
   ],
   "values": {
     "global": {
@@ -59,6 +60,14 @@
           "triangle": 0.6,
           "width": -0.4
         }
+      }
+    },
+    "fantasy": {
+      "wings": {
+        "style": "butterfly",
+        "spread": 0.8,
+        "lift": 0.2,
+        "color": "#C79BE8"
       }
     }
   }

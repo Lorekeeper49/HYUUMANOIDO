@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadBodyModel, type BodyModel, type RandomizeOptions } from "../core";
 import { useEditor } from "../editor";
-import type { AnimalEars, CharacterSpec, Crest, FantasyParts, Fins, Horns, ProceduralShape, Tail, Tusks } from "../types";
+import type { AnimalEars, CharacterSpec, Crest, FantasyParts, Fins, Horns, ProceduralShape, Tail, Tusks, Wings } from "../types";
 import { Section, Slider } from "./controls";
 import { PresetPicker } from "./PresetPicker";
 
@@ -22,6 +22,7 @@ const DEFAULTS: { [K in keyof FantasyParts]: NonNullable<FantasyParts[K]> } = {
   fins: { back: 1, forearms: 0, calves: 0, head: 0, color: null },
   crest: { style: "spikes", height: 1, count: 7, extent: 0.6, color: null },
   tusks: { length: 1, thickness: 1, curve: 0.3, spread: 0, color: null },
+  wings: { style: "feathered", size: 1, length: 1, width: 1, spread: 0.7, lift: 0.2, placement: 0.6, color: null },
 };
 
 const LABEL: Record<keyof FantasyParts, string> = {
@@ -31,6 +32,7 @@ const LABEL: Record<keyof FantasyParts, string> = {
   fins: "Fins",
   crest: "Crest",
   tusks: "Tusks",
+  wings: "Wings",
 };
 
 const AUTO_COLOR: Record<keyof FantasyParts, string> = {
@@ -40,6 +42,7 @@ const AUTO_COLOR: Record<keyof FantasyParts, string> = {
   fins: "skin colour",
   crest: "matches the style",
   tusks: "ivory",
+  wings: "matches the style",
 };
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly T[]; onChange: (v: T) => void }) {
@@ -100,7 +103,7 @@ function PartSection<K extends keyof FantasyParts>({ part, children }: { part: K
   );
 }
 
-/** Horns, animal ears, tails, fins, crests and tusks. */
+/** Wings, horns, animal ears, tails, fins, crests and tusks. */
 export function FantasyPanel() {
   return (
     <div className="options">
@@ -108,6 +111,20 @@ export function FantasyPanel() {
         <PresetPicker category="fantasy_parts" saveLabel="Fantasy parts" />
         <p className="hint">Parts are generated to fit this body and follow every slider. Like hair, they don't count towards the height.</p>
       </Section>
+      <PartSection part="wings">
+        {(w: Wings, set) => (
+          <>
+            <Choice label="Style" value={w.style} options={["feathered", "bat", "butterfly", "dragonfly"] as const} onChange={(v) => set("style", v)} />
+            <Slider label="Size" value={w.size} min={0.3} max={2} limits={[0, 100]} format={pct} onChange={(v) => set("size", v)} />
+            <Slider label="Length" value={w.length} min={0.3} max={2} limits={[0, 100]} format={pct} onChange={(v) => set("length", v)} />
+            <Slider label="Width" value={w.width} min={0.3} max={2} limits={[0, 100]} format={pct} onChange={(v) => set("width", v)} />
+            <Slider label="Spread" value={w.spread} min={0} max={1} ends={["Folded", "Open"]} format={pct} onChange={(v) => set("spread", v)} />
+            <Slider label="Lift" value={w.lift} min={-1} max={1} ends={["Lowered", "Raised"]} format={signed} onChange={(v) => set("lift", v)} />
+            <Slider label="Placement" value={w.placement} min={0} max={1} limits={[0, 1]} ends={["Mid-back", "Shoulders"]} format={pct} onChange={(v) => set("placement", v)} />
+            <p className="hint">Exports give wings their own bones (wing_01_l, wing_01_r and so on), so they can flap.</p>
+          </>
+        )}
+      </PartSection>
       <PartSection part="horns">
         {(h: Horns, set) => (
           <>

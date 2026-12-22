@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_wings_dragonfly",
+  "name": "Dragonfly wings",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Four long, clear wings with fine veins.",
+  "tags": [
+    "fantasy",
+    "wings",
+    "magic",
+    "delicate"
+  ],
+  "values": {
+    "horns": null,
+    "ears": null,
+    "tail": null,
+    "fins": null,
+    "crest": null,
+    "tusks": null,
+    "wings": {
+      "style": "dragonfly",
+      "spread": 0.8,
+      "lift": 0.2
+    }
+  }
+}

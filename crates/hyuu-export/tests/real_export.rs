@@ -253,6 +253,64 @@ fn fantasy_parts_export_skinned_with_tail_bones() {
     let _ = std::fs::copy(dir.join("demon.glb"), std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("fantasy_check.glb"));
 }
 
+fn winged_and_bearded() -> ValidatedSpec {
+    use hyuu_core::fantasy::*;
+    spec(|s| {
+        s.output.lod_count = 1;
+        s.global.sex = 1.0;
+        s.hair.facial = hyuu_core::spec::HairPart { style: Some("builtin:full_beard".into()), density: 1.0, length: 0.9 };
+        s.fantasy.tail = Some(Tail::default());
+        s.fantasy.wings = Some(Wings { style: WingStyle::Butterfly, ..Default::default() });
+    })
+}
+
+#[test]
+fn wings_have_bones_and_beards_follow_the_jaw() {
+    let sp = winged_and_bearded();
+    let scene = build_scene(model(), &sp, &ExportOptions::from_spec(&sp)).unwrap();
+    let sk = scene.skeleton.as_ref().unwrap();
+    let get = |n: &str| scene.meshes.iter().find(|m| m.name == n).unwrap();
+    let wings = get("Wings");
+    let bones: Vec<u16> = ["wing_01_l", "wing_02_l", "wing_01_r", "wing_02_r"].map(|n| sk.index(n).expect(n) as u16).to_vec();
+    assert!(bones.iter().all(|&b| sk.bones[b as usize].parent == sk.index("spine_05")));
+    assert!(wings.skin.iter().all(|w| bones.contains(&w[0].0)));
+    // Left wing, left bones.
+    assert!(wings.positions.iter().zip(&wings.skin).all(|(p, w)| (p[0] > 0.0) == sk.bones[w[0].0 as usize].name.ends_with("_l")));
+    let beard = get("Beard");
+    let jaw = beard.morphs.iter().find(|m| m.name == "jawOpen").expect("the beard moves with the jaw");
+    assert!(jaw.deltas.iter().any(|(_, d)| d[1] < -0.01));
+    let mat = &scene.materials[beard.material];
+    assert!(mat.alpha == hyuu_export::scene::Alpha::Mask && mat.double_sided && mat.base_color.is_some());
+
+    let dir = out_dir("wings");
+    let report = hyuu_export::export(model(), &sp, &dir, "fae", &[ExportFormat::Glb, ExportFormat::Obj, ExportFormat::Usd, ExportFormat::Vrm], None).unwrap();
+    let doc = glb_json(&std::fs::read(dir.join("fae.glb")).unwrap());
+    assert!(doc["nodes"].as_array().unwrap().iter().any(|n| n["name"] == "wing_02_r"));
+    let mats = doc["materials"].as_array().unwrap();
+    let mode = |n: &str| mats.iter().find(|m| m["name"] == n).unwrap()["alphaMode"].clone();
+    assert_eq!((mode("Beard"), mode("Wings")), ("MASK".into(), "BLEND".into()));
+    assert!(report.files.contains(&dir.join("fae.vrm")), "{report:?}");
+    let _ = std::fs::copy(dir.join("fae.glb"), std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("wings_check.glb"));
+}
+
+/// Needs Blender.
+#[test]
+#[ignore]
+fn wings_and_beard_through_blender() {
+    let blender = hyuu_export::blender::find_blender().expect("Blender installed");
+    let sp = winged_and_bearded();
+    let dir = out_dir("blender_wings");
+    hyuu_export::export(model(), &sp, &dir, "fae", &[ExportFormat::Fbx, ExportFormat::Blend], Some(&blender)).unwrap();
+    let check = hyuu_export::blender::run_bridge(&blender, &[], &[dir.join("fae.fbx"), dir.join("fae.blend")], &dir.join("work")).unwrap();
+    for r in &check {
+        assert_eq!(r["ok"], true, "{r}");
+        let meshes = r["reimported"]["meshes"].as_array().unwrap();
+        assert!(meshes.iter().any(|m| m == "Wings") && meshes.iter().any(|m| m == "Beard"), "{r}");
+        assert!(r["reimported"]["shape_keys"]["Beard"].as_u64().unwrap_or(0) > 3, "{r}");
+        assert!(r["reimported"]["bones"].as_u64().unwrap() >= 69, "{r}");
+    }
+}
+
 /// An everyday outfit, plus armour with a tinted pattern and a modelled garment.
 fn outfit() -> Vec<hyuu_core::clothing::Garment> {
     use hyuu_core::clothing::*;

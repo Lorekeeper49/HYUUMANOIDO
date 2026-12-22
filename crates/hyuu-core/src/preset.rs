@@ -323,7 +323,8 @@ pub fn apply_preset(base: &ValidatedSpec, preset: &Preset, side: Side) -> Result
         doc["generator"] = Value::String("procedural".into());
     }
 
-    if preset.category == PresetCategory::FantasyRace {
+    // (A damaged preset can put something else there; that is refused below.)
+    if preset.category == PresetCategory::FantasyRace && (doc["global"].is_object() || doc["global"].is_null()) {
         doc["global"]["fantasy_race"] = serde_json::json!({ "preset": preset.id, "strength": 1.0, "before": before });
     }
 

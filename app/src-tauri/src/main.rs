@@ -4,6 +4,7 @@
 mod export;
 mod garments;
 mod library;
+mod pictures;
 
 use serde::Serialize;
 
@@ -58,6 +59,16 @@ fn main() {
             garments::delete_garment,
             garments::copy_garment,
             garments::read_garment_source,
+            pictures::find_figures,
+            pictures::read_picture,
+            pictures::picture_by_hand,
+            pictures::import_pictures,
+            pictures::stop_import,
+            pictures::list_pose_models,
+            pictures::add_pose_model,
+            pictures::remove_pose_model,
+            pictures::fetch_license,
+            pictures::download_pose_model,
         ])
         .run(tauri::generate_context!())
         .expect("error while running HYUUMANOIDO");

@@ -19,7 +19,7 @@
       }
     },
     "fantasy": {
-      "description": "Horns, animal ears, tails, fins, crests and tusks (see [`crate::fantasy`]).",
+      "description": "Horns, animal ears, tails, fins, crests, tusks and wings (see [`crate::fantasy`]).",
       "$ref": "#/$defs/FantasyParts",
       "default": {
         "crest": null,
@@ -27,7 +27,8 @@
         "fins": null,
         "horns": null,
         "tail": null,
-        "tusks": null
+        "tusks": null,
+        "wings": null
       }
     },
     "format_version": {
@@ -801,6 +802,17 @@
             }
           ],
           "default": null
+        },
+        "wings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Wings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "additionalProperties": false
@@ -1141,19 +1153,19 @@
       "type": "object",
       "properties": {
         "density": {
-          "description": "0..1. Applies to painted styles.",
+          "description": "0..1. Applies to beards and painted styles.",
           "type": "number",
           "format": "float",
           "default": 0.0
         },
         "length": {
-          "description": "0..1. Applies to painted styles.",
+          "description": "0..1. Applies to beards and painted styles.",
           "type": "number",
           "format": "float",
           "default": 0.0
         },
         "style": {
-          "description": "Style id: a hair mesh (`builtin:short02`) or a painted style\n(`builtin:stubble`, `builtin:full_beard`, `builtin:buzz`, `builtin:natural`).\n`None` means no hair of this kind.",
+          "description": "Style id: a hair mesh (`builtin:short02`), a beard (`builtin:full_beard`)\nor a painted style (`builtin:stubble`, `builtin:buzz`, `builtin:natural`).\n`None` means no hair of this kind.",
           "type": [
             "string",
             "null"
@@ -2098,6 +2110,89 @@
           "default": 0.0
         },
         "thickness": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "WingStyle": {
+      "oneOf": [
+        {
+          "description": "Rows of feathers on a folding arm.",
+          "type": "string",
+          "const": "feathered"
+        },
+        {
+          "description": "Skin stretched between long fingers.",
+          "type": "string",
+          "const": "bat"
+        },
+        {
+          "description": "Two broad patterned lobes on each side.",
+          "type": "string",
+          "const": "butterfly"
+        },
+        {
+          "description": "Two long, narrow, clear lobes on each side.",
+          "type": "string",
+          "const": "dragonfly"
+        }
+      ]
+    },
+    "Wings": {
+      "description": "A pair of wings on the upper back.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "`None` = white feathers, dark skin colour for bat wings, pale blue for the others.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rgb"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "length": {
+          "description": "Reach from the back to the tip.",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "lift": {
+          "description": "Lowered (-) or raised (+), -1..1.",
+          "type": "number",
+          "format": "float",
+          "default": 0.20000000298023224
+        },
+        "placement": {
+          "description": "0 = middle of the back, 1 = top of the shoulder blades.",
+          "type": "number",
+          "format": "float",
+          "default": 0.6000000238418579
+        },
+        "size": {
+          "description": "Overall size (1 = average for the style).",
+          "type": "number",
+          "format": "float",
+          "default": 1.0
+        },
+        "spread": {
+          "description": "0 = folded behind the back, 1 = fully open.",
+          "type": "number",
+          "format": "float",
+          "default": 0.699999988079071
+        },
+        "style": {
+          "$ref": "#/$defs/WingStyle",
+          "default": "feathered"
+        },
+        "width": {
+          "description": "Feather length, or how deep the wing is.",
           "type": "number",
           "format": "float",
           "default": 1.0

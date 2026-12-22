@@ -24,14 +24,19 @@ HYUUMANOIDO/
   app/                    Tauri app: src-tauri/ (Rust commands) + src/ (React UI, Three.js viewport)
   crates/hyuu-core/       spec model, constraints, morph engine, procedural, skin/texture, rig
   crates/hyuu-export/     GLB/glTF, OBJ+MTL, USD (usda), VRM 1.0, Blender bridge (FBX/.blend)
+  crates/hyuu-vision/     characters from pictures: reading, fitting, training samples
   crates/hyuu-wasm/       wasm-bindgen wrapper of hyuu-core for the preview
   assets/
     base/realistic/       converted MakeHuman hm08 mesh, targets, skeleton, weights
     parts/                hair, brows, lashes, eyes, teeth, tongue, nails, fantasy parts
     presets/              built-in presets (same file format users get)
+    reader/               the trained picture reader (ONNX) and its description
     LICENSES.md           provenance + licence for every asset
   schemas/                character.schema.json, preset.schema.json, pack.schema.json
   tools/import-makehuman/ converts MakeHuman .obj/.target/.mhskel/.weights into our binary format
+  tools/render-thumbnails/ draws the pictures of the built-in presets
+  tools/render-training/  draws the pictures the reader learns from
+  tools/train-image-reader/ trains the reader (PyTorch) and writes assets/reader
   docs/
 ```
 
@@ -48,7 +53,7 @@ HYUUMANOIDO/
 - **Skeletal frame:** neck length/thickness, shoulder width, hip/pelvis width, glutes, posture/spine curve.
 - **Regions, left and right independent:** head, face (eyes: shape, color, iris; ears; nose; lips; jaw/chin; cheekbones), torso, bust, abdomen, arms, hands (fingernails), legs, feet (toenails). A "mirror L↔R" toggle per pair.
 - **Surface:** skin tone (melanin/hemoglobin model plus a custom color), freckles, moles, wrinkles (driven by age), scars, birthmarks, vitiligo, tattoos (user image decals), skin texture/pores, eye color, hair color.
-- **Hair:** scalp hairstyles, facial hair, eyebrows, eyelashes, body hair (density maps plus optional hair cards).
+- **Hair:** scalp hairstyles, facial hair (real hair with its own length; only stubble is drawn on the skin), eyebrows, eyelashes, body hair (density maps plus optional hair cards).
 - **Privates:** off by default; types are customizable. **Locked off unless the body is adult.** The constraint lives in `hyuu-core::constraints` and runs on every evaluation, preset load, randomize and export.
 - **Clothing:** naked (the default) or dressed in layered garments: built-in, designed in the program, or the user's own (see "Clothing").
 - **Output:** rig on/off, blendshapes, LOD count, texture resolution (1K–4K), formats.
@@ -56,7 +61,7 @@ HYUUMANOIDO/
 ## How bodies are built
 1. **Morph generator (default):** the MakeHuman hm08 base mesh plus weighted morph targets. MakeHuman's macro targets cover sex, age, weight, muscle, height, proportions and ancestry. Region-level targets cover the parts. Left and right sides use vertex-group-masked targets.
 2. **Procedural generator (option):** builds the body from its skeleton. Every segment (head, neck, chest, waist, hips, upper arm, forearm, hand, thigh, shin, foot) is a volume around its bone with its own length and thickness. Each template vertex is expressed in the coordinates of the segments it belongs to (along the bone and out from it) and rebuilt around the resized segments, blended by the rig weights, so joints stay smooth and the chain stays connected. Because the hm08 template is reshaped rather than replaced, procedural bodies keep the same topology, UVs, rig weights and blendshapes and stay export-ready, while lengths and thicknesses go far past what the MakeHuman targets reach (each value is a factor: +1 = 1.6×, −1 = 1/1.6). Every other option (morphs, regions, style) still applies underneath, and the exact height is applied last. (An earlier idea, implicit shapes meshed with surface nets and shrink-wrapped back onto the template, was dropped: it lost detail such as fingers and the face for no gain.)
-3. **Fantasy parts (any generator):** horns (straight, curved, ram, antlers), animal ears (cat, fox, wolf, rabbit), tails (cat, fox, reptile, demon with a spade tip), fins (back, forearms, calves, head), crests (spikes, ridge, feathers) and tusks. Each is generated from its settings (size, length, thickness, curve, spread, tilt, placement...) as a mesh swept along a centre line and placed on the finished body, so it fits any head or body. Colours are automatic (horn, ivory, hair or skin colour) or chosen. Every vertex follows a body vertex for skinning; a tail gets its own chain of bones (`tail_01`..`tail_05`, under the pelvis). Like hair, parts don't count towards the height. Fantasy race presets can add them (orc tusks, demonkin horns and tail...).
+3. **Fantasy parts (any generator):** horns (straight, curved, ram, antlers), animal ears (cat, fox, wolf, rabbit), tails (cat, fox, reptile, demon with a spade tip), fins (back, forearms, calves, head), crests (spikes, ridge, feathers), tusks and wings (feathered, bat, butterfly, dragonfly). Each is generated from its settings (size, length, thickness, curve, spread, tilt, placement...) as a mesh swept along a centre line and placed on the finished body, so it fits any head or body. Colours are automatic (horn, ivory, hair or skin colour) or chosen. Every vertex follows a body vertex for skinning; a tail gets its own chain of bones (`tail_01`..`tail_05`, under the pelvis). Like hair, parts don't count towards the height. Fantasy race presets can add them (orc tusks, demonkin horns and tail...).
 4. **Seeded randomizer:** a new character from a seed, for the parts the user picks (body, face, skin and eyes, hair, fantasy parts), keeping sex, age or height if asked, with a variety amount. The same seed and choices always give the same character. Random ages are adults; privates are never touched, and the result is validated like any edit.
 5. **Art style layer:** the character's style adds its shape offsets on top of the user's own values (same hm08 topology, so the rig, blendshapes and exact height still work) and sets the look of skin, eyes, hair and shading.
 
@@ -152,13 +157,13 @@ The app ships with a full set of premade presets, so every category's picker is 
 
 **Preset browser upgrade:** pickers show the thumbnails, with search and tag filters (build, age, style, fantasy), and the randomizer can draw from presets as well as from sliders.
 
-**As built (phase 9):** 293 presets in 31 categories; the minimum per category is in `crates/hyuu-core/tests/preset_library.rs`.
+**As built (phase 9):** 304 presets in 31 categories; the minimum per category is in `crates/hyuu-core/tests/preset_library.rs`.
 - *Applying:* a preset replaces its own section, so trying one after another never piles up. A whole-body preset starts a new character (the name and export settings stay, and the art style unless the preset has one). A fantasy race remembers what it changed, so removing it puts that back.
 - *Thumbnails:* drawn in software by `crates/hyuu-export/src/thumbnail.rs` on a neutral adult who is always clothed. `cargo run --release -p render-thumbnails` redraws them into `app/public/thumbnails` (about 50 s, 2.4 MB). Presets of the user and of packs are drawn by the desktop app when first shown, and cached. Privates and export settings have no picture.
 - *Browser:* a drawer beside the options, so the character stays in view; search, tags, source, "Put back" to undo what was tried.
 - *Randomizer:* can start from presets (built-in, own and packs) and pick an outfit. Old seeds give the same characters when both are off.
 - *Also done on the way:* the posture slider now bends the spine; hair goes under hats and hoods; dresses hang over leggings; giants and tiny characters get clothes in proportion; loose tops hang from the chest instead of following it, and skin can't show through.
-- *Not done:* no fairy wings, and no long beards (facial hair is painted on the skin, so "length" only makes it denser).
+- *Added later (before phase 10):* wings as a fantasy part (the fairy has them now), and beards made of hair instead of painted skin, with long beard, chin curtain, handlebar and mutton chop presets.
 
 ## Build phases
 1. **Scaffold:** git init, Cargo workspace, Tauri + React app, schemas, `hyuu-core` spec and constraints module, with unit tests (including the privates age lock).

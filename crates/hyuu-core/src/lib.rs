@@ -10,6 +10,7 @@
 //! [`constraints`]), such as the rule that privates only exist on adult bodies.
 
 pub mod assets;
+pub mod beard;
 pub mod catalog;
 pub mod clothing;
 pub mod color;
@@ -34,6 +35,7 @@ pub mod style;
 pub mod surface;
 pub mod units;
 pub(crate) mod vecmath;
+pub mod wings;
 
 pub use constraints::{Adjustment, ValidatedSpec};
 pub use spec::{CharacterSpec, SpecError};

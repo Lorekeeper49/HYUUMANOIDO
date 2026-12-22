@@ -7,6 +7,7 @@
 pub mod blender;
 pub mod gltf;
 pub mod obj;
+pub mod pose;
 pub mod scene;
 pub mod thumbnail;
 pub mod usd;

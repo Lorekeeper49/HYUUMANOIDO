@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_wings_dragon",
+  "name": "Dragon wings, horns and tail",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Broad leathery wings with straight horns and a heavy tail.",
+  "tags": [
+    "fantasy",
+    "wings",
+    "horns",
+    "tail",
+    "reptile"
+  ],
+  "values": {
+    "horns": {
+      "style": "straight",
+      "tilt": -0.7,
+      "placement": 0.4
+    },
+    "ears": null,
+    "tail": {
+      "style": "reptile",
+      "length": 1.1,
+      "color": "#4B6B42"
+    },
+    "fins": null,
+    "crest": null,
+    "tusks": null,
+    "wings": {
+      "style": "bat",
+      "size": 1.2,
+      "spread": 0.85,
+      "lift": 0.35,
+      "color": "#3F5A38"
+    }
+  }
+}

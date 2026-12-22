@@ -11,7 +11,7 @@ const PACK: &str = "assets/realistic.hyab";
 /// The asset pack, loaded once: from the bundled frontend assets in a release
 /// build, or from `app/public` while developing (an old `dist` copy may be
 /// out of date, so each source is tried in turn).
-fn model<R: Runtime>(app: &AppHandle<R>) -> Result<&'static MorphModel, String> {
+pub fn model<R: Runtime>(app: &AppHandle<R>) -> Result<&'static MorphModel, String> {
     static MODEL: OnceLock<Result<MorphModel, String>> = OnceLock::new();
     MODEL
         .get_or_init(|| {

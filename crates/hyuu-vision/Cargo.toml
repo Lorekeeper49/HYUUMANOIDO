@@ -1,0 +1,18 @@
+[package]
+name = "hyuu-vision"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "HYUUMANOIDO image to character: training pictures, the picture reader, and fitting a character to a picture."
+
+[features]
+default = []
+# Running reader models (ONNX Runtime). Off for the training-data tool.
+onnx = ["dep:ort"]
+
+[dependencies]
+hyuu-core.workspace = true
+hyuu-export.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ort = { version = "=2.0.0-rc.15", optional = true }

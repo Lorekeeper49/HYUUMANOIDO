@@ -16,7 +16,7 @@ use hyuu_core::ValidatedSpec;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ExportOptions {
-    /// Skin texture size in pixels.
+    /// Skin texture size in pixels; 0 = shape only, without any pictures.
     pub texture_size: u32,
     /// Extra lower-detail versions (LOD1..).
     pub lods: u32,
@@ -283,20 +283,24 @@ pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportO
         })
         .collect();
 
-    let baker = SkinBaker::new(pack, opts.texture_size)?;
-    let maps = baker.bake_maps(s, true);
-    let color = image(&mut images, "body_color", encode_png(&maps.color, false));
-    let normal_img = maps.normal.ok_or("no normal map")?;
-    let normal = image(&mut images, "body_normal", encode_png(&normal_img, false));
-    let normal_dx = image(&mut extra_images, "body_normal_dx", encode_png(&flip_green(&normal_img), false));
-    let orm = image(&mut images, "body_orm", encode_png(&maps.orm.ok_or("no roughness map")?, false));
+    let pictures = opts.texture_size > 0;
+    let (mut color, mut normal, mut normal_dx, mut orm) = (None, None, None, None);
+    if pictures {
+        let baker = SkinBaker::new(pack, opts.texture_size)?;
+        let maps = baker.bake_maps(s, true);
+        color = Some(image(&mut images, "body_color", encode_png(&maps.color, false)));
+        let normal_img = maps.normal.ok_or("no normal map")?;
+        normal = Some(image(&mut images, "body_normal", encode_png(&normal_img, false)));
+        normal_dx = Some(image(&mut extra_images, "body_normal_dx", encode_png(&flip_green(&normal_img), false)));
+        orm = Some(image(&mut images, "body_orm", encode_png(&maps.orm.ok_or("no roughness map")?, false)));
+    }
     materials.push(SceneMaterial {
         name: "Skin".into(),
-        base_color: Some(color),
+        base_color: color,
         base_factor: [1.0; 4],
-        normal: Some(normal),
-        normal_dx: Some(normal_dx),
-        orm: Some(orm),
+        normal,
+        normal_dx,
+        orm,
         roughness: 1.0,
         metalness: 0.0,
         sheen: 0.0,
@@ -317,7 +321,7 @@ pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportO
     });
 
     // ---- parts
-    let eye_baker = EyeBaker::new(pack)?;
+    let eye_baker = if pictures { Some(EyeBaker::new(pack)?) } else { None };
     let look = hyuu_core::style::look(s);
     for part in selected_parts(pack, s) {
         let mut fitted = fit_part(part, base);
@@ -367,7 +371,8 @@ pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportO
         let m = &part.material;
         let stem = slug(&format!("{:?}_{}", part.kind, part.id));
         let base_color = match (m.tint, &m.texture) {
-            (Tint::Eye, _) => Some(image(&mut images, &format!("{stem}_color"), encode_png(&eye_baker.bake(s), true))),
+            _ if !pictures => None,
+            (Tint::Eye, _) => eye_baker.as_ref().map(|b| image(&mut images, &format!("{stem}_color"), encode_png(&b.bake(s), true))),
             (Tint::Hair, Some(t)) => {
                 let tint = hair_tint(s, m.tint_mean, part.kind == PartKind::Eyelashes);
                 let strands = stylize_hair(&pack_texture_rgba(pack, t)?, m.tint_mean, look.hair_detail);
@@ -377,8 +382,8 @@ pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportO
             _ => None,
         };
         let normal = match &m.normal_texture {
-            Some(t) => Some(image(&mut images, &format!("{stem}_normal"), pack.texture(t).map(|x| x.png.clone()).unwrap_or_default())),
-            None => None,
+            Some(t) if pictures => Some(image(&mut images, &format!("{stem}_normal"), pack.texture(t).map(|x| x.png.clone()).unwrap_or_default())),
+            _ => None,
         };
         let kind = format!("{:?}", part.kind);
         materials.push(SceneMaterial {
@@ -412,53 +417,74 @@ pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportO
         });
     }
 
-    // ---- fantasy parts: plain-coloured materials, each vertex skinned like
-    // the body vertex it follows; a tail gets its own chain of bones.
+    // ---- fantasy parts and beards: each vertex is skinned like the body
+    // vertex it follows and moves with it in face shapes; tails and wings
+    // get their own bones.
     let fantasy = hyuu_core::fantasy::build(model, s, base);
-    let mut tail_first = None;
-    if let Some(sk) = skeleton.as_mut() {
-        if !fantasy.tail_joints.is_empty() {
-            let pelvis = sk.index("pelvis");
-            tail_first = Some(sk.bones.len());
-            for (i, w) in fantasy.tail_joints.windows(2).enumerate() {
-                let parent = if i == 0 { pelvis } else { Some(sk.bones.len() - 1) };
-                sk.bones.push(hyuu_core::rig::Bone {
-                    name: format!("tail_{:02}", i + 1),
-                    parent,
-                    head: w[0],
-                    tail: w[1],
-                    rotation: hyuu_core::rig::frame(w[0], w[1], None),
-                });
-            }
+    let first_bone = skeleton.as_ref().map(|sk| sk.bones.len());
+    if let (Some(sk), Some(first)) = (skeleton.as_mut(), first_bone) {
+        use hyuu_core::fantasy::BoneParent;
+        for b in &fantasy.bones {
+            let parent = match b.parent {
+                BoneParent::Body(name) => sk.index(name),
+                BoneParent::Part(i) => Some(first + i),
+            };
+            sk.bones.push(hyuu_core::rig::Bone { name: b.name.clone(), parent, head: b.head, tail: b.tail, rotation: hyuu_core::rig::frame(b.head, b.tail, None) });
         }
     }
     for f in &fantasy.meshes {
+        let mut factor = [srgb_to_linear(f.color[0]), srgb_to_linear(f.color[1]), srgb_to_linear(f.color[2]), 1.0];
+        let base_color = f.texture.as_ref().filter(|_| pictures).map(|t| {
+            let mut img = (*t.image).clone();
+            if t.hair {
+                img = stylize_hair(&img, t.mean, look.hair_detail);
+                // The picture is grey: scale the colour so it comes out right on average.
+                let k = 1.0 / srgb_to_linear(t.mean);
+                img = tinted(&img, [factor[0] * k, factor[1] * k, factor[2] * k]);
+                factor = [1.0; 4];
+            }
+            image(&mut images, &format!("{}_color", slug(f.name)), encode_png(&img, true))
+        });
         materials.push(SceneMaterial {
             name: f.name.to_string(),
-            base_color: None,
-            base_factor: [srgb_to_linear(f.color[0]), srgb_to_linear(f.color[1]), srgb_to_linear(f.color[2]), 1.0],
+            base_color,
+            base_factor: factor,
             normal: None,
             normal_dx: None,
             orm: None,
             roughness: f.roughness,
             metalness: 0.0,
             sheen: 0.0,
-            alpha: Alpha::Opaque,
-            double_sided: false,
+            alpha: match f.alpha {
+                AlphaMode::Opaque => Alpha::Opaque,
+                AlphaMode::Clip => Alpha::Mask,
+                AlphaMode::Blend => Alpha::Blend,
+            },
+            double_sided: f.double_sided,
             is_skin: false,
             is_cloth: false,
         });
         let skin = match &weights {
             Some(w) => (0..f.positions.len())
-                .map(|i| match (f.tail_weights.get(i), tail_first) {
-                    (Some(tw), Some(first)) => {
-                        let mut acc: Vec<(u16, f32)> = tw.iter().map(|&(b, wt)| ((first + b as usize) as u16, wt)).collect();
-                        top4(&mut acc)
-                    }
+                .map(|i| match (f.bone_weights.get(i), first_bone) {
+                    (Some(bw), Some(first)) => top4(&mut bw.iter().map(|&(b, wt)| ((first + b as usize) as u16, wt)).collect()),
                     _ => w[f.attach[i] as usize],
                 })
                 .collect(),
             None => Vec::new(),
+        };
+        let morphs = if f.bone_weights.is_empty() {
+            shapes
+                .iter()
+                .zip(&dense)
+                .filter_map(|(sh, d)| {
+                    let deltas: Vec<(u32, [f32; 3])> =
+                        f.attach.iter().enumerate().map(|(i, &v)| (i as u32, d[v as usize])).filter(|(_, o)| o.iter().any(|x| x.abs() > 1e-6)).collect();
+                    (!deltas.is_empty()).then(|| Morph { name: sh.name.clone(), deltas })
+                })
+                .collect()
+        } else {
+            Vec::new()
         };
         meshes.push(SceneMesh {
             name: f.name.to_string(),
@@ -468,7 +494,7 @@ pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportO
             uvs: f.uvs.clone(),
             indices: f.indices.clone(),
             skin,
-            morphs: Vec::new(),
+            morphs,
         });
     }
 
@@ -489,6 +515,7 @@ pub fn build_scene_with(model: &MorphModel, spec: &ValidatedSpec, opts: &ExportO
         let l = &g.look;
         let [base_color, normal, normal_dx, orm] = match looks.get(&l.key) {
             Some(maps) => *maps,
+            None if !pictures => [None; 4],
             None => {
                 let maps = garment_maps(pack, l, fabric_size);
                 let file = format!("cloth_{}", slug(&name));

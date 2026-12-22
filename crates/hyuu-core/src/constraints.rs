@@ -84,8 +84,9 @@ pub(crate) fn apply(mut spec: CharacterSpec) -> (ValidatedSpec, Vec<Adjustment>)
     }
 
     // 2. Ancestry weights sum to 1.
-    let total: f32 = spec.global.ancestry.values().sum();
-    if total <= f32::EPSILON {
+    //    (Summed as f64: huge weights would overflow an f32.)
+    let total: f64 = spec.global.ancestry.values().map(|&w| w as f64).sum();
+    if total <= f32::EPSILON as f64 {
         let defaults = GlobalOptions::default().ancestry;
         if spec.global.ancestry != defaults {
             spec.global.ancestry = defaults;
@@ -93,7 +94,7 @@ pub(crate) fn apply(mut spec: CharacterSpec) -> (ValidatedSpec, Vec<Adjustment>)
         }
     } else if (total - 1.0).abs() > 1e-4 {
         for w in spec.global.ancestry.values_mut() {
-            *w /= total;
+            *w = (*w as f64 / total) as f32;
         }
         adj.push(Adjustment::AncestryNormalized);
     }

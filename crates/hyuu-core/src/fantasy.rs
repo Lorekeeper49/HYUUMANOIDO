@@ -1,18 +1,26 @@
-//! Fantasy parts: horns, animal ears, tails, fins, crests and tusks.
+//! Fantasy parts: horns, animal ears, tails, fins, crests, tusks and wings.
 //!
 //! They are generated, not modelled: each part is swept along a centre line
 //! built from its settings and placed on the finished body (after the exact
 //! height), so it fits any head and body. Every vertex follows a body vertex
-//! (for skin weights in exports), and a tail brings its own chain of bones.
+//! (for skin weights in exports), and tails and wings bring their own bones.
+//! Beards (see [`crate::beard`]) are generated the same way and come out of
+//! [`build`] with the rest.
 //! Like hair, fantasy parts don't count towards the entered height.
+
+use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::assets::AlphaMode;
 use crate::color::Rgb;
 use crate::morph::MorphModel;
 use crate::rig::{ue_skeleton, Skeleton, V3};
 use crate::spec::{CharacterSpec, VALUE_LIMIT};
+use crate::surface::Image;
+use crate::vecmath::{add, cross, dot, lerp, mul, norm, sub};
+pub use crate::wings::{WingStyle, Wings};
 
 // ------------------------------------------------------------------ options
 
@@ -25,6 +33,7 @@ pub struct FantasyParts {
     pub fins: Option<Fins>,
     pub crest: Option<Crest>,
     pub tusks: Option<Tusks>,
+    pub wings: Option<Wings>,
 }
 
 impl FantasyParts {
@@ -271,14 +280,34 @@ pub fn check(f: &FantasyParts, p: &mut Vec<String>) {
         signed(p, "tusks.curve", t.curve);
         signed(p, "tusks.spread", t.spread);
     }
+    if let Some(w) = &f.wings {
+        size(p, "wings.size", w.size);
+        size(p, "wings.length", w.length);
+        size(p, "wings.width", w.width);
+        signed(p, "wings.spread", w.spread);
+        signed(p, "wings.lift", w.lift);
+        unit(p, "wings.placement", w.placement);
+    }
 }
 
 // ------------------------------------------------------------------ output
 
+/// A greyscale + alpha picture multiplied with a part's colour.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PartTexture {
+    /// Same key, same picture.
+    pub key: &'static str,
+    pub image: Arc<Image>,
+    /// Average brightness of the picture (sRGB 0..1).
+    pub mean: f32,
+    /// Strands of hair: flattened by styles with little hair detail.
+    pub hair: bool,
+}
+
 /// One generated part, in metres on the finished body.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FantasyMesh {
-    /// `Horns`, `AnimalEars`, `Tail`, `Fins`, `Crest` or `Tusks`.
+    /// `Horns`, `AnimalEars`, `Tail`, `Fins`, `Crest`, `Tusks`, `Wings` or `Beard`.
     pub name: &'static str,
     pub positions: Vec<V3>,
     pub normals: Vec<V3>,
@@ -286,18 +315,39 @@ pub struct FantasyMesh {
     pub indices: Vec<u32>,
     /// The body vertex each vertex follows (its skin weights in exports).
     pub attach: Vec<u32>,
-    /// Tail only: weights on the tail bones (index into [`FantasyBuild::tail_joints`] bones).
-    pub tail_weights: Vec<[(u8, f32); 2]>,
+    /// Weights on the part's own bones (index into [`FantasyBuild::bones`]);
+    /// empty for parts without any.
+    pub bone_weights: Vec<[(u8, f32); 2]>,
     /// sRGB 0..1.
     pub color: [f32; 3],
     pub roughness: f32,
+    pub texture: Option<PartTexture>,
+    pub alpha: AlphaMode,
+    pub double_sided: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum BoneParent {
+    /// A bone of the body's skeleton, by name.
+    Body(&'static str),
+    /// Another bone of this build.
+    Part(usize),
+}
+
+/// A bone a part brings along (`tail_01`, `wing_01_l`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PartBone {
+    pub name: String,
+    pub parent: BoneParent,
+    pub head: V3,
+    pub tail: V3,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FantasyBuild {
     pub meshes: Vec<FantasyMesh>,
-    /// Tail bones run between consecutive joints (`tail_01` from joint 0 to 1...); empty without a tail.
-    pub tail_joints: Vec<V3>,
+    /// Parents come before their children.
+    pub bones: Vec<PartBone>,
 }
 
 /// Number of tail bones.
@@ -305,46 +355,17 @@ pub const TAIL_BONES: usize = 5;
 
 // ------------------------------------------------------------------ vector helpers
 
-fn add(a: V3, b: V3) -> V3 {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-}
-fn sub(a: V3, b: V3) -> V3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-fn mul(a: V3, k: f32) -> V3 {
-    [a[0] * k, a[1] * k, a[2] * k]
-}
-fn dot(a: V3, b: V3) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-fn cross(a: V3, b: V3) -> V3 {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-}
-fn len(a: V3) -> f32 {
-    dot(a, a).sqrt()
-}
-fn norm(a: V3) -> V3 {
-    let l = len(a);
-    if l > 1e-12 {
-        mul(a, 1.0 / l)
-    } else {
-        [0.0, 1.0, 0.0]
-    }
-}
-fn lerp(a: V3, b: V3, t: f32) -> V3 {
-    add(a, mul(sub(b, a), t))
-}
 /// `v` with its component along unit `axis` removed, normalised.
-fn perp(v: V3, axis: V3) -> V3 {
+pub(crate) fn perp(v: V3, axis: V3) -> V3 {
     norm(sub(v, mul(axis, dot(v, axis))))
 }
 /// Rotates `v` about unit `k` by `angle` (Rodrigues).
-fn rotate(v: V3, k: V3, angle: f32) -> V3 {
+pub(crate) fn rotate(v: V3, k: V3, angle: f32) -> V3 {
     let (s, c) = angle.sin_cos();
     add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1.0 - c)))
 }
 
-fn srgb(c: Rgb) -> [f32; 3] {
+pub(crate) fn srgb(c: Rgb) -> [f32; 3] {
     c.0.map(|v| v as f32 / 255.0)
 }
 
@@ -353,42 +374,42 @@ fn srgb(c: Rgb) -> [f32; 3] {
 /// One cross-section: an ellipse around `center` with half-sizes `ha` along
 /// `a` and `hb` along the third axis; `cup` bends its edges towards `cup_dir`.
 #[derive(Clone, Copy)]
-struct Ring {
-    center: V3,
-    a: V3,
+pub(crate) struct Ring {
+    pub center: V3,
+    pub a: V3,
     /// The second axis, if fixed (blades); otherwise square to `a` and the line.
-    b: Option<V3>,
-    ha: f32,
-    hb: f32,
-    cup: f32,
-    attach: u32,
-    tail: [(u8, f32); 2],
+    pub b: Option<V3>,
+    pub ha: f32,
+    pub hb: f32,
+    pub cup: f32,
+    pub attach: u32,
+    pub bones: [(u8, f32); 2],
 }
 
 #[derive(Default)]
-struct Builder {
-    positions: Vec<V3>,
-    uvs: Vec<[f32; 2]>,
-    indices: Vec<u32>,
+pub(crate) struct Builder {
+    pub positions: Vec<V3>,
+    pub uvs: Vec<[f32; 2]>,
+    pub indices: Vec<u32>,
     attach: Vec<u32>,
-    tail: Vec<[(u8, f32); 2]>,
+    bones: Vec<[(u8, f32); 2]>,
     /// Pairs of vertices at the same place (UV seams, tips) whose normals are shared.
     welds: Vec<Vec<u32>>,
 }
 
 impl Builder {
-    fn vertex(&mut self, p: V3, uv: [f32; 2], attach: u32, tail: [(u8, f32); 2]) -> u32 {
+    pub fn vertex(&mut self, p: V3, uv: [f32; 2], attach: u32, bones: [(u8, f32); 2]) -> u32 {
         self.positions.push(p);
         self.uvs.push(uv);
         self.attach.push(attach);
-        self.tail.push(tail);
+        self.bones.push(bones);
         (self.positions.len() - 1) as u32
     }
 
     /// Sweeps cross-sections along a line; the first is capped, the last
     /// closes to a point when its size is zero. `cup_dir`, if given, is the
     /// side the edges bend towards.
-    fn sweep(&mut self, rings: &[Ring], sides: usize, cup_dir: Option<V3>) {
+    pub fn sweep(&mut self, rings: &[Ring], sides: usize, cup_dir: Option<V3>) {
         let n = rings.len();
         if n < 2 {
             return;
@@ -424,7 +445,7 @@ impl Builder {
                 let (s, c) = th.sin_cos();
                 let off_b = r.hb * s + cup * r.ha * c * c;
                 let p = add(add(r.center, mul(a, r.ha * c)), mul(b, off_b));
-                ring_ids.push(self.vertex(p, [k as f32 / sides as f32, v], r.attach, r.tail));
+                ring_ids.push(self.vertex(p, [k as f32 / sides as f32, v], r.attach, r.bones));
             }
             self.welds.push(vec![ring_ids[0], ring_ids[sides]]);
             if r.ha <= 1e-7 && r.hb <= 1e-7 {
@@ -440,13 +461,13 @@ impl Builder {
         }
         // Base cap.
         let r0 = rings[0];
-        let c = self.vertex(r0.center, [0.5, 0.0], r0.attach, r0.tail);
+        let c = self.vertex(r0.center, [0.5, 0.0], r0.attach, r0.bones);
         for k in 0..sides {
             self.indices.extend_from_slice(&[c, id(0, k + 1), id(0, k)]);
         }
     }
 
-    fn finish(self, name: &'static str, color: [f32; 3], roughness: f32) -> FantasyMesh {
+    pub fn finish(self, name: &'static str, color: [f32; 3], roughness: f32) -> FantasyMesh {
         let mut normals = vec![[0f32; 3]; self.positions.len()];
         for t in self.indices.chunks_exact(3) {
             let [a, b, c] = [t[0], t[1], t[2]].map(|i| i as usize);
@@ -462,7 +483,7 @@ impl Builder {
             }
         }
         let normals = normals.into_iter().map(norm).collect();
-        let has_tail = self.tail.iter().any(|t| t[0].1 > 0.0 || t[1].1 > 0.0);
+        let has_bones = self.bones.iter().any(|t| t[0].1 > 0.0 || t[1].1 > 0.0);
         FantasyMesh {
             name,
             positions: self.positions,
@@ -470,17 +491,20 @@ impl Builder {
             uvs: self.uvs,
             indices: self.indices,
             attach: self.attach,
-            tail_weights: if has_tail { self.tail } else { Vec::new() },
+            bone_weights: if has_bones { self.bones } else { Vec::new() },
             color,
             roughness,
+            texture: None,
+            alpha: AlphaMode::Opaque,
+            double_sided: false,
         }
     }
 }
 
-const NO_TAIL: [(u8, f32); 2] = [(0, 0.0), (0, 0.0)];
+pub(crate) const NO_BONES: [(u8, f32); 2] = [(0, 0.0), (0, 0.0)];
 
 /// Rings along a centre line, with a size profile `size(t) -> (ha, hb)`.
-fn rings_along(line: &[V3], a0: V3, attach: impl Fn(usize) -> u32, size: impl Fn(f32) -> (f32, f32), cup: f32) -> Vec<Ring> {
+pub(crate) fn rings_along(line: &[V3], a0: V3, attach: impl Fn(usize) -> u32, size: impl Fn(f32) -> (f32, f32), cup: f32) -> Vec<Ring> {
     let n = line.len();
     let mut a = a0;
     (0..n)
@@ -489,14 +513,14 @@ fn rings_along(line: &[V3], a0: V3, attach: impl Fn(usize) -> u32, size: impl Fn
             a = perp(a, t);
             let s = i as f32 / (n - 1).max(1) as f32;
             let (ha, hb) = size(s);
-            Ring { center: line[i], a, b: None, ha, hb, cup, attach: attach(i), tail: NO_TAIL }
+            Ring { center: line[i], a, b: None, ha, hb, cup, attach: attach(i), bones: NO_BONES }
         })
         .collect()
 }
 
 /// A bending line: `steps` segments from `start` going `dir`, turning by
 /// `bend(t)` radians per step about `axis`, with step lengths `step(t)`.
-fn bent_line(start: V3, dir: V3, axis: V3, steps: usize, step: impl Fn(f32) -> f32, bend: impl Fn(f32) -> f32, drift: V3) -> Vec<V3> {
+pub(crate) fn bent_line(start: V3, dir: V3, axis: V3, steps: usize, step: impl Fn(f32) -> f32, bend: impl Fn(f32) -> f32, drift: V3) -> Vec<V3> {
     let mut out = vec![start];
     let mut p = start;
     let mut d = norm(dir);
@@ -513,37 +537,42 @@ fn bent_line(start: V3, dir: V3, axis: V3, steps: usize, step: impl Fn(f32) -> f
 // ------------------------------------------------------------------ the body
 
 /// What the generator needs to know about the finished body.
-struct Body<'a> {
-    positions: &'a [V3],
+pub(crate) struct Body<'a> {
+    pub positions: &'a [V3],
     /// Main bone of each base vertex.
     bone: Vec<u16>,
     body: &'a [bool],
     skeleton: Skeleton,
-    up: V3,
-    front: V3,
+    pub up: V3,
+    pub front: V3,
     /// Character's left.
-    left: V3,
-    height: f32,
-    head_center: V3,
-    head_r: f32,
+    pub left: V3,
+    pub height: f32,
+    pub head_center: V3,
+    pub head_r: f32,
 }
 
 impl Body<'_> {
-    fn bone(&self, name: &str) -> Option<usize> {
+    pub fn bone(&self, name: &str) -> Option<usize> {
         self.skeleton.index(name)
     }
 
-    fn joint(&self, name: &str) -> Option<V3> {
+    pub fn joint(&self, name: &str) -> Option<V3> {
         self.bone(name).map(|i| self.skeleton.bones[i].head)
     }
 
+    /// Which vertices are the body itself (not helper geometry).
+    pub fn body_mask(&self) -> &[bool] {
+        self.body
+    }
+
     /// Body vertices whose main bone is one of `bones`.
-    fn verts<'b>(&'b self, bones: &'b [usize]) -> impl Iterator<Item = usize> + 'b {
+    pub fn verts<'b>(&'b self, bones: &'b [usize]) -> impl Iterator<Item = usize> + 'b {
         (0..self.positions.len()).filter(move |&v| self.body[v] && bones.contains(&(self.bone[v] as usize)))
     }
 
     /// The vertex of `set` furthest out from `center` in direction `dir`.
-    fn surface(&self, set: &[usize], center: V3, dir: V3) -> Option<(u32, V3)> {
+    pub fn surface(&self, set: &[usize], center: V3, dir: V3) -> Option<(u32, V3)> {
         let dir = norm(dir);
         set.iter()
             .map(|&v| (v, dot(norm(sub(self.positions[v], center)), dir)))
@@ -551,7 +580,7 @@ impl Body<'_> {
             .map(|(v, _)| (v as u32, self.positions[v]))
     }
 
-    fn head_set(&self) -> Vec<usize> {
+    pub fn head_set(&self) -> Vec<usize> {
         let ids: Vec<usize> = ["head", "jaw", "eye_l", "eye_r"].iter().filter_map(|n| self.bone(n)).collect();
         self.verts(&ids).collect()
     }
@@ -759,7 +788,7 @@ fn tail(b: &Body, t: &Tail, color: [f32; 3]) -> Option<(FantasyMesh, Vec<V3>)> {
         (rad, rad * if style == TailStyle::Reptile { 0.85 } else { 1.0 })
     }, 0.0);
     for (i, r) in rings.iter_mut().enumerate() {
-        r.tail = weights(i as f32 / n as f32);
+        r.bones = weights(i as f32 / n as f32);
     }
     let mut m = Builder::default();
     m.sweep(&rings, 14, None);
@@ -774,7 +803,7 @@ fn tail(b: &Body, t: &Tail, color: [f32; 3]) -> Option<(FantasyMesh, Vec<V3>)> {
             (w, 0.12 * w + 0.001)
         }, 0.0);
         for r in sr.iter_mut() {
-            r.tail = tip_w;
+            r.bones = tip_w;
         }
         m.sweep(&sr, 10, None);
     }
@@ -812,7 +841,7 @@ fn blade(m: &mut Builder, base: &[(u32, V3)], out: &[V3], h: &[f32], thick: f32,
                 hb: 0.5 * h[i] + 0.003,
                 cup: 0.0,
                 attach,
-                tail: NO_TAIL,
+                bones: NO_BONES,
             }
         })
         .collect();
@@ -1005,11 +1034,12 @@ fn tusks(model: &MorphModel, b: &Body, t: &Tusks, color: [f32; 3]) -> Option<Fan
     Some(m.finish("Tusks", color, 0.35))
 }
 
-/// Builds every fantasy part the character has, on `positions` (the
+/// Builds every fantasy part and the beard the character has, on `positions` (the
 /// evaluated body: every base-mesh vertex, metres).
 pub fn build(model: &MorphModel, spec: &CharacterSpec, positions: &[V3]) -> FantasyBuild {
     let f = &spec.fantasy;
-    if f.is_empty() {
+    let bearded = crate::beard::grows(spec);
+    if f.is_empty() && !bearded {
         return FantasyBuild::default();
     }
     let Some(b) = body(model, positions) else { return FantasyBuild::default() };
@@ -1027,7 +1057,10 @@ pub fn build(model: &MorphModel, spec: &CharacterSpec, positions: &[V3]) -> Fant
         let auto = if matches!(t.style, TailStyle::Cat | TailStyle::Fox) { hair } else { skin };
         if let Some((mesh, joints)) = tail(&b, t, pick(&t.color, auto)) {
             out.meshes.push(mesh);
-            out.tail_joints = joints;
+            for (i, w) in joints.windows(2).enumerate() {
+                let parent = if i == 0 { BoneParent::Body("pelvis") } else { BoneParent::Part(i - 1) };
+                out.bones.push(PartBone { name: format!("tail_{:02}", i + 1), parent, head: w[0], tail: w[1] });
+            }
         }
     }
     if let Some(x) = &f.fins {
@@ -1044,12 +1077,19 @@ pub fn build(model: &MorphModel, spec: &CharacterSpec, positions: &[V3]) -> Fant
     if let Some(t) = &f.tusks {
         out.meshes.extend(tusks(model, &b, t, pick(&t.color, IVORY)));
     }
+    if let Some(w) = &f.wings {
+        crate::wings::build(&b, w, w.color.map(srgb), skin, &mut out);
+    }
+    if bearded {
+        out.meshes.extend(crate::beard::build(model, &b, spec, hair));
+    }
     out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::vecmath::len;
 
     #[test]
     fn sweep_winds_outward_and_closes_the_tip() {

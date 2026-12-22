@@ -179,6 +179,16 @@ export interface Tusks {
   spread: number;
   color: string | null;
 }
+export interface Wings {
+  style: "feathered" | "bat" | "butterfly" | "dragonfly";
+  size: number;
+  length: number;
+  width: number;
+  spread: number;
+  lift: number;
+  placement: number;
+  color: string | null;
+}
 export interface FantasyParts {
   horns: Horns | null;
   ears: AnimalEars | null;
@@ -186,6 +196,7 @@ export interface FantasyParts {
   fins: Fins | null;
   crest: Crest | null;
   tusks: Tusks | null;
+  wings: Wings | null;
 }
 
 export type GarmentLayer = "underwear" | "base" | "outer" | "coat" | "accessory";

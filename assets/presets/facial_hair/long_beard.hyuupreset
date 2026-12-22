@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_long_beard",
+  "name": "Long beard",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "A full beard reaching the chest.",
+  "tags": [
+    "long",
+    "full"
+  ],
+  "values": {
+    "style": "builtin:full_beard",
+    "density": 1.0,
+    "length": 1.0
+  }
+}

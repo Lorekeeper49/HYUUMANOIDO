@@ -19,6 +19,7 @@
     "tusks": {
       "length": 1.0,
       "curve": 0.3
-    }
+    },
+    "wings": null
   }
 }

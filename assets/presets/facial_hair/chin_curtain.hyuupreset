@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_chin_curtain",
+  "name": "Chin curtain",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "A beard along the jaw without a moustache.",
+  "tags": [
+    "medium",
+    "full"
+  ],
+  "values": {
+    "style": "builtin:chin_curtain",
+    "density": 1.0,
+    "length": 0.5
+  }
+}

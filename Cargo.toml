@@ -3,10 +3,12 @@ resolver = "2"
 members = [
     "crates/hyuu-core",
     "crates/hyuu-export",
+    "crates/hyuu-vision",
     "crates/hyuu-wasm",
     "app/src-tauri",
     "tools/import-makehuman",
     "tools/render-thumbnails",
+    "tools/render-training",
 ]
 
 [workspace.package]
@@ -17,6 +19,7 @@ license = "MIT"
 [workspace.dependencies]
 hyuu-core = { path = "crates/hyuu-core" }
 hyuu-export = { path = "crates/hyuu-export" }
+hyuu-vision = { path = "crates/hyuu-vision" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

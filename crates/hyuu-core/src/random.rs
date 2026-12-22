@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::assets::AssetPack;
 use crate::catalog::{Sidedness, REGIONS};
 use crate::color::Rgb;
-use crate::fantasy::{AnimalEars, Crest, CrestStyle, EarStyle, FantasyParts, Fins, HornStyle, Horns, Tail, TailStyle, Tusks};
+use crate::fantasy::{AnimalEars, Crest, CrestStyle, EarStyle, FantasyParts, Fins, HornStyle, Horns, Tail, TailStyle, Tusks, WingStyle, Wings};
 use crate::preset::{apply_preset, Preset, PresetCategory, Side};
 use crate::spec::{CharacterSpec, Generator};
 
@@ -209,6 +209,8 @@ pub fn randomize(base: &CharacterSpec, o: &RandomizeOptions, pack: Option<&Asset
     }
     if o.fantasy {
         s.fantasy = random_fantasy(&mut rng, k);
+        // From their own numbers, so older seeds keep everything else.
+        s.fantasy.wings = random_wings(&mut Rng::new(o.seed ^ 0x3176_5), k);
     }
     // After everything above, so seeds without presets keep their characters.
     if o.from_presets {
@@ -299,6 +301,20 @@ fn draw_from_presets(s: &mut CharacterSpec, o: &RandomizeOptions, rng: &mut Rng,
     if o.fantasy && rng.chance(0.7) {
         draw(s, rng, presets, C::FantasyParts, |_| true);
     }
+}
+
+fn random_wings(rng: &mut Rng, k: f32) -> Option<Wings> {
+    let vary = |rng: &mut Rng, sd: f32| (1.0 + rng.normal(sd * k.max(0.1))).clamp(0.4, 2.0);
+    rng.chance(0.2).then(|| Wings {
+        style: *rng.pick(&[WingStyle::Feathered, WingStyle::Bat, WingStyle::Butterfly, WingStyle::Dragonfly]).unwrap(),
+        size: vary(rng, 0.2),
+        length: vary(rng, 0.15),
+        width: vary(rng, 0.15),
+        spread: rng.range(0.3, 1.0),
+        lift: rng.normal(0.25).clamp(-0.8, 0.8),
+        placement: rng.range(0.4, 0.8),
+        color: None,
+    })
 }
 
 fn random_fantasy(rng: &mut Rng, k: f32) -> FantasyParts {

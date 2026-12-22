@@ -41,10 +41,18 @@ struct Decoded {
     data: Vec<u8>,
 }
 
+/// Most pixels a picture may have (8192 x 8192). Pictures come embedded in
+/// shared files, and a few kilobytes of PNG can unpack to gigabytes.
+const MAX_PIXELS: u64 = 8192 * 8192;
+
 fn decode_png(bytes: &[u8]) -> Result<Decoded, String> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().map_err(|e| e.to_string())?;
+    let (w, h) = (reader.info().width, reader.info().height);
+    if w as u64 * h as u64 > MAX_PIXELS {
+        return Err(format!("the picture is too large ({w} x {h} pixels)"));
+    }
     let size = reader.output_buffer_size().ok_or("PNG too large")?;
     let mut data = vec![0; size];
     let info = reader.next_frame(&mut data).map_err(|e| e.to_string())?;
@@ -219,7 +227,7 @@ fn capsule(p: [f32; 3], a: [f32; 3], b: [f32; 3], r: f32, max_t: f32) -> f32 {
 
 /// Points on the rest-shape body (the pack's unmorphed mesh), character's left side (+x).
 #[derive(Debug, Clone, Copy)]
-struct Landmarks {
+pub(crate) struct Landmarks {
     chin_y: f32,
     mouth_y: f32,
     nose_y: f32,
@@ -236,8 +244,14 @@ struct Landmarks {
     pelvis_y: f32,
 }
 
+/// See [`Landmarks::beard_place`].
+pub(crate) struct BeardPlace {
+    pub moustache: f32,
+    pub chin: f32,
+}
+
 impl Landmarks {
-    fn new(pack: &AssetPack) -> Result<Landmarks, String> {
+    pub(crate) fn new(pack: &AssetPack) -> Result<Landmarks, String> {
         let c = |g: &str| -> Result<[f32; 3], String> {
             let grp = pack.vertex_group(g).ok_or_else(|| format!("landmark group {g} missing"))?;
             let mut s = [0f32; 3];
@@ -268,8 +282,8 @@ impl Landmarks {
         })
     }
 
-    /// Painted facial hair coverage for a style (0..1), before density.
-    fn beard(&self, style: &str, p: [f32; 3]) -> f32 {
+    /// Facial hair coverage for a style (0..1), before density.
+    pub(crate) fn beard(&self, style: &str, p: [f32; 3]) -> f32 {
         let (ax, y, z) = (p[0].abs(), p[1], p[2]);
         if y < self.chin_y - 0.045 || y > self.eye_y + 0.01 || ax > 0.09 {
             return 0.0;
@@ -283,20 +297,39 @@ impl Landmarks {
             * (1.0 - smoothstep(0.024, 0.032, ax))
             * smoothstep(0.10, 0.12, z);
         let goatee = (1.0 - smoothstep(mouth_v - 0.06, mouth_v - 0.02, v)) * smoothstep(-0.25, -0.1, v) * (1.0 - smoothstep(0.018, 0.026, ax)) * smoothstep(0.08, 0.10, z);
+        // Below a line from the nose wing up to the sideburns, in front of the ears.
+        let line = if ax < 0.026 { nose_v } else { nose_v - 0.07 + smoothstep(0.03, 0.075, ax) * 0.42 };
+        let face = (1.0 - smoothstep(line - 0.04, line + 0.02, v)) * smoothstep(0.0, 0.015, z);
+        // Under the chin, down the front of the throat.
+        let throat = smoothstep(-0.34, -0.22, v) * smoothstep(0.025, 0.05, z) * (1.0 - smoothstep(0.045, 0.065, ax));
+        // The jaw side stops just under the jawline; only the throat goes lower.
+        let lower = if v < 0.0 { throat.max(face * smoothstep(0.03, 0.06, z) * smoothstep(-0.14, -0.04, v)) } else { face };
+        // Hair stays in front of the ear and its lobe.
+        let ear = 0.034 + 0.030 * smoothstep(self.eye_y - 0.066, self.eye_y - 0.050, y);
+        // Beards have a trimmed neckline, higher towards the ears.
+        let lower = if style == "builtin:stubble" { lower } else { lower * smoothstep(-0.06, 0.03, v - 0.30 * smoothstep(0.03, 0.075, ax)) * smoothstep(ear, ear + 0.010, z) };
         match style {
-            "builtin:mustache" => mustache,
+            "builtin:mustache" | "builtin:handlebar" => mustache,
             "builtin:goatee" => mustache.max(goatee),
-            "builtin:full_beard" | "builtin:stubble" => {
-                // Below a line from the nose wing up to the sideburns, in front of the ears.
-                let line = if ax < 0.026 { nose_v } else { nose_v - 0.07 + smoothstep(0.03, 0.075, ax) * 0.42 };
-                let face = (1.0 - smoothstep(line - 0.04, line + 0.02, v)) * smoothstep(0.0, 0.015, z);
-                // Under the chin, down the front of the throat.
-                let throat = smoothstep(-0.34, -0.22, v) * smoothstep(0.025, 0.05, z) * (1.0 - smoothstep(0.045, 0.065, ax));
-                // The jaw side stops just under the jawline; only the throat goes lower.
-                let lower = if v < 0.0 { throat.max(face * smoothstep(0.03, 0.06, z) * smoothstep(-0.14, -0.04, v)) } else { face };
-                lower.max(mustache)
-            }
+            "builtin:full_beard" | "builtin:stubble" => lower.max(mustache),
+            // Along the jaw and chin, without a moustache.
+            "builtin:chin_curtain" => lower * (1.0 - smoothstep(mouth_v - 0.10, mouth_v - 0.04, v) * (1.0 - smoothstep(0.045, 0.060, ax))),
+            // Wide sideburns joined by a moustache, with a bare chin.
+            "builtin:mutton_chops" => mustache.max(lower * smoothstep(0.024, 0.036, ax)),
             _ => 0.0,
+        }
+    }
+
+    /// Whether a place on the face belongs to the moustache, and how close it
+    /// is to the point of the chin (both 0..1).
+    pub(crate) fn beard_place(&self, p: [f32; 3]) -> BeardPlace {
+        let u = self.eye_y - self.chin_y;
+        let v = (p[1] - self.chin_y) / u;
+        let mouth_v = (self.mouth_y - self.chin_y) / u;
+        let ax = p[0].abs();
+        BeardPlace {
+            moustache: if v > mouth_v && ax < 0.034 && p[2] > 0.09 { 1.0 } else { 0.0 },
+            chin: (1.0 - smoothstep(0.010, 0.056, ax)) * (1.0 - smoothstep(0.02, mouth_v, v)) * smoothstep(0.04, 0.09, p[2]),
         }
     }
 
@@ -547,7 +580,7 @@ impl SkinBaker {
         let tone = skin_tone(&s.skin);
         let pale = if s.skin.custom_color.is_some() { lerp3(tone, [0.95, 0.92, 0.9], 0.6) } else { natural_tone(0.0, s.skin.hemoglobin * 0.8) };
         let hair = rgb(s.hair_color);
-        let hair_age = ((g.age_years - 12.0) / 8.0).clamp(0.0, 1.0);
+        let hair_age = crate::beard::maturity(g.age_years as f64);
 
         // Detail map weights from sex and age (wrinkles push toward the older maps).
         let old = ((g.age_years - 25.0) / 45.0 + d.wrinkles * 0.7).clamp(0.0, 1.0);
@@ -562,7 +595,8 @@ impl SkinBaker {
             .collect();
         let total: f32 = weights.iter().sum::<f32>().max(1e-6);
 
-        let facial = spec.hair.facial.style.as_deref().filter(|_| spec.hair.facial.density > 0.0 && hair_age > 0.0);
+        // Beards are real hair (see `beard`); only stubble is drawn on the skin.
+        let facial = spec.hair.facial.style.as_deref().filter(|s| *s == "builtin:stubble" && spec.hair.facial.density > 0.0 && hair_age > 0.0);
         let buzz = spec.hair.scalp.style.as_deref() == Some("builtin:buzz");
         let body_hair = spec.hair.body.style.is_some() && spec.hair.body.density > 0.0 && hair_age > 0.0;
 
@@ -661,7 +695,7 @@ impl SkinBaker {
             let mut hair_cover = 0.0f32;
             if let Some(style) = facial {
                 let m = self.marks.beard(style, p) * (1.0 - lips) * hair_age;
-                let (density, length) = if style == "builtin:stubble" { (spec.hair.facial.density, spec.hair.facial.length.min(0.15)) } else { (spec.hair.facial.density, spec.hair.facial.length) };
+                let (density, length) = (spec.hair.facial.density, spec.hair.facial.length.min(0.15));
                 hair_cover = hair_cover.max(paint(&mut c, m, density, length, 0.0011, 0xB1));
             }
             if buzz {
@@ -961,6 +995,21 @@ mod tests {
             assert_eq!(v, vnoise(p, 7));
             assert!((0.0..=1.0).contains(&fbm(p, 3)));
         }
+    }
+
+    #[test]
+    fn enormous_pictures_are_refused() {
+        // A few kilobytes that would unpack to hundreds of megabytes.
+        let side = 9000u32;
+        let mut bytes = Vec::new();
+        let mut enc = png::Encoder::new(&mut bytes, side, side);
+        enc.set_color(png::ColorType::Grayscale);
+        enc.set_depth(png::BitDepth::One);
+        let mut w = enc.write_header().unwrap();
+        w.write_image_data(&vec![0; (side as usize).div_ceil(8) * side as usize]).unwrap();
+        w.finish().unwrap();
+        assert!(bytes.len() < 1 << 20);
+        assert!(decode_png_rgba(&bytes).is_err());
     }
 
     #[test]

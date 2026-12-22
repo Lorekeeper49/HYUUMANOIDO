@@ -128,7 +128,7 @@ interface World {
   parts: Map<number, PartMesh>;
   /** Fantasy parts (horns, tail...), rebuilt with the body. */
   fantasy: THREE.Group;
-  fantasyMats: Map<string, { real: THREE.MeshPhysicalMaterial; toon: THREE.MeshToonMaterial }>;
+  fantasyMats: Map<string, { real: THREE.MeshPhysicalMaterial; toon: THREE.MeshToonMaterial; hair?: HairUniforms }>;
   /** Garments, rebuilt with the body; materials are kept per look. */
   clothing: THREE.Group;
   /** Reflections for metal and shiny cloth. */
@@ -589,26 +589,51 @@ export function Viewport({ spec: character, heightUnit, placing = null, onPlace,
         (c as THREE.Mesh).geometry.dispose();
         w.fantasy.remove(c);
       }
-      for (const f of m.fantasyBuild(spec)) {
+      m.fantasyBuild(spec).forEach((f, fi) => {
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.BufferAttribute(f.positions, 3));
         g.setAttribute("normal", new THREE.BufferAttribute(f.normals, 3));
         g.setAttribute("uv", new THREE.BufferAttribute(f.uvs, 2));
         g.setIndex(new THREE.BufferAttribute(f.indices, 1));
-        let mats = w.fantasyMats.get(f.name);
+        // A part's look depends on its texture (wing styles share a mesh name).
+        const key = `${f.name}/${f.texture?.key ?? ""}`;
+        let mats = w.fantasyMats.get(key);
         if (!mats) {
-          mats = { real: new THREE.MeshPhysicalMaterial({ metalness: 0 }), toon: new THREE.MeshToonMaterial({ gradientMap: w.gradient }) };
-          w.fantasyMats.set(f.name, mats);
+          const shared = {
+            side: f.double_sided ? THREE.DoubleSide : THREE.FrontSide,
+            alphaTest: f.alpha === "Clip" ? 0.5 : 0,
+            transparent: f.alpha === "Blend",
+          };
+          const made = { real: new THREE.MeshPhysicalMaterial({ metalness: 0, ...shared }), toon: new THREE.MeshToonMaterial({ gradientMap: w.gradient, ...shared }) } as { real: THREE.MeshPhysicalMaterial; toon: THREE.MeshToonMaterial; hair?: HairUniforms };
+          if (f.alpha === "Clip") made.real.alphaToCoverage = true;
+          if (f.texture?.hair) {
+            made.hair = { hairDetail: { value: 1 }, hairMean: { value: srgbToLinear(f.texture.mean) } };
+            stylizeHair(made.real, made.hair);
+            stylizeHair(made.toon, made.hair);
+          }
+          if (f.texture) {
+            // Hidden until its picture is there, or it would flash as plain strips.
+            made.real.visible = made.toon.visible = false;
+            pngTexture(m.fantasyTexture(fi)).then((t) => {
+              made.real.map = made.toon.map = t;
+              made.real.visible = made.toon.visible = true;
+              made.real.needsUpdate = made.toon.needsUpdate = true;
+            });
+          }
+          w.fantasyMats.set(key, made);
+          mats = made;
         }
         mats.real.color.setRGB(f.color[0], f.color[1], f.color[2], THREE.SRGBColorSpace);
+        if (f.texture?.hair) mats.real.color.multiplyScalar(1 / srgbToLinear(f.texture.mean));
+        if (mats.hair) mats.hair.hairDetail.value = look.hair_detail;
         mats.real.roughness = f.roughness;
         mats.real.sheen = f.roughness > 0.8 ? 0.6 : 0;
         mats.toon.color.copy(mats.real.color);
         const mesh = new THREE.Mesh(g, toon ? mats.toon : mats.real);
         mesh.name = f.name;
-        if (toon && w.outline && look.outline_mm > 0) mesh.add(new THREE.Mesh(g, w.outline.material));
+        if (toon && w.outline && look.outline_mm > 0 && !f.double_sided) mesh.add(new THREE.Mesh(g, w.outline.material));
         w.fantasy.add(mesh);
-      }
+      });
       // Garments: built with the body; a look's materials are kept while it is worn.
       for (const c of [...w.clothing.children]) {
         (c as THREE.Mesh).geometry.dispose();
@@ -687,21 +712,32 @@ export function Viewport({ spec: character, heightUnit, placing = null, onPlace,
       w.scene.add(w.placeholder);
     }
 
-    // Height ruler: a pole from the floor to the top of the head, with 10 cm ticks.
+    // Height ruler: a pole from the floor to the top of the head, with ticks.
     const h = spec.global.height_cm / 100;
-    w.ruler.clear();
+    for (const c of [...w.ruler.children] as THREE.LineSegments[]) {
+      c.geometry.dispose();
+      (c.material as THREE.Material).dispose();
+      w.ruler.remove(c);
+    }
     const lineMat = new THREE.LineBasicMaterial({ color: "#f2b84b" });
     const pts: THREE.Vector3[] = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, h, 0)];
-    for (let y = 0.1; y < h; y += 0.1) pts.push(new THREE.Vector3(0, y, 0), new THREE.Vector3(0.03, y, 0));
-    pts.push(new THREE.Vector3(-0.12, h, 0), new THREE.Vector3(0.12, h, 0));
+    // A tick per 10 cm for people, per metre for giants, per mm for the tiniest.
+    const tick = 10 ** Math.floor(Math.log10(h) + 1e-9) / 10;
+    for (let y = tick; y < h; y += tick) pts.push(new THREE.Vector3(0, y, 0), new THREE.Vector3(0.018 * h, y, 0));
+    pts.push(new THREE.Vector3(-0.07 * h, h, 0), new THREE.Vector3(0.07 * h, h, 0));
     w.ruler.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
     // Heights are measured barefoot, so the pole stands on the sole of the foot.
-    w.ruler.position.set(-(0.55 * h + 0.15), w.body && model.kind === "ready" ? model.model.clothing().lift : 0, 0);
+    w.ruler.position.set(-0.64 * h, w.body && model.kind === "ready" ? model.model.clothing().lift : 0, 0);
 
+    // What the camera can see grows with the character (1 cm to 1 km).
+    w.camera.near = h * 0.006;
+    w.camera.far = Math.max(h * 60, 10);
+    w.camera.updateProjectionMatrix();
     // Re-frame the camera when the height changes a lot.
-    if (lastHeight.current === null || Math.abs(lastHeight.current - h) > 0.25) {
+    const last = lastHeight.current;
+    if (last === null || Math.abs(last - h) > 0.25 || Math.abs(Math.log(h / last)) > 0.3) {
       w.controls.target.set(0, h * 0.53, 0);
-      w.camera.position.set(0, h * 0.62, Math.max(h * 2.6, 0.8));
+      w.camera.position.set(0, h * 0.62, h * 2.6);
       lastHeight.current = h;
     }
   }, [spec, model, garmentsVersion]);
@@ -716,7 +752,7 @@ export function Viewport({ spec: character, heightUnit, placing = null, onPlace,
       w.camera.position.set(0, y + h * 0.01, h * 0.42);
     } else {
       w.controls.target.set(0, h * 0.53, 0);
-      w.camera.position.set(0, h * 0.62, Math.max(h * 2.6, 0.8));
+      w.camera.position.set(0, h * 0.62, h * 2.6);
     }
   };
 

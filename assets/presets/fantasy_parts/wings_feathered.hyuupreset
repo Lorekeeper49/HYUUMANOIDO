@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_wings_feathered",
+  "name": "Feathered wings",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Large white wings with three rows of feathers.",
+  "tags": [
+    "fantasy",
+    "wings",
+    "feathers"
+  ],
+  "values": {
+    "horns": null,
+    "ears": null,
+    "tail": null,
+    "fins": null,
+    "crest": null,
+    "tusks": null,
+    "wings": {
+      "style": "feathered",
+      "spread": 0.75,
+      "lift": 0.25
+    }
+  }
+}

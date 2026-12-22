@@ -9,10 +9,11 @@
 
 use serde_json::{json, Value};
 
-use hyuu_core::rig::{Skeleton, M3, V3};
+use hyuu_core::rig::V3;
 use hyuu_core::style::ResolvedLook;
 
 use crate::gltf::{document_with_layout, glb_bytes, Images};
+use crate::pose::{add, pose, rotation_between, sub, IDENTITY};
 use crate::scene::Scene;
 
 /// What the VRM `meta` block says about the model.
@@ -20,61 +21,6 @@ use crate::scene::Scene;
 pub struct VrmMeta {
     pub name: String,
     pub author: String,
-}
-
-const IDENTITY: M3 = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-
-fn sub(a: V3, b: V3) -> V3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-fn add(a: V3, b: V3) -> V3 {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-}
-fn dot(a: V3, b: V3) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-fn cross(a: V3, b: V3) -> V3 {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-}
-fn normalize(a: V3) -> V3 {
-    let l = dot(a, a).sqrt().max(1e-12);
-    a.map(|v| v / l)
-}
-fn mat_vec(m: M3, v: V3) -> V3 {
-    std::array::from_fn(|r| m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2])
-}
-fn mat_mul(a: M3, b: M3) -> M3 {
-    std::array::from_fn(|r| std::array::from_fn(|c| (0..3).map(|k| a[r][k] * b[k][c]).sum()))
-}
-
-/// The shortest rotation taking direction `from` onto direction `to`.
-fn rotation_between(from: V3, to: V3) -> M3 {
-    let (f, t) = (normalize(from), normalize(to));
-    let c = dot(f, t);
-    let v = cross(f, t);
-    if c < -0.9999 {
-        // Opposite: half a turn about any perpendicular axis.
-        let axis = normalize(if f[0].abs() < 0.9 { cross(f, [1.0, 0.0, 0.0]) } else { cross(f, [0.0, 1.0, 0.0]) });
-        return std::array::from_fn(|r| std::array::from_fn(|col| 2.0 * axis[r] * axis[col] - if r == col { 1.0 } else { 0.0 }));
-    }
-    let k = 1.0 / (1.0 + c);
-    let vx: M3 = [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]];
-    let vx2 = mat_mul(vx, vx);
-    std::array::from_fn(|r| std::array::from_fn(|col| IDENTITY[r][col] + vx[r][col] + vx2[r][col] * k))
-}
-
-/// A rigid transform: `p' = r·p + t`.
-#[derive(Clone, Copy)]
-struct Xf {
-    r: M3,
-    t: V3,
-}
-
-impl Xf {
-    const ID: Xf = Xf { r: IDENTITY, t: [0.0; 3] };
-    fn apply(&self, p: V3) -> V3 {
-        add(mat_vec(self.r, p), self.t)
-    }
 }
 
 /// Where each arm bone should point in the T-pose (the character's left is +X).
@@ -86,78 +32,15 @@ fn t_pose_direction(name: &str) -> Option<V3> {
     }
 }
 
-/// Poses the scene's arms straight out to the sides. Returns false without a rig.
+/// Poses the scene's arms straight out to the sides, and drops the bones' own
+/// rotations. Returns false without a rig.
 pub fn t_pose(scene: &mut Scene) -> bool {
-    let Some(sk) = scene.skeleton.clone() else { return false };
-    let n = sk.bones.len();
-    let mut xf = vec![Xf::ID; n];
-    for i in 0..n {
-        let b = &sk.bones[i];
-        let parent = b.parent.map(|p| xf[p]).unwrap_or(Xf::ID);
-        let joint = parent.apply(b.head);
-        let mut own = parent;
-        if let Some(want) = t_pose_direction(&b.name) {
-            // A hand points at its middle finger; arm bones at their tails.
-            let aim = if b.name.starts_with("hand_") {
-                let side = &b.name[5..];
-                sk.index(&format!("middle_01_{side}")).map(|m| sk.bones[m].head).unwrap_or(b.tail)
-            } else {
-                b.tail
-            };
-            let dir = mat_vec(parent.r, sub(aim, b.head));
-            let d = rotation_between(dir, want);
-            own = Xf { r: mat_mul(d, parent.r), t: add(mat_vec(d, sub(parent.t, joint)), joint) };
-        }
-        xf[i] = own;
+    if !pose(scene, |name, dir| t_pose_direction(name).map(|want| rotation_between(dir, want))) {
+        return false;
     }
-
-    for mesh in &mut scene.meshes {
-        if mesh.skin.is_empty() {
-            continue;
-        }
-        let blend_r = |inf: &[(u16, f32); 4], v: V3| -> V3 {
-            let mut out = [0.0; 3];
-            for &(b, w) in inf {
-                if w > 0.0 {
-                    let p = mat_vec(xf[b as usize].r, v);
-                    out = add(out, p.map(|x| x * w));
-                }
-            }
-            out
-        };
-        for (i, inf) in mesh.skin.iter().enumerate() {
-            let mut p = [0.0; 3];
-            for &(b, w) in inf {
-                if w > 0.0 {
-                    p = add(p, xf[b as usize].apply(mesh.positions[i]).map(|x| x * w));
-                }
-            }
-            mesh.positions[i] = p;
-            mesh.normals[i] = normalize(blend_r(inf, mesh.normals[i]));
-        }
-        for morph in &mut mesh.morphs {
-            for (v, d) in &mut morph.deltas {
-                *d = blend_r(&mesh.skin[*v as usize], *d);
-            }
-        }
-    }
-
-    let mut posed = Skeleton { bones: sk.bones.clone() };
-    for (i, b) in posed.bones.iter_mut().enumerate() {
-        let own = xf[i];
-        let parent = b.parent.map(|p| xf[p]).unwrap_or(Xf::ID);
-        b.head = parent.apply(b.head);
-        b.tail = own.apply(b.tail);
+    for b in scene.skeleton.iter_mut().flat_map(|sk| &mut sk.bones) {
         b.rotation = IDENTITY;
     }
-    // The IK helpers sit on the hands.
-    for (helper, hand) in [("ik_hand_gun", "hand_r"), ("ik_hand_r", "hand_r"), ("ik_hand_l", "hand_l")] {
-        if let (Some(h), Some(src)) = (posed.index(helper), posed.index(hand)) {
-            posed.bones[h].head = posed.bones[src].head;
-            posed.bones[h].tail = posed.bones[src].tail;
-        }
-    }
-    scene.skeleton = Some(posed);
     true
 }
 
@@ -366,6 +249,7 @@ pub fn to_vrm(scene: &Scene, look: &ResolvedLook, height_m: f32, meta: &VrmMeta)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pose::{mat_vec, normalize};
 
     #[test]
     fn rotation_between_maps_directions() {

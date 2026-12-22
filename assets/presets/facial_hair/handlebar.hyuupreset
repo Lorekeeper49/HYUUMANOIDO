@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:beard_handlebar",
+  "name": "Handlebar moustache",
+  "category": "facial_hair",
+  "author": "HYUUMANOIDO",
+  "description": "A wide moustache with ends that curl up.",
+  "tags": [
+    "moustache",
+    "medium"
+  ],
+  "values": {
+    "style": "builtin:handlebar",
+    "density": 1.0,
+    "length": 0.6
+  }
+}

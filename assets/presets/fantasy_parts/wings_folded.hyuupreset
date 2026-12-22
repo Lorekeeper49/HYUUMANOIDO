@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../schemas/preset.schema.json",
+  "format_version": 1,
+  "id": "builtin:parts_wings_folded",
+  "name": "Folded wings",
+  "category": "fantasy_parts",
+  "author": "HYUUMANOIDO",
+  "description": "Feathered wings folded behind the back.",
+  "tags": [
+    "fantasy",
+    "wings",
+    "feathers"
+  ],
+  "values": {
+    "horns": null,
+    "ears": null,
+    "tail": null,
+    "fins": null,
+    "crest": null,
+    "tusks": null,
+    "wings": {
+      "style": "feathered",
+      "spread": 0.12,
+      "lift": 0.0,
+      "width": 1.05
+    }
+  }
+}
